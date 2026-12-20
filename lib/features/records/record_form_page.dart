@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
 import '../../core/db/providers.dart';
+import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'records_controller.dart';
 import 'records_strings.dart';
+import 'widgets/records_ui.dart';
 
 /// Create ([recordId] null) or edit a record.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -157,178 +159,251 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
   }
 
   Widget _field(String key, TextEditingController c, String label,
-      {int minLines = 1, int maxLines = 1}) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: 16),
-      child: TextFormField(
-        key: ValueKey(key),
+          {int minLines = 1, int maxLines = 1}) =>
+      RecordsLabeledField(
+        fieldKey: ValueKey(key),
         controller: c,
+        label: label,
         minLines: minLines,
         maxLines: maxLines,
-        textInputAction:
-            maxLines == 1 ? TextInputAction.next : TextInputAction.newline,
-        decoration: InputDecoration(
-            labelText: label,
-            alignLabelWithHint: maxLines > 1,
-            border: const OutlineInputBorder()),
-      ),
-    );
-  }
+      );
 
   @override
   Widget build(BuildContext context) {
     final s = RecordsStrings.of(context);
+    final c = MuiedColors.of(context);
     final editing = widget.recordId != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(editing ? s.editRecord : s.newRecord)),
+    return RecordsCompactHeader(
+      title: editing ? s.editRecord : s.newRecord,
+      showBack: true,
+      bottom: _loading
+          ? null
+          : RecordsBottomActionBar(children: [
+              ThinButton(
+                key: const ValueKey('cancel-record'),
+                label: s.cancel,
+                onPressed: _saving ? null : () => context.pop(),
+              ),
+              ThinButton(
+                key: const ValueKey('remind-record'),
+                label: s.remind,
+                kind: ThinButtonKind.tonal,
+                onPressed: _saving ? null : _saveAndRemind,
+              ),
+              ThinButton(
+                key: const ValueKey('save-record'),
+                label: s.save,
+                kind: ThinButtonKind.primary,
+                onPressed: _saving ? null : _save,
+              ),
+            ]),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SizedBox.shrink()
           : Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                    Space.screen, Space.xxl, Space.screen, Space.x3),
                 children: [
-                  TextFormField(
-                    key: const ValueKey('field-title'),
+                  RecordsLabeledField(
+                    fieldKey: const ValueKey('field-title'),
                     controller: _title,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                        labelText: '${s.recordTitle} *',
-                        border: const OutlineInputBorder()),
+                    label: '${s.recordTitle} *',
                     validator: (v) => (v == null || v.trim().isEmpty)
                         ? s.requiredField
                         : null,
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<RecordType>(
-                    key: const ValueKey('field-type'),
-                    initialValue: _type,
-                    decoration: InputDecoration(
-                        labelText: s.type, border: const OutlineInputBorder()),
-                    items: [
-                      for (final t in RecordType.values)
-                        DropdownMenuItem(value: t, child: Text(s.typeLabel(t))),
-                    ],
-                    onChanged: (v) => setState(() => _type = v ?? _type),
-                  ),
-                  const SizedBox(height: 16),
-                  InkWell(
-                    key: const ValueKey('field-date'),
-                    onTap: _pickDate,
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: s.date,
-                        border: const OutlineInputBorder(),
-                        errorText: _dateError ? s.requiredField : null,
-                        suffixIcon: const Icon(Icons.calendar_today_outlined),
-                      ),
-                      child: Text(_date == null ? '' : s.formatDate(_date!)),
+                  RecordsFieldShell(
+                    label: s.type,
+                    child: RecordsSegmentedRow<RecordType>(
+                      key: const ValueKey('field-type'),
+                      segments: [
+                        for (final t in RecordType.values)
+                          (t, s.typeLabel(t), ValueKey('type-${t.name}')),
+                      ],
+                      isSelected: (t) => t == _type,
+                      onTap: (t) => setState(() => _type = t),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  RecordsFieldShell(
+                    label: s.date,
+                    child: InkWell(
+                      key: const ValueKey('field-date'),
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      child: InputDecorator(
+                        decoration: recordsFieldDecoration(c).copyWith(
+                          errorText: _dateError ? s.requiredField : null,
+                          suffixIcon: Icon(Icons.calendar_today_outlined,
+                              size: 18, color: c.inkMuted),
+                        ),
+                        child: Text(_date == null ? '' : s.formatDate(_date!),
+                            style: MuiedType.body.copyWith(color: c.ink)),
+                      ),
+                    ),
+                  ),
                   _field('field-specialty', _specialty, s.specialty),
                   _field('field-doctor', _doctor, s.doctor),
                   _field('field-hospital', _hospital, s.hospital),
-                  _field('field-notes', _notes, s.notes,
-                      minLines: 3, maxLines: 6),
-                  Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      key: const ValueKey('more-details'),
-                      tilePadding: EdgeInsets.zero,
-                      initiallyExpanded: _moreOpen,
-                      title: Text(s.moreDetails,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      childrenPadding:
-                          const EdgeInsetsDirectional.only(top: 8),
-                      children: [
-                        _field('field-complaint', _complaint, s.complaint,
-                            minLines: 2, maxLines: 4),
-                        _field('field-investigations', _investigations,
-                            s.investigations,
-                            minLines: 2, maxLines: 4),
-                        _field('field-diagnosis', _diagnosis, s.diagnosis,
-                            minLines: 2, maxLines: 4),
-                        _field('field-medication', _medication, s.medication,
-                            minLines: 2, maxLines: 4),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(s.attachments,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  for (final a in _existing)
-                    if (!_removed.contains(a))
-                      _AttachmentRow(
-                        name: a.originalName,
-                        mime: a.mimeType,
-                        removeLabel: s.remove,
-                        onRemove: () => setState(() => _removed.add(a)),
-                      ),
-                  for (final f in _newFiles)
-                    _AttachmentRow(
-                      name: f.name,
-                      mime: f.mimeType,
-                      removeLabel: s.remove,
-                      onRemove: () => setState(() => _newFiles.remove(f)),
-                    ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  _MoreDetailsExpander(
+                    key: const ValueKey('more-details'),
+                    label: s.moreDetails,
+                    open: _moreOpen,
+                    onToggle: () => setState(() => _moreOpen = !_moreOpen),
                     children: [
-                      OutlinedButton.icon(
-                        key: const ValueKey('add-file'),
-                        onPressed: _addFiles,
-                        icon: const Icon(Icons.attach_file),
-                        label: Text(s.addFile),
-                      ),
-                      OutlinedButton.icon(
-                        key: const ValueKey('take-photo'),
-                        onPressed: _takePhoto,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(s.takePhoto),
-                      ),
+                      _field('field-complaint', _complaint, s.complaint,
+                          minLines: 2, maxLines: 4),
+                      _field('field-investigations', _investigations,
+                          s.investigations,
+                          minLines: 2, maxLines: 4),
+                      _field('field-diagnosis', _diagnosis, s.diagnosis,
+                          minLines: 2, maxLines: 4),
+                      _field('field-medication', _medication, s.medication,
+                          minLines: 2, maxLines: 4),
                     ],
                   ),
-                  const SizedBox(height: 32),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const ValueKey('cancel-record'),
-                          onPressed: _saving ? null : () => context.pop(),
-                          child: Text(s.cancel),
+                  _field('field-notes', _notes, s.notes,
+                      minLines: 3, maxLines: 6),
+                  const SizedBox(height: Space.s),
+                  _AttachmentsArea(
+                    title: s.attachments,
+                    rows: [
+                      for (final a in _existing)
+                        if (!_removed.contains(a))
+                          _AttachmentRow(
+                            name: a.originalName,
+                            mime: a.mimeType,
+                            removeLabel: s.remove,
+                            onRemove: () => setState(() => _removed.add(a)),
+                          ),
+                      for (final f in _newFiles)
+                        _AttachmentRow(
+                          name: f.name,
+                          mime: f.mimeType,
+                          removeLabel: s.remove,
+                          onRemove: () => setState(() => _newFiles.remove(f)),
                         ),
+                    ],
+                    actions: [
+                      ThinButton(
+                        key: const ValueKey('add-file'),
+                        label: s.addFile,
+                        icon: Icons.attach_file,
+                        onPressed: _addFiles,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.tonal(
-                          key: const ValueKey('remind-record'),
-                          onPressed: _saving ? null : _saveAndRemind,
-                          style: FilledButton.styleFrom(elevation: 0),
-                          child: Text(s.remind),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          key: const ValueKey('save-record'),
-                          onPressed: _saving ? null : _save,
-                          style: FilledButton.styleFrom(elevation: 0),
-                          child: Text(s.save),
-                        ),
+                      ThinButton(
+                        key: const ValueKey('take-photo'),
+                        label: s.takePhoto,
+                        icon: Icons.photo_camera_outlined,
+                        onPressed: _takePhoto,
                       ),
                     ],
                   ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Text row that reveals extra fields with a short size animation.
+class _MoreDetailsExpander extends StatelessWidget {
+  const _MoreDetailsExpander({
+    super.key,
+    required this.label,
+    required this.open,
+    required this.onToggle,
+    required this.children,
+  });
+
+  final String label;
+  final bool open;
+  final VoidCallback onToggle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(Radii.control),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                  vertical: Space.m),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label,
+                        style: MuiedType.label.copyWith(
+                            color: c.primary, fontWeight: FontWeight.w600)),
+                  ),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: Motion.fast,
+                    curve: Motion.curve,
+                    child: Icon(Icons.expand_more, color: c.primary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Motion.fast,
+          curve: Motion.curve,
+          alignment: AlignmentDirectional.topStart,
+          child: open
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [const SizedBox(height: Space.s), ...children])
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttachmentsArea extends StatelessWidget {
+  const _AttachmentsArea({
+    required this.title,
+    required this.rows,
+    required this.actions,
+  });
+
+  final String title;
+  final List<Widget> rows;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Container(
+      padding: const EdgeInsetsDirectional.all(Space.l),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.section),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: MuiedType.label
+                  .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600)),
+          const SizedBox(height: Space.s),
+          ...rows,
+          const SizedBox(height: Space.s),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: actions),
+        ],
+      ),
     );
   }
 }
@@ -348,16 +423,31 @@ class _AttachmentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(isImageMime(mime)
-          ? Icons.image_outlined
-          : Icons.picture_as_pdf_outlined),
-      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: IconButton(
-        tooltip: removeLabel,
-        icon: const Icon(Icons.close),
-        onPressed: onRemove,
+    final c = MuiedColors.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: Space.xs),
+      child: Row(
+        children: [
+          Icon(
+              isImageMime(mime)
+                  ? Icons.image_outlined
+                  : Icons.picture_as_pdf_outlined,
+              size: 20,
+              color: c.inkMuted),
+          const SizedBox(width: Space.m),
+          Expanded(
+            child: Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: MuiedType.label.copyWith(color: c.ink)),
+          ),
+          IconButton(
+            tooltip: removeLabel,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close, size: 18, color: c.inkMuted),
+            onPressed: onRemove,
+          ),
+        ],
       ),
     );
   }
