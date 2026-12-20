@@ -1,12 +1,15 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/share/pdf_builder.dart';
 import 'package:mouid/features/share/share_page.dart';
+import 'package:mouid/features/share/share_strings.dart';
 
 import '../../support/harness.dart';
 
@@ -45,6 +48,25 @@ void main() {
     });
   }
 
+  test('pdf notes the creation date and that the patient entered the data',
+      () {
+    final en = ShareStrings.forLanguage('en');
+    final ar = ShareStrings.forLanguage('ar');
+    expect(en.createdOn('Dec 20, 2026'), 'Created on Dec 20, 2026');
+    expect(en.enteredByPatient, startsWith('Entered by the patient'));
+    expect(ar.createdOn('٢٠ ديسمبر'), contains('٢٠ ديسمبر'));
+    expect(ar.enteredByPatient, contains('المريض'));
+  });
+
+  test('pdf layout runs in a separate isolate', () async {
+    final naskh =
+        await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+    final sans = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
+    final bytes = await Isolate.run(() => layoutHealthPdf(null, const [], const [],
+        languageCode: 'ar', naskh: naskh, sans: sans, now: DateTime(2026, 12, 20)));
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
   test('pdf builder works with no profile and no data', () async {
     final bytes = await buildHealthPdf(null, const [], const [],
         locale: const Locale('en'));
@@ -62,7 +84,9 @@ void main() {
     });
     List<Record>? built;
     String? sharedName;
+    final cleaned = <String>[];
     await pumpPage(tester, const SharePage(), db: db, overrides: [
+      sharedPdfCleanerProvider.overrideWithValue((name) async => cleaned.add(name)),
       healthPdfBuilderProvider.overrideWithValue(
           (profile, records, meds, {required locale}) async {
         built = records;
@@ -82,6 +106,11 @@ void main() {
     await settle(tester);
     expect(built!.map((r) => r.title), unorderedEquals(['Alpha', 'Gamma']));
     expect(sharedName, endsWith('.pdf'));
+    // A stale copy from an earlier share is cleared before sharing again.
+    expect(cleaned, [sharedName]);
+    await tester.pumpWidget(const SizedBox());
+    // And the fresh copy is cleared once the page closes.
+    expect(cleaned, [sharedName, sharedName]);
   });
 
   testUi('share page renders in ar without overflow', (tester) async {
