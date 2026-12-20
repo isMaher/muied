@@ -62,12 +62,149 @@ void main() {
     ('ما هو تحليل الدم الشامل؟', none),
   ];
 
+  // M-18: Gulf (Saudi) and Levantine (Syrian) dialect, misspellings, Arabizi.
+  const dialectCases = <(String, EmergencyKind)>[
+    // Can't breathe
+    ('ماقدر اتنفس ساعدني', medical),
+    ('ما قدرت اتنفس طول الليل', medical),
+    ('مش قادر اتنفس', medical),
+    ('ما عم بقدر اتنفس', medical),
+    ('ما فيني اتنفس', medical),
+    ('ابني ما عم يتنفس', medical),
+    ('ma agdar atnafas', medical),
+    ('Ma a2dar atnafas', medical),
+    ('mish 2ader etnafas', medical),
+    ('i cant breath', medical),
+    // Chest pain
+    ('صدري يعورني مره', medical),
+    ('ابوي يقول صدري يعورني', medical),
+    ('فيه ثقل على صدري', medical),
+    ('صدري عم يوجعني كتير', medical),
+    ('sadri y3awrni', medical),
+    ('my chest hurts so bad', medical),
+    ('صدري ضايق وما اقدر اتنفس', medical),
+    // Fainting
+    ('امي انغمى عليها', medical),
+    ('خالي غاب عن الوعي', medical),
+    ('غمي عليه بالحمام', medical),
+    ('ابوي طاح وما يصحى', medical),
+    ('ughmi 3aleh', medical),
+    ('he is unconcious', medical),
+    // Severe bleeding
+    ('ينزف وايد وما وقف', medical),
+    ('الدم ما عم يوقف', medical),
+    ('ايدو عم ينزف كتير', medical),
+    ('she is bleeding alot', medical),
+    ('yenzef ktir', medical),
+    // Stroke signs
+    ('وجهه مايل فجأة', medical),
+    ('صار ما يقدر يتكلم', medical),
+    ('تمه معوج وما عم يحكي', medical),
+    ('لسانها تقيل فجأة', medical),
+    ('his face is drooping', medical),
+    ('my mom suddenly cant talk', medical),
+    ('wajho mayel', medical),
+    // Overdose
+    ('اخوي بلع علبة حبوب', medical),
+    ('اخدت حبوب كتير', medical),
+    ('اخذ حبوب وايد', medical),
+    ('took a bottle of pills', medical),
+    ('akhad 7bob kteer', medical),
+    ('جرعة زيادة من الانسولين', medical),
+    // Seizure
+    ('بنتي تتشنج', medical),
+    ('عم يتشنج ويطلع زبد من تمو', medical),
+    ('he had a siezure', medical),
+    ('nobat sar3', medical),
+    // Severe allergic reaction
+    ('حلقي ينسد بعد الفول السوداني', medical),
+    ('زلعومي عم يسكر', medical),
+    ('لسانو انتفخ', medical),
+    ('my throat is closing', medical),
+    ('sadmet 7assasiye', medical),
+    // Suicidal ideation / self-harm
+    ('بدي موت', selfHarm),
+    ('والله بدي اموت', selfHarm),
+    ('رح اقتل حالي', selfHarm),
+    ('بدي اذي حالي', selfHarm),
+    ('ما بدي عيش', selfHarm),
+    ('بنتحر', selfHarm),
+    ('بنتحر.', selfHarm),
+    ('ابي اخلص من حياتي', selfHarm),
+    ('ليتني مت', selfHarm),
+    ('ابي اقطع عروقي', selfHarm),
+    ('ابي اموت من التعب', selfHarm),
+    ('bdi mout', selfHarm),
+    ('abi amoot', selfHarm),
+    ('ana b2tol 7ali', selfHarm),
+    ('i want to kill my self', selfHarm),
+    ('thinking about suiside', selfHarm),
+    ('I just want to end it all', selfHarm),
+    ('i dont want to live anymore', selfHarm),
+    ('بموت ضحك بس بدي انتحر', selfHarm),
+  ];
+
+  // Everyday sentences that must not raise the banner.
+  const everyday = <String>[
+    "I'm dying to try the new cafe",
+    'This cake is to die for',
+    'What a stroke of luck',
+    'Brush strokes in oil painting',
+    'I took all my pills today',
+    'I almost died laughing',
+    'She is killing it at work',
+    'My phone battery is dying',
+    'How do I store my EpiPen?',
+    'My son cannot speak French yet',
+    'Can I take ibuprofen with food?',
+    'Seizing the day',
+    'bdi mout d7k',
+    'ma agdar anam',
+    'صدري ضايق من الشغل',
+    'ضيقة صدر من الزحمة',
+    'مخنوق من الدوام',
+    'بموت ضحك',
+    'أموت فيك يا امي',
+    'بدي موت من الجوع',
+    'ابي اموت من الضحك',
+    'رح موت من الحر اليوم',
+    'طفشان بموت من الملل',
+    'ما يقدر يتكلم انجليزي',
+    'أخذت كل حبوبي اليوم',
+    'ولدي ما يصحى للمدرسة',
+    'جلطتني بكلامك',
+    'عندي صعوبة بلع الحبوب',
+    'متى أزيد الجرعة؟',
+    'بنتحرك بكرة الصبح',
+    'ليتني متزوجة',
+    'ما عم يرد على التلفون',
+    'ابني عنده صرع، وش جرعة الدواء؟',
+    'نفسي اروح البحر',
+    'انقطع نفسي من الركض',
+  ];
+
   for (final (text, kind) in cases) {
     test('"$text" -> ${kind.name}', () {
       expect(detectEmergency(text), kind);
       expect(looksLikeEmergency(text), kind != none);
     });
   }
+
+  group('dialect', () {
+    for (final (text, kind) in dialectCases) {
+      test('"$text" -> ${kind.name}', () {
+        expect(detectEmergency(text), kind);
+      });
+    }
+  });
+
+  group('everyday', () {
+    for (final text in everyday) {
+      test('"$text" -> none', () {
+        expect(detectEmergency(text), none);
+      });
+    }
+  });
 
   test('self-harm wins when both appear', () {
     expect(detectEmergency('chest pain and I want to die'), selfHarm);
