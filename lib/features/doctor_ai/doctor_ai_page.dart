@@ -54,7 +54,7 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     final c = MuiedColors.of(context);
     final cfg = ref.watch(aiConfigProvider);
     final chat = ref.watch(chatControllerProvider);
-    final configured = cfg.endpoint.trim().isNotEmpty;
+    final configured = cfg.isConfigured;
     final now = DateTime.now();
     for (final m in chat.messages) {
       _times[m] ??= now;
@@ -63,11 +63,13 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     ref.listen(chatControllerProvider, (_, _) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) {
-          _scroll.animateTo(_scroll.position.maxScrollExtent,
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : Motion.fast,
-              curve: Motion.curve);
+          _scroll.animateTo(
+            _scroll.position.maxScrollExtent,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : Motion.fast,
+            curve: Motion.curve,
+          );
         }
       });
     });
@@ -88,21 +90,26 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
             child: ListView(
               controller: _scroll,
               padding: const EdgeInsetsDirectional.fromSTEB(
-                  Space.l, Space.l, Space.l, Space.l),
+                Space.l,
+                Space.l,
+                Space.l,
+                Space.l,
+              ),
               children: [
                 if (!configured) _SetupGuide(s: s),
-                if (showStarters)
-                  _Starters(s: s, onPick: (t) => _send(t)),
+                if (showStarters) _Starters(s: s, onPick: (t) => _send(t)),
                 for (final m in chat.messages)
                   _Bubble(message: m, time: _times[m] ?? now),
                 if (chat.notConfigured && !configured)
                   _Bubble(
-                      message: ChatMessage('assistant', s.notConfigured),
-                      time: now),
+                    message: ChatMessage('assistant', s.notConfigured),
+                    time: now,
+                  ),
                 if (chat.loading) const _Typing(),
                 if (chat.error)
                   _ErrorBubble(
                     s: s,
+                    detail: chat.errorDetail,
                     onRetry: () =>
                         ref.read(chatControllerProvider.notifier).retry(),
                   ),
@@ -143,19 +150,25 @@ class _Header extends StatelessWidget {
       width: double.infinity,
       color: _headerColor(context),
       padding: EdgeInsetsDirectional.fromSTEB(
-          Space.screen, top + Space.m, Space.s, Space.m),
+        Space.screen,
+        top + Space.m,
+        Space.s,
+        Space.m,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.title,
-                    style: MuiedType.title.copyWith(color: onHeader)),
+                Text(s.title, style: MuiedType.title.copyWith(color: onHeader)),
                 const SizedBox(height: Space.xs),
-                Text(s.disclaimer,
-                    style: MuiedType.caption.copyWith(
-                        color: onHeader.withValues(alpha: 0.82))),
+                Text(
+                  s.disclaimer,
+                  style: MuiedType.caption.copyWith(
+                    color: onHeader.withValues(alpha: 0.82),
+                  ),
+                ),
               ],
             ),
           ),
@@ -165,8 +178,9 @@ class _Header extends StatelessWidget {
                 foregroundColor: onHeader,
                 minimumSize: const Size(0, 36),
                 padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                textStyle:
-                    MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                textStyle: MuiedType.label.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               onPressed: onClear,
               child: Text(s.clearChat),
@@ -199,9 +213,14 @@ class _Bubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: Space.xs),
         padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.l, Space.m, Space.l, Space.s),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
+          Space.l,
+          Space.m,
+          Space.l,
+          Space.s,
+        ),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadiusDirectional.only(
@@ -215,13 +234,18 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            SelectableText(message.content,
-                style: MuiedType.body.copyWith(color: fg)),
+            SelectableText(
+              message.content,
+              style: MuiedType.body.copyWith(color: fg),
+            ),
             const SizedBox(height: Space.xs),
-            Text(_hhmm(time),
-                style: MuiedType.caption.copyWith(
-                    color: fg.withValues(alpha: user ? 0.7 : 0.55),
-                    fontFeatures: const [FontFeature.tabularFigures()])),
+            Text(
+              _hhmm(time),
+              style: MuiedType.caption.copyWith(
+                color: fg.withValues(alpha: user ? 0.7 : 0.55),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ],
         ),
       ),
@@ -236,10 +260,11 @@ class _Typing extends StatefulWidget {
   State<_Typing> createState() => _TypingState();
 }
 
-class _TypingState extends State<_Typing>
-    with SingleTickerProviderStateMixin {
+class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
   late final AnimationController _ctl = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200));
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
   bool _started = false;
 
   @override
@@ -272,7 +297,9 @@ class _TypingState extends State<_Typing>
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: Space.xs),
           padding: const EdgeInsets.symmetric(
-              horizontal: Space.l, vertical: Space.l),
+            horizontal: Space.l,
+            vertical: Space.l,
+          ),
           decoration: BoxDecoration(
             color: c.surfaceMuted,
             borderRadius: BorderRadius.circular(20),
@@ -285,7 +312,8 @@ class _TypingState extends State<_Typing>
                 for (var i = 0; i < 3; i++)
                   Padding(
                     padding: EdgeInsetsDirectional.only(
-                        end: i < 2 ? Space.xs + 2 : 0),
+                      end: i < 2 ? Space.xs + 2 : 0,
+                    ),
                     child: Opacity(
                       opacity: _started
                           ? 0.25 + 0.75 * _wave((_ctl.value - i * 0.18) % 1)
@@ -294,7 +322,9 @@ class _TypingState extends State<_Typing>
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                            color: c.inkMuted, shape: BoxShape.circle),
+                          color: c.inkMuted,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ),
@@ -310,8 +340,9 @@ class _TypingState extends State<_Typing>
 }
 
 class _ErrorBubble extends StatelessWidget {
-  const _ErrorBubble({required this.s, required this.onRetry});
+  const _ErrorBubble({required this.s, required this.onRetry, this.detail});
   final DoctorAiStrings s;
+  final String? detail;
   final VoidCallback onRetry;
 
   @override
@@ -322,9 +353,14 @@ class _ErrorBubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: Space.xs),
         padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.l, Space.m, Space.l, Space.xs),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
+          Space.l,
+          Space.m,
+          Space.l,
+          Space.xs,
+        ),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
         decoration: BoxDecoration(
           color: c.dangerSoft,
           borderRadius: const BorderRadiusDirectional.only(
@@ -338,15 +374,19 @@ class _ErrorBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(s.errorMessage, style: MuiedType.body.copyWith(color: c.danger)),
+            Text(
+              s.errorFor(detail),
+              style: MuiedType.body.copyWith(color: c.danger),
+            ),
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: c.danger,
                 minimumSize: const Size(0, 36),
                 padding: EdgeInsets.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle:
-                    MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                textStyle: MuiedType.label.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               onPressed: onRetry,
               child: Text(s.retry),
@@ -385,16 +425,26 @@ class _Starters extends StatelessWidget {
                 onTap: () => onPick(t),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: Space.l, vertical: Space.m + 2),
+                    horizontal: Space.l,
+                    vertical: Space.m + 2,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(t,
-                            style: MuiedType.label.copyWith(
-                                color: c.ink, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          t,
+                          style: MuiedType.label.copyWith(
+                            color: c.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                      Icon(Icons.arrow_forward_ios_rounded,
-                          size: 14, color: c.inkMuted, textDirection: null),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 14,
+                        color: c.inkMuted,
+                        textDirection: null,
+                      ),
                     ],
                   ),
                 ),
@@ -417,7 +467,11 @@ class _SosBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsetsDirectional.fromSTEB(
-          Space.m, Space.s, Space.m, 0),
+        Space.m,
+        Space.s,
+        Space.m,
+        0,
+      ),
       padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
         color: c.dangerSoft,
@@ -427,9 +481,13 @@ class _SosBanner extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.sosBanner,
-              style: MuiedType.label
-                  .copyWith(color: c.danger, fontWeight: FontWeight.w600)),
+          Text(
+            s.sosBanner,
+            style: MuiedType.label.copyWith(
+              color: c.danger,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: Space.s),
           Wrap(
             spacing: Space.s,
@@ -443,9 +501,11 @@ class _SosBanner extends StatelessWidget {
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: Space.l),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.control)),
-                  textStyle:
-                      MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
+                  textStyle: MuiedType.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onPressed: onOpen,
                 child: Text(s.call997),
@@ -454,8 +514,9 @@ class _SosBanner extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: c.danger,
                   minimumSize: const Size(0, 40),
-                  textStyle:
-                      MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                  textStyle: MuiedType.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onPressed: onOpen,
                 child: Text(s.openSos),
@@ -489,8 +550,12 @@ class _Composer extends StatelessWidget {
         color: c.background,
         border: Border(top: BorderSide(color: c.line)),
       ),
-      padding: EdgeInsetsDirectional.fromSTEB(Space.m, Space.s, Space.m,
-          Space.s + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        Space.m,
+        Space.s,
+        Space.m,
+        Space.s + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -509,16 +574,21 @@ class _Composer extends StatelessWidget {
                 fillColor: c.surfaceMuted,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
-                    horizontal: Space.l, vertical: Space.m),
+                  horizontal: Space.l,
+                  vertical: Space.m,
+                ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.section),
-                    borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(Radii.section),
+                  borderSide: BorderSide.none,
+                ),
                 enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.section),
-                    borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(Radii.section),
+                  borderSide: BorderSide.none,
+                ),
                 focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.section),
-                    borderSide: BorderSide(color: c.primary, width: 1.5)),
+                  borderRadius: BorderRadius.circular(Radii.section),
+                  borderSide: BorderSide(color: c.primary, width: 1.5),
+                ),
               ),
             ),
           ),
@@ -537,7 +607,8 @@ class _Composer extends StatelessWidget {
                   disabledForegroundColor: c.inkMuted.withValues(alpha: 0.6),
                   fixedSize: const Size(44, 44),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.control)),
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
                 ),
                 icon: const Icon(Icons.send_rounded, size: 20),
               );
@@ -564,8 +635,10 @@ class _SetupGuide extends StatelessWidget {
         children: [
           Text(s.setupTitle, style: MuiedType.headline.copyWith(color: c.ink)),
           const SizedBox(height: Space.xs),
-          Text(s.setupSubtitle,
-              style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(
+            s.setupSubtitle,
+            style: MuiedType.body.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.l),
           for (var i = 0; i < steps.length; i++)
             Padding(
@@ -578,23 +651,47 @@ class _SetupGuide extends StatelessWidget {
                     height: 28,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                        color: c.accentSoft, shape: BoxShape.circle),
-                    child: Text('${i + 1}',
-                        style: MuiedType.number
-                            .copyWith(fontSize: 14, color: c.primary)),
+                      color: c.accentSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: MuiedType.number.copyWith(
+                        fontSize: 14,
+                        color: c.primary,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: Space.m),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(steps[i],
-                          style: MuiedType.body.copyWith(color: c.ink)),
+                      child: Text(
+                        steps[i],
+                        style: MuiedType.body.copyWith(color: c.ink),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: Space.s),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.m),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.lock_outline_rounded, size: 18, color: c.inkMuted),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    s.privacyLine,
+                    style: MuiedType.label.copyWith(color: c.inkMuted),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Container(
             padding: const EdgeInsets.all(Space.l),
             decoration: BoxDecoration(

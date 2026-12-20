@@ -11,14 +11,18 @@ class DoctorAiStrings {
 
   String get title => 'Doctor.AI';
   String get disclaimer => _t(
-      'Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.',
-      'Doctor.AI ليس طبيباً وقد يخطئ. في الحالات الطارئة اتصل على 997.');
+    'Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.',
+    'Doctor.AI ليس طبيباً وقد يخطئ. في الحالات الطارئة اتصل على 997.',
+  );
   String get inputHint => _t('Ask a health question', 'اكتب سؤالك الصحي');
   String get send => _t('Send', 'إرسال');
   String get clearChat => _t('Clear chat', 'مسح المحادثة');
-  String get emptyChat => _t('Ask me a health question.', 'اسألني عن أي موضوع صحي.');
-  String get sosBanner => _t('This may be an emergency. Call 997 now.',
-      'قد تكون حالة طارئة. اتصل على 997 الآن.');
+  String get emptyChat =>
+      _t('Ask me a health question.', 'اسألني عن أي موضوع صحي.');
+  String get sosBanner => _t(
+    'This may be an emergency. Call 997 now.',
+    'قد تكون حالة طارئة. اتصل على 997 الآن.',
+  );
   String get openSos => _t('Open SOS', 'فتح الطوارئ');
   String get call997 => _t('Call 997', 'اتصل 997');
   String get starterTitle => _t('How can I help?', 'كيف أساعدك؟');
@@ -35,31 +39,61 @@ class DoctorAiStrings {
           'Prepare questions for my doctor',
           'Tips for better sleep',
         ];
-  String get setupSubtitle => _t('Three quick steps, about five minutes.',
-      'ثلاث خطوات سريعة، نحو خمس دقائق.');
-  String get setupStep1 => _t('Install Ollama on your computer.',
-      'ثبّت Ollama على حاسوبك.');
-  String get setupStep2 =>
-      _t('Run `ollama pull medgemma`.', 'نفّذ الأمر `ollama pull medgemma`.');
-  String get setupStep3 => _t(
-      'Enter its address below. From the Android emulator use http://10.0.2.2:11434.',
-      'أدخل عنوانه أدناه. من المحاكي استخدم http://10.0.2.2:11434.');
+  String get setupSubtitle => _t(
+    'Three quick steps, about two minutes.',
+    'ثلاث خطوات سريعة، نحو دقيقتين.',
+  );
+  String get setupStep1 => _t(
+    'Create a free account at openrouter.ai.',
+    'أنشئ حساباً مجانياً على openrouter.ai.',
+  );
+  String get setupStep2 => _t(
+    'Create a key at openrouter.ai/keys.',
+    'أنشئ مفتاحاً من openrouter.ai/keys.',
+  );
+  String get setupStep3 => _t('Paste it below.', 'الصقه في الحقل أدناه.');
+  String get privacyLine => _t(
+    'Your questions are sent to the provider you choose. Your records are not sent.',
+    'تُرسل أسئلتك إلى المزوّد الذي تختاره. لا تُرسل سجلاتك.',
+  );
+  String get apiKey => _t('API key', 'مفتاح API');
+  String get showKey => _t('Show key', 'إظهار المفتاح');
+  String get hideKey => _t('Hide key', 'إخفاء المفتاح');
+  String get removeKey => _t('Remove key', 'حذف المفتاح');
+  String get keyRemoved => _t('Key removed', 'تم حذف المفتاح');
+  String get advanced => _t('Advanced', 'خيارات متقدمة');
+  String get advancedHint => _t(
+    'Use any OpenAI-compatible server. For Ollama on your computer, use '
+        'http://10.0.2.2:11434 from the Android emulator.',
+    'يمكنك استخدام أي خادم متوافق مع OpenAI. لـ Ollama على حاسوبك استخدم '
+        'http://10.0.2.2:11434 من المحاكي.',
+  );
+  String get invalidKey =>
+      _t('API key is missing or invalid', 'مفتاح API غير موجود أو غير صالح');
+  String get rateLimited => _t(
+    'Free limit reached, try again later',
+    'تم بلوغ الحد المجاني، حاول لاحقاً',
+  );
+  String errorFor(String? detail) => switch (detail) {
+    'API key is missing or invalid' => invalidKey,
+    'Free limit reached, try again later' => rateLimited,
+    _ => errorMessage,
+  };
   String get thinking => _t('Thinking…', 'جارٍ التفكير…');
   String get errorMessage => _t(
-      'Could not reach Doctor.AI. Check the endpoint and try again.',
-      'تعذر الوصول إلى Doctor.AI. تحقق من العنوان وحاول مرة أخرى.');
+    'Could not reach Doctor.AI. Check the endpoint and try again.',
+    'تعذر الوصول إلى Doctor.AI. تحقق من العنوان وحاول مرة أخرى.',
+  );
   String get retry => _t('Try again', 'حاول مرة أخرى');
   String get notConfigured => _t(
-      'Doctor.AI is not set up yet. Add an endpoint first.',
-      'لم يتم إعداد Doctor.AI بعد. أضف العنوان أولاً.');
+    'Doctor.AI is not set up yet. Add your API key first.',
+    'لم يتم إعداد Doctor.AI بعد. أضف مفتاح API أولاً.',
+  );
   String get setupTitle => _t('Set up Doctor.AI', 'إعداد Doctor.AI');
   String get setupBody => _t(
-      'Doctor.AI runs on a model you host. Install Ollama, run '
-          '`ollama pull medgemma`, then enter its address. From the Android '
-          'emulator use http://10.0.2.2:11434.',
-      'يعمل Doctor.AI على نموذج تستضيفه بنفسك. ثبّت Ollama ونفّذ '
-          '`ollama pull medgemma` ثم أدخل عنوانه. من المحاكي استخدم '
-          'http://10.0.2.2:11434.');
+    'Doctor.AI uses free models from OpenRouter. Paste your own API key to start.',
+    'يستخدم Doctor.AI نماذج OpenRouter المجانية. الصق مفتاح API الخاص بك للبدء.',
+  );
   String get endpoint => _t('Endpoint', 'العنوان');
   String get model => _t('Model', 'النموذج');
   String get save => _t('Save', 'حفظ');

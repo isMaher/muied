@@ -10,10 +10,14 @@ import 'package:mouid/features/doctor_ai/ai_client.dart';
 import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/features/doctor_ai/emergency_detector.dart';
+import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget app(http.Client client,
-    {String endpoint = 'http://x', Locale locale = const Locale('en')}) {
+Widget app(
+  http.Client client, {
+  String endpoint = 'http://x',
+  Locale locale = const Locale('en'),
+}) {
   return ProviderScope(
     overrides: [
       httpClientProvider.overrideWithValue(client),
@@ -40,18 +44,19 @@ class _Cfg extends AiConfigNotifier {
 }
 
 http.Client okClient(List<http.Request> log) => MockClient((r) async {
-      log.add(r);
-      return http.Response(
-          jsonEncode({
-            'choices': [
-              {
-                'message': {'content': 'Drink water'}
-              }
-            ]
-          }),
-          200,
-          headers: {'content-type': 'application/json'});
-    });
+  log.add(r);
+  return http.Response(
+    jsonEncode({
+      'choices': [
+        {
+          'message': {'content': 'Drink water'},
+        },
+      ],
+    }),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+});
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -77,12 +82,22 @@ void main() {
 
   testWidgets('disclaimer always visible', (t) async {
     await t.pumpWidget(app(okClient([])));
-    expect(find.text('Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.'),
-        findsOneWidget);
-    await t.pumpWidget(app(okClient([]), endpoint: '', locale: const Locale('ar')));
+    expect(
+      find.text(
+        'Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.',
+      ),
+      findsOneWidget,
+    );
+    await t.pumpWidget(
+      app(okClient([]), endpoint: '', locale: const Locale('ar')),
+    );
     await t.pump();
-    expect(find.text('Doctor.AI ليس طبيباً وقد يخطئ. في الحالات الطارئة اتصل على 997.'),
-        findsOneWidget);
+    expect(
+      find.text(
+        'Doctor.AI ليس طبيباً وقد يخطئ. في الحالات الطارئة اتصل على 997.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('chat sends and shows reply, clear chat empties', (t) async {
@@ -101,18 +116,23 @@ void main() {
 
   testWidgets('emergency message shows SOS banner', (t) async {
     var opened = false;
-    await t.pumpWidget(ProviderScope(
-      overrides: [
-        httpClientProvider.overrideWithValue(okClient([])),
-        aiConfigProvider.overrideWith(() => _Cfg('http://x')),
-      ],
-      child: MaterialApp(home: DoctorAiPage(onOpenSos: () => opened = true)),
-    ));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          httpClientProvider.overrideWithValue(okClient([])),
+          aiConfigProvider.overrideWith(() => _Cfg('http://x')),
+        ],
+        child: MaterialApp(home: DoctorAiPage(onOpenSos: () => opened = true)),
+      ),
+    );
     await t.enterText(find.byType(TextField), 'I have chest pain');
     await t.pump();
     await t.tap(find.byIcon(Icons.send_rounded));
     await t.pumpAndSettle();
-    expect(find.text('This may be an emergency. Call 997 now.'), findsOneWidget);
+    expect(
+      find.text('This may be an emergency. Call 997 now.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Open SOS'));
     expect(opened, isTrue);
   });
@@ -121,13 +141,20 @@ void main() {
     final log = <http.Request>[];
     await t.pumpWidget(app(okClient(log), endpoint: ''));
     expect(find.text('Set up Doctor.AI'), findsOneWidget);
-    expect(find.textContaining('ollama pull medgemma'), findsOneWidget);
+    expect(
+      find.text('Create a free account at openrouter.ai.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Your records are not sent'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, 'ألم في الصدر');
     await t.pump();
     await t.tap(find.byIcon(Icons.send_rounded));
     await t.pumpAndSettle();
     expect(log, isEmpty);
-    expect(find.text('This may be an emergency. Call 997 now.'), findsOneWidget);
+    expect(
+      find.text('This may be an emergency. Call 997 now.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('network error shows retry message', (t) async {
@@ -189,10 +216,152 @@ void main() {
     testWidgets('setup', (t) async {
       await size(t);
       await t.pumpWidget(
-          app(okClient([]), endpoint: '', locale: const Locale('ar')));
+        app(okClient([]), endpoint: '', locale: const Locale('ar')),
+      );
       await t.pump();
       expect(t.takeException(), isNull);
       expect(find.text('إعداد Doctor.AI'), findsOneWidget);
     });
   });
+
+  group('api key', () {
+    Future<http.Request> send(String endpoint, String key) async {
+      final log = <http.Request>[];
+      await OpenAiCompatibleClient(
+        endpoint,
+        'm',
+        okClient(log),
+        apiKey: key,
+      ).chat(const [ChatMessage('user', 'hi')]).join();
+      return log.single;
+    }
+
+    test('sends bearer and openrouter headers when key set', () async {
+      final r = await send('https://openrouter.ai/api', 'sk-1');
+      expect(r.url.toString(), 'https://openrouter.ai/api/v1/chat/completions');
+      expect(r.headers['Authorization'], 'Bearer sk-1');
+      expect(r.headers['HTTP-Referer'], 'https://github.com/isMaher/muied');
+      expect(r.headers['X-Title'], 'Muied');
+    });
+
+    test(
+      'no auth header without key; no openrouter headers elsewhere',
+      () async {
+        final r = await send('http://h:1', '');
+        expect(r.headers.containsKey('Authorization'), isFalse);
+        expect(r.headers.containsKey('HTTP-Referer'), isFalse);
+        expect(r.headers.containsKey('X-Title'), isFalse);
+        final r2 = await send('http://h:1', 'k');
+        expect(r2.headers['Authorization'], 'Bearer k');
+        expect(r2.headers.containsKey('X-Title'), isFalse);
+      },
+    );
+
+    test('maps 401, 403 and 429 to friendly errors', () async {
+      Future<String> msg(int code) async {
+        final c = MockClient((_) async => http.Response('{}', code));
+        try {
+          await OpenAiCompatibleClient(
+            'http://h',
+            'm',
+            c,
+          ).chat(const [ChatMessage('user', 'hi')]).join();
+        } on AiException catch (e) {
+          return e.message;
+        }
+        return '';
+      }
+
+      expect(await msg(401), 'API key is missing or invalid');
+      expect(await msg(403), 'API key is missing or invalid');
+      expect(await msg(429), 'Free limit reached, try again later');
+      expect(await msg(500), 'HTTP 500');
+    });
+
+    test('configured logic', () {
+      expect(const AiConfig().isConfigured, isFalse);
+      expect(const AiConfig(apiKey: 'k').isConfigured, isTrue);
+      expect(
+        const AiConfig(endpoint: 'http://10.0.2.2:11434').isConfigured,
+        isTrue,
+      );
+      expect(const AiConfig(endpoint: '').isConfigured, isFalse);
+      expect(const AiConfig(endpoint: '', apiKey: 'k').isConfigured, isFalse);
+    });
+
+    test('key goes to secure store, not shared_preferences', () async {
+      final store = FakeSecretStore();
+      final c = ProviderContainer(
+        overrides: [secretStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(c.dispose);
+      await c
+          .read(aiConfigProvider.notifier)
+          .save('https://openrouter.ai/api', '', apiKey: ' sk-secret ');
+      expect(store.data[aiApiKeyKey], 'sk-secret');
+      expect(c.read(aiConfigProvider).apiKey, 'sk-secret');
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().any(
+          (k) => prefs.get(k).toString().contains('sk-secret'),
+        ),
+        isFalse,
+      );
+      expect(prefs.getString(aiModelKey), defaultAiModel);
+      await c.read(aiConfigProvider.notifier).removeKey();
+      expect(store.data, isEmpty);
+      expect(c.read(aiConfigProvider).isConfigured, isFalse);
+    });
+
+    testWidgets('settings field is obscured, toggles, and removes key', (
+      t,
+    ) async {
+      final store = FakeSecretStore()..data[aiApiKeyKey] = 'sk-x';
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secretStoreProvider.overrideWithValue(store),
+            aiConfigProvider.overrideWith(() => _KeyCfg()),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: AiSettingsSection()),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      bool obscured() => t
+          .widget<EditableText>(
+            find.descendant(
+              of: find.widgetWithText(TextField, 'API key'),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .obscureText;
+      expect(obscured(), isTrue);
+      await t.tap(find.byIcon(Icons.visibility_outlined));
+      await t.pump();
+      expect(obscured(), isFalse);
+      await t.tap(find.text('Remove key'));
+      await t.pumpAndSettle();
+      expect(store.data, isEmpty);
+      expect(find.text('Key removed'), findsOneWidget);
+    });
+  });
+}
+
+class _KeyCfg extends AiConfigNotifier {
+  @override
+  AiConfig build() => const AiConfig(apiKey: 'sk-x');
+}
+
+class FakeSecretStore implements SecretStore {
+  final data = <String, String>{};
+  @override
+  Future<String?> read(String key) async => data[key];
+  @override
+  Future<void> write(String key, String value) async => data[key] = value;
+  @override
+  Future<void> delete(String key) async => data.remove(key);
 }

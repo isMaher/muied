@@ -16,6 +16,8 @@ class AiSettingsSection extends ConsumerStatefulWidget {
 class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
   late final TextEditingController _endpoint;
   late final TextEditingController _model;
+  late final TextEditingController _key;
+  bool _showKey = false;
   String? _status;
   bool _testing = false;
 
@@ -25,25 +27,37 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     final cfg = ref.read(aiConfigProvider);
     _endpoint = TextEditingController(text: cfg.endpoint);
     _model = TextEditingController(text: cfg.model);
+    _key = TextEditingController(text: cfg.apiKey);
   }
 
   @override
   void dispose() {
     _endpoint.dispose();
     _model.dispose();
+    _key.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    await ref.read(aiConfigProvider.notifier).save(_endpoint.text, _model.text);
+    await ref
+        .read(aiConfigProvider.notifier)
+        .save(_endpoint.text, _model.text, apiKey: _key.text);
     if (!mounted) return;
     setState(() => _status = DoctorAiStrings.of(context).saved);
+  }
+
+  Future<void> _removeKey() async {
+    await ref.read(aiConfigProvider.notifier).removeKey();
+    if (!mounted) return;
+    _key.clear();
+    setState(() => _status = DoctorAiStrings.of(context).keyRemoved);
   }
 
   Future<void> _test() async {
     final s = DoctorAiStrings.of(context);
     final endpoint = _endpoint.text.trim();
-    if (endpoint.isEmpty) {
+    if (endpoint.isEmpty ||
+        (isOpenRouter(endpoint) && _key.text.trim().isEmpty)) {
       setState(() => _status = s.notConfigured);
       return;
     }
@@ -53,11 +67,23 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     });
     String result;
     try {
-      final model = _model.text.trim().isEmpty ? 'medgemma' : _model.text.trim();
-      final client =
-          OpenAiCompatibleClient(endpoint, model, ref.read(httpClientProvider));
+      final model = _model.text.trim().isEmpty
+          ? defaultAiModel
+          : _model.text.trim();
+      final client = OpenAiCompatibleClient(
+        endpoint,
+        model,
+        ref.read(httpClientProvider),
+        apiKey: _key.text,
+      );
       await client.chat(const [ChatMessage('user', 'ping')]).toList();
       result = s.connectionOk;
+    } on AiException catch (e) {
+      result =
+          e.message == AiException.invalidKey ||
+              e.message == AiException.rateLimited
+          ? s.errorFor(e.message)
+          : s.connectionFailed;
     } catch (_) {
       result = s.connectionFailed;
     }
@@ -73,38 +99,96 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     final s = DoctorAiStrings.of(context);
     final c = MuiedColors.of(context);
     InputDecoration deco(String label, [String? hint]) => InputDecoration(
-          labelText: label,
-          hintText: hint,
-          filled: true,
-          fillColor: c.surfaceMuted,
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Radii.control),
-              borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Radii.control),
-              borderSide: BorderSide.none),
-        );
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: c.surfaceMuted,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.control),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.control),
+        borderSide: BorderSide.none,
+      ),
+    );
     final btnShape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.control));
+      borderRadius: BorderRadius.circular(Radii.control),
+    );
     final btnText = MuiedType.label.copyWith(fontWeight: FontWeight.w600);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s.endpoint,
-            style: MuiedType.label
-                .copyWith(color: c.ink, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
         TextField(
-          controller: _endpoint,
-          keyboardType: TextInputType.url,
+          controller: _key,
+          obscureText: !_showKey,
+          autocorrect: false,
+          enableSuggestions: false,
           textDirection: TextDirection.ltr,
-          decoration: deco(s.endpoint, 'http://10.0.2.2:11434'),
+          decoration: deco(s.apiKey, 'sk-or-v1-...').copyWith(
+            suffixIcon: IconButton(
+              tooltip: _showKey ? s.hideKey : s.showKey,
+              icon: Icon(
+                _showKey
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () => setState(() => _showKey = !_showKey),
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _model,
-          textDirection: TextDirection.ltr,
-          decoration: deco(s.model),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: c.danger,
+              minimumSize: const Size(0, 36),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: btnText,
+            ),
+            onPressed: _removeKey,
+            child: Text(s.removeKey),
+          ),
+        ),
+        Material(
+          type: MaterialType.transparency,
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: Text(
+                s.advanced,
+                style: MuiedType.label.copyWith(
+                  color: c.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    s.advancedHint,
+                    style: MuiedType.label.copyWith(color: c.inkMuted),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _endpoint,
+                  keyboardType: TextInputType.url,
+                  textDirection: TextDirection.ltr,
+                  decoration: deco(s.endpoint, defaultAiEndpoint),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _model,
+                  textDirection: TextDirection.ltr,
+                  decoration: deco(s.model),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -112,28 +196,36 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
           runSpacing: 8,
           children: [
             FilledButton(
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    shape: btnShape,
-                    textStyle: btnText),
-                onPressed: _save,
-                child: Text(s.save)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                shape: btnShape,
+                textStyle: btnText,
+              ),
+              onPressed: _save,
+              child: Text(s.save),
+            ),
             OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    shape: btnShape,
-                    side: BorderSide(color: c.line),
-                    textStyle: btnText),
-                onPressed: _testing ? null : _test,
-                child: Text(s.testConnection)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                shape: btnShape,
+                side: BorderSide(color: c.line),
+                textStyle: btnText,
+              ),
+              onPressed: _testing ? null : _test,
+              child: Text(s.testConnection),
+            ),
           ],
         ),
         if (_testing)
           const Padding(
-              padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+            padding: EdgeInsets.only(top: 8),
+            child: LinearProgressIndicator(),
+          ),
         if (_status != null)
           Padding(
-              padding: const EdgeInsets.only(top: 8), child: Text(_status!)),
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_status!),
+          ),
       ],
     );
   }

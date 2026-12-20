@@ -8,12 +8,16 @@ class ChatState {
     this.messages = const [],
     this.loading = false,
     this.error = false,
+    this.errorDetail,
     this.emergency = false,
     this.notConfigured = false,
   });
   final List<ChatMessage> messages;
   final bool loading;
   final bool error;
+
+  /// Friendly [AiException] text (bad key, rate limit), else null.
+  final String? errorDetail;
   final bool emergency;
   final bool notConfigured;
 }
@@ -34,7 +38,10 @@ class ChatController extends Notifier<ChatState> {
     final messages = [...state.messages, ChatMessage('user', t)];
     if (client == null) {
       state = ChatState(
-          messages: messages, emergency: emergency, notConfigured: true);
+        messages: messages,
+        emergency: emergency,
+        notConfigured: true,
+      );
       return;
     }
     state = ChatState(messages: messages, loading: true, emergency: emergency);
@@ -45,16 +52,23 @@ class ChatController extends Notifier<ChatState> {
     final client = ref.read(aiClientProvider);
     if (client == null || state.loading || state.messages.isEmpty) return;
     state = ChatState(
-        messages: state.messages, loading: true, emergency: state.emergency);
+      messages: state.messages,
+      loading: true,
+      emergency: state.emergency,
+    );
     await _request(client, state.messages);
   }
 
   Future<void> _request(AiClient client, List<ChatMessage> messages) async {
-    final prompt = _arabic ? baseSystemPrompt + arabicSystemSuffix : baseSystemPrompt;
+    final prompt = _arabic
+        ? baseSystemPrompt + arabicSystemSuffix
+        : baseSystemPrompt;
     try {
       final buf = StringBuffer();
-      await for (final part
-          in client.chat([ChatMessage('system', prompt), ...messages])) {
+      await for (final part in client.chat([
+        ChatMessage('system', prompt),
+        ...messages,
+      ])) {
         buf.write(part);
       }
       if (!ref.mounted) return;
@@ -62,15 +76,26 @@ class ChatController extends Notifier<ChatState> {
         messages: [...messages, ChatMessage('assistant', buf.toString())],
         emergency: state.emergency,
       );
-    } catch (_) {
+    } catch (e) {
       if (!ref.mounted) return;
-      state =
-          ChatState(messages: messages, error: true, emergency: state.emergency);
+      final friendly =
+          e is AiException &&
+              (e.message == AiException.invalidKey ||
+                  e.message == AiException.rateLimited)
+          ? e.message
+          : null;
+      state = ChatState(
+        messages: messages,
+        error: true,
+        errorDetail: friendly,
+        emergency: state.emergency,
+      );
     }
   }
 
   void clear() => state = const ChatState();
 }
 
-final chatControllerProvider =
-    NotifierProvider<ChatController, ChatState>(ChatController.new);
+final chatControllerProvider = NotifierProvider<ChatController, ChatState>(
+  ChatController.new,
+);
