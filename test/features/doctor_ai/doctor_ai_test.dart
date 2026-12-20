@@ -223,7 +223,10 @@ void main() {
   testWidgets('timeout shows a friendly message', (t) async {
     await t.pumpWidget(
       ProviderScope(
-        overrides: [aiClientProvider.overrideWithValue(_FailClient())],
+        overrides: [
+          aiConfigProvider.overrideWith(() => _Cfg('http://x')),
+          aiClientProvider.overrideWithValue(_FailClient()),
+        ],
         child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
       ),
     );
