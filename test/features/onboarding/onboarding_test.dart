@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/app/settings.dart';
+import 'package:mouid/features/home/home_page.dart';
 import 'package:mouid/l10n/app_localizations.dart';
 import 'package:mouid/features/onboarding/onboarding_page.dart';
+import 'package:mouid/ui/bottom_nav.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -19,7 +21,7 @@ void main() {
     await pumpMouid(tester, onboarded: false, locale: 'en');
     expect(find.text('Muied'), findsOneWidget);
     expect(find.text('Your health, in order'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(MuiedBottomNav), findsNothing);
   });
 
   testWidgets('three steps, terms checkboxes gate the last one',
@@ -56,9 +58,11 @@ void main() {
     expect(find.text('Set up your profile'), findsOneWidget);
     await tester.tap(find.byKey(const Key('skipButton')));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // The shell uses MuiedBottomNav, not Material's NavigationBar.
+    expect(find.byType(MuiedBottomNav), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
     final container = ProviderScope.containerOf(
-        tester.element(find.byType(NavigationBar)));
+        tester.element(find.byType(MuiedBottomNav)));
     expect(container.read(settingsProvider).value!.onboarded, isTrue);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
