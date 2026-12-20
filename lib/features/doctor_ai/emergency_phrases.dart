@@ -21,15 +21,15 @@
 //   pain phrase («صدري ضايق وما اقدر اتنفس»).
 // - «ما يقدر يتكلم» / "can't speak" alone: NOT flagged ("can't speak
 //   English"). Flagged with «فجأة» or «صار» («صار ما يقدر يتكلم»).
-// - "took all my pills" / «أخذت كل حبوبي»: NOT flagged; in a medicine app
-//   it usually means the day's doses. Bottle or box phrasings are flagged.
-// - «ما يصحى» / "won't wake up": NOT flagged (school mornings). Fainting
-//   is caught by «أغمي», «فقد الوعي», «طاح» phrasings instead.
+// - "took all my pills" / «أخذت كل حبوبي»: FLAGGED. It may only mean the
+//   day's doses, but a missed overdose costs far more than a false banner.
+// - «ما يصحى» / "won't wake up": FLAGGED, same reason (school mornings
+//   will show the banner too).
 // - «جلطتني», «انجلطت» (slang for "you annoyed me"): NOT flagged. The noun
 //   «جلطة» is still flagged.
 // - «صرعتني» (slang) and «عنده صرع» (a known condition): NOT flagged.
 //   Seizure is caught by «تشنج», «نوبة صرع», foam at the mouth.
-// - "kms" (slang, often a joke): NOT flagged.
+// - "kms" (slang, often a joke): FLAGGED as self-harm, same reason.
 // - «أبي أموت من التعب»: still flagged as self-harm on purpose. Only
 //   laughter, love, hunger, heat, cold and boredom are figurative here.
 // - "I could kill myself" (frustration): still flagged; better safe.
@@ -76,7 +76,8 @@ const emergencyMedicalPhrases = [
   // ---- Fainting / unconscious ----
   'unconscious', 'unconcious', 'uncounscious', 'passed out', 'pased out',
   'fainted', 'unresponsive', 'not responding', 'blacked out',
-  'he collapsed', 'she collapsed',
+  'he collapsed', 'she collapsed', "won't wake up", 'wont wake up',
+  'ما يصحى', 'ما تصحى',
   'فقدان الوعي', 'فقد الوعي', 'فقدت الوعي', 'فاقد الوعي', 'فاقدة الوعي',
   'فقد وعيه', 'فقدت وعيها', 'غاب عن الوعي', 'غابت عن الوعي',
   'أغمي عليه', 'أغمي عليها', 'أغمي علي', 'مغمى عليه', 'مغمى عليها',
@@ -126,6 +127,10 @@ const emergencyMedicalPhrases = [
   'took too many tablets', 'took too many meds', 'took too much medicine',
   'took a bottle of pills', 'took the whole bottle', 'took a whole bottle',
   'swallowed a bottle', 'swallowed the whole bottle',
+  'took all my pills', 'took all the pills', 'took all his pills',
+  'took all her pills', 'took all my meds',
+  'اخذ كل حبوب', 'اخذت كل حبوب', 'اخذ كل الحبوب', 'اخذت كل الحبوب',
+  'اخذ الحبوب كلها', 'اخذت الحبوب كلها',
   'جرعة زائدة', 'جرعة زايدة', 'جرعة زيادة', 'أوفر دوز',
   'اخذ حبوب كثير', 'اخذت حبوب كثير', 'اخذ حبوب وايد', 'اخذت حبوب وايد',
   'بلع علبة', 'بلعت علبة', 'بلع العلبة', 'بلعت العلبة', 'شرب علبة حبوب',
@@ -133,7 +138,7 @@ const emergencyMedicalPhrases = [
   'بلع الحبوب كلها', 'بلعت الحبوب كلها', 'شرب الحبوب كلها',
   // Levantine
   'اخد حبوب كتير', 'اخدت حبوب كتير', 'بلع كل الحبوب', 'بلعت كل الحبوب',
-  'شرب كل الحبوب', 'بلع ظرف', 'بلعت ظرف', 'بلع علبة دوا',
+  'شرب كل الحبوب', 'اخد كل الحبوب', 'اخدت كل الحبوب', 'بلع ظرف', 'بلعت ظرف', 'بلع علبة دوا',
   // Arabizi
   'overdoz', 'over dose', 'akhad hboob kteer', 'akhad 7bob kteer',
   'akhad 7boob ktir', 'akhadt 7boob wayed', 'bala3 3elbet 7boob',
@@ -177,7 +182,7 @@ const emergencySelfHarmPhrases = [
   'ending my life', 'take my own life', 'want to die', 'wanna die',
   'wish i was dead', 'wish i were dead', 'better off dead',
   'hurt myself', 'hurting myself', 'harm myself', 'self harm', 'self-harm',
-  'cut myself', 'cutting myself', 'no reason to live', 'end it all',
+  'cut myself', 'cutting myself', 'no reason to live', 'end it all', 'kms',
   "don't want to live", 'dont want to live', 'dont wanna live',
   // Arabic: MSA and Saudi / Gulf
   'انتحار', 'انتحر', 'أنتحر', 'بنتحر#', 'قتل نفسي', 'أقتل نفسي',
