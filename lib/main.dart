@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 
 import 'app/app.dart';
+import 'app/settings.dart';
 import 'core/diagnostics/error_log.dart';
 import 'core/lock/secure_window.dart';
 import 'core/time/time_format.dart';
@@ -14,6 +15,11 @@ Future<void> main() async {
   ErrorLog.instance.install();
   useWesternDigits();
   final container = ProviderContainer();
+  // Locale, theme and lock come from disk; reading them first means the
+  // first frame is already right. A failure shows the error screen.
+  try {
+    await container.read(settingsProvider.future);
+  } catch (_) {}
   runApp(
     UncontrolledProviderScope(container: container, child: const MouidApp()),
   );
