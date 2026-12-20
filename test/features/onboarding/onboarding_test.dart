@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mouid/ui/bottom_nav.dart';
 import 'package:mouid/app/settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../helpers/test_app.dart';
 
 void main() {
-  testWidgets('first launch shows onboarding', (tester) async {
+  testMouid('first launch shows onboarding', (tester) async {
     await pumpMouid(tester, onboarded: false, locale: 'en');
     expect(find.text('Muied'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(MuiedBottomNav), findsNothing);
   });
 
-  testWidgets('continue disabled until 18+ and terms checked', (tester) async {
+  testMouid('continue disabled until 18+ and terms checked', (tester) async {
     await pumpMouid(tester, onboarded: false, locale: 'en');
     FilledButton button() =>
         tester.widget(find.byKey(const Key('continueButton')));
@@ -25,7 +26,7 @@ void main() {
     expect(button().onPressed, isNotNull);
   });
 
-  testWidgets('after onboarding lands on profile setup then home',
+  testMouid('after onboarding lands on profile setup then home',
       (tester) async {
     await pumpMouid(tester, onboarded: false, locale: 'en');
     await tester.tap(find.byKey(const Key('ageCheckbox')));
@@ -36,9 +37,9 @@ void main() {
     expect(find.text('Set up your profile'), findsOneWidget);
     await tester.tap(find.byKey(const Key('skipButton')));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(MuiedBottomNav), findsOneWidget);
     final container = ProviderScope.containerOf(
-        tester.element(find.byType(NavigationBar)));
+        tester.element(find.byType(MuiedBottomNav)));
     expect(container.read(settingsProvider).value!.onboarded, isTrue);
   });
 }

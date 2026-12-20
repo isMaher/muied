@@ -141,3 +141,38 @@ abstract final class Motion {
   static const sheet = Duration(milliseconds: 280);
   static const curve = Curves.easeOut;
 }
+
+/// Colors derived from the base palette (header band, on-colors).
+extension MuiedColorsDerived on MuiedColors {
+  bool get isDark => background.computeLuminance() < 0.2;
+
+  /// Text and icons on [primary].
+  Color get onPrimary => isDark ? background : const Color(0xFFFFFFFF);
+
+  /// Text and icons on [danger].
+  Color get onDanger => isDark ? background : const Color(0xFFFFFFFF);
+
+  /// Header band behind the sheet in MuiedScaffold.
+  Color get band => isDark ? const Color(0xFF14444B) : primary;
+
+  /// Text and icons on [band].
+  Color get onBand => isDark ? ink : const Color(0xFFFFFFFF);
+}
+
+extension MuiedThemeContext on BuildContext {
+  MuiedColors get colors => MuiedColors.of(this);
+
+  /// [d], or zero when the system asks to reduce motion.
+  Duration motion([Duration d = Motion.fast]) =>
+      (MediaQuery.maybeDisableAnimationsOf(this) ?? false) ? Duration.zero : d;
+}
+
+/// Emphasis variants of the type scale.
+extension MuiedTextStyleX on TextStyle {
+  /// Semibold 600, the only emphasis weight.
+  TextStyle get strong => copyWith(fontWeight: FontWeight.w600);
+
+  /// Tabular figures for times, dates and counts.
+  TextStyle get tabular =>
+      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+}

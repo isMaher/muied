@@ -47,5 +47,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "uiAdd": "Add",
+  "uiAddRecord": "Add record",
+  "uiAddRecordHint": "A visit, lab result, scan or prescription",
+  "uiAddMedicine": "Medicine reminder",
+  "uiAddMedicineHint": "Doses at the times you choose",
+  "uiAddAppointment": "Appointment",
+  "uiAddAppointmentHint": "A doctor visit with a reminder before it",
+  "uiMoreDetails": "More details",
+  "uiLessDetails": "Fewer details",
+  "uiSelectDate": "Select date",
+  "uiSelectTime": "Select time",
+  "uiSelect": "Select"
 }
