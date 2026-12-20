@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/common.dart' as raw;
@@ -33,6 +34,25 @@ class Vault {
       rethrow;
     }
   }
+
+  /// Deletes the vault secret and drops the cached keys, so the next open
+  /// makes a fresh key. Only for "Delete all my data", after the database
+  /// and attachments are gone: anything still encrypted with the old key
+  /// becomes unreadable.
+  static Future<void> forget([
+    VaultSecretStore store = const KeystoreVaultSecretStore(),
+  ]) async {
+    _keys = null;
+    await store.clear();
+  }
+
+  /// Test seam: whether keys are cached for this process.
+  @visibleForTesting
+  static bool get hasCachedKeys => _keys != null;
+
+  /// Test seam: caches [keys] as if [keys()] had loaded them.
+  @visibleForTesting
+  static void cacheKeysForTest(VaultKeys keys) => _keys = Future.value(keys);
 
   /// Path of the database file inside [documentsDir].
   static String databasePath(String documentsDir) =>

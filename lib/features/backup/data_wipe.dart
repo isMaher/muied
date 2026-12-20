@@ -4,9 +4,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/db/vault.dart';
+
 /// Folders whose whole content belongs to the app and is removed on wipe.
 /// On a phone: documents (database, attachments), cache (share PDFs,
-/// picker copies, backup snapshots) and application support.
+/// picker copies, backup snapshots, decrypted attachments left open in
+/// `attachments-open/`) and application support.
 Future<List<Directory>> deviceWipeFolders() async => [
       await getApplicationDocumentsDirectory(),
       await getTemporaryDirectory(),
@@ -21,14 +24,20 @@ class DataWipe {
     required this.closeDb,
     Future<void> Function()? clearPrefs,
     Future<void> Function()? clearSecure,
+    Future<void> Function()? clearVault,
   })  : clearPrefs = clearPrefs ?? _clearPrefs,
-        clearSecure = clearSecure ?? _clearSecure;
+        clearSecure = clearSecure ?? _clearSecure,
+        clearVault = clearVault ?? Vault.forget;
 
   final Future<List<Directory>> Function() folders;
   final Future<void> Function() cancelNotifications;
   final Future<void> Function() closeDb;
   final Future<void> Function() clearPrefs;
   final Future<void> Function() clearSecure;
+
+  /// Deletes the vault secret (its own keystore namespace) so the next
+  /// open makes a fresh key.
+  final Future<void> Function() clearVault;
 
   static Future<void> _clearPrefs() async =>
       (await SharedPreferences.getInstance()).clear();
@@ -53,6 +62,7 @@ class DataWipe {
     }
     await step(clearPrefs);
     await step(clearSecure);
+    await step(clearVault);
     if (first != null) throw first!;
   }
 
