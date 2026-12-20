@@ -12,6 +12,7 @@ class AppSettings {
     this.lockEnabled = false,
     this.aiEndpoint = '',
     this.aiModel = defaultAiModel,
+    this.showHijri,
   });
 
   static const defaultAiModel = 'medgemma';
@@ -24,6 +25,9 @@ class AppSettings {
   final String aiEndpoint;
   final String aiModel;
 
+  /// null means the default: on when the app is in Arabic.
+  final bool? showHijri;
+
   AppSettings copyWith({
     Locale? locale,
     bool clearLocale = false,
@@ -32,6 +36,7 @@ class AppSettings {
     bool? lockEnabled,
     String? aiEndpoint,
     String? aiModel,
+    bool? showHijri,
   }) =>
       AppSettings(
         locale: clearLocale ? null : (locale ?? this.locale),
@@ -40,6 +45,7 @@ class AppSettings {
         lockEnabled: lockEnabled ?? this.lockEnabled,
         aiEndpoint: aiEndpoint ?? this.aiEndpoint,
         aiModel: aiModel ?? this.aiModel,
+        showHijri: showHijri ?? this.showHijri,
       );
 }
 
@@ -50,6 +56,7 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
   static const _kLock = 'lockEnabled';
   static const _kAiEndpoint = 'aiEndpoint';
   static const _kAiModel = 'aiModel';
+  static const _kShowHijri = 'showHijri';
 
   late SharedPreferences _prefs;
 
@@ -68,6 +75,7 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
       lockEnabled: _prefs.getBool(_kLock) ?? false,
       aiEndpoint: _prefs.getString(_kAiEndpoint) ?? '',
       aiModel: _prefs.getString(_kAiModel) ?? AppSettings.defaultAiModel,
+      showHijri: _prefs.getBool(_kShowHijri),
     );
   }
 
@@ -106,6 +114,11 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     await _prefs.setString(_kAiEndpoint, e);
     await _prefs.setString(_kAiModel, m);
     state = AsyncData(_current.copyWith(aiEndpoint: e, aiModel: m));
+  }
+
+  Future<void> setShowHijri(bool value) async {
+    await _prefs.setBool(_kShowHijri, value);
+    state = AsyncData(_current.copyWith(showHijri: value));
   }
 }
 

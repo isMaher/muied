@@ -26,4 +26,9 @@ class SettingsStrings {
   String get lockFailed => _t('App lock was not turned on',
       'لم يتم تفعيل قفل التطبيق');
   String get doctorAi => 'Doctor.AI';
+  String get dates => _t('Dates', 'التاريخ');
+  String get showHijri => _t('Show Hijri dates', 'عرض التاريخ الهجري');
+  String get showHijriHint => _t(
+      'Umm al-Qura date beside the Gregorian date on appointments and records',
+      'تاريخ أم القرى بجانب التاريخ الميلادي في المواعيد والسجلات');
 }

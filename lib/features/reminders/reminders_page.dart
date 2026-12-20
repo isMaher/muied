@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart' show parseTimeOfDay;
+import '../../core/time/hijri.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
@@ -112,7 +113,8 @@ class RemindersPage extends ConsumerWidget {
           icon: Icons.event_outlined,
           title: a.title,
           subtitle: [
-            formatDateTime(context, a.scheduledAt),
+            dateWithHijri(context, ref, a.scheduledAt,
+                formatDateTime(context, a.scheduledAt)),
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
