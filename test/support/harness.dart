@@ -59,11 +59,16 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 /// testWidgets that unmounts the tree at the end so drift's stream cleanup
-/// timers run before the framework checks for pending timers.
+/// timers run before the framework checks for pending timers. The unmount
+/// runs even when the body fails, so a failure is reported instead of
+/// hanging in teardown.
 void testUi(String name, Future<void> Function(WidgetTester tester) body) {
   testWidgets(name, (tester) async {
-    await body(tester);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    try {
+      await body(tester);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
   });
 }
