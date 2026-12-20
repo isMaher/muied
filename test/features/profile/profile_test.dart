@@ -63,4 +63,22 @@ void main() {
     expect(find.text('إلغاء'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testUi('emergency phone field is LTR in ar (M-06)', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() => db.into(db.profiles).insert(
+        ProfilesCompanion.insert(
+            emergencyContactPhone: const Value('+966 512 345 678'))));
+    await pumpL10nPage(tester, const ProfilePage(), db: db, lang: 'ar');
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('contactPhoneField')), 200,
+        scrollable: find.byType(Scrollable).first);
+    final field =
+        tester.widget<TextField>(find.byKey(const Key('contactPhoneField')));
+    expect(field.textDirection, TextDirection.ltr);
+    expect(field.textAlign, TextAlign.right);
+    expect(field.controller!.text, '+966 512 345 678');
+    expect(tester.takeException(), isNull);
+  });
 }

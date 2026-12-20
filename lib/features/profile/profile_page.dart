@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
@@ -350,6 +350,12 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               controller: _contactPhone,
               style: inkStyle,
               keyboardType: TextInputType.phone,
+              // Digits and "+" read left to right even in Arabic; keep
+              // the field aligned with the rest of the form.
+              textDirection: TextDirection.ltr,
+              textAlign: Directionality.of(context) == TextDirection.rtl
+                  ? TextAlign.right
+                  : TextAlign.left,
               decoration: _dec(context),
             ),
           ),
