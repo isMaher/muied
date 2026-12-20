@@ -23,18 +23,27 @@ class DoctorAiStrings {
     'This may be an emergency. Call 997 now.',
     'قد تكون حالة طارئة. اتصل على 997 الآن.',
   );
+  // TODO(owner): confirm a verified Saudi mental-health support line before
+  // adding a number here. Until then, point only to 997.
+  String get selfHarmBanner => _t(
+    "You don't have to go through this alone. Talk to someone you trust now. "
+        'If you might hurt yourself, call 997.',
+    'لست وحدك في هذا. تحدّث الآن مع شخص تثق به. '
+        'وإن كنت قد تؤذي نفسك فاتصل على 997.',
+  );
   String get openSos => _t('Open SOS', 'فتح الطوارئ');
   String get call997 => _t('Call 997', 'اتصل 997');
+  String get callFailed => _t('Could not start the call', 'تعذر بدء الاتصال');
   String get starterTitle => _t('How can I help?', 'كيف أساعدك؟');
   List<String> get starters => _ar
       ? const [
-          'اشرح لي نتيجة التحليل',
+          'ماذا يقيس تحليل الدم الشامل (CBC)؟',
           'الآثار الجانبية للدواء',
           'جهّز أسئلة لطبيبي',
           'نصائح لنوم أفضل',
         ]
       : const [
-          'Explain my lab result',
+          'What does a CBC test measure?',
           'Side effects of a medicine',
           'Prepare questions for my doctor',
           'Tips for better sleep',
@@ -74,9 +83,19 @@ class DoctorAiStrings {
     'Free limit reached, try again later',
     'تم بلوغ الحد المجاني، حاول لاحقاً',
   );
+  String get timedOut => _t(
+    'Doctor.AI took too long to answer. Try again in a moment.',
+    'تأخر Doctor.AI في الرد. حاول مرة أخرى بعد قليل.',
+  );
+  String get emptyAnswer => _t(
+    'Doctor.AI sent no answer. Try again.',
+    'لم يصل رد من Doctor.AI. حاول مرة أخرى.',
+  );
   String errorFor(String? detail) => switch (detail) {
     'API key is missing or invalid' => invalidKey,
     'Free limit reached, try again later' => rateLimited,
+    'Doctor.AI took too long to answer' => timedOut,
+    'Doctor.AI sent no answer' => emptyAnswer,
     _ => errorMessage,
   };
   String get thinking => _t('Thinking…', 'جارٍ التفكير…');

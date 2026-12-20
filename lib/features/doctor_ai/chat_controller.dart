@@ -9,7 +9,7 @@ class ChatState {
     this.loading = false,
     this.error = false,
     this.errorDetail,
-    this.emergency = false,
+    this.emergency = EmergencyKind.none,
     this.notConfigured = false,
   });
   final List<ChatMessage> messages;
@@ -18,7 +18,9 @@ class ChatState {
 
   /// Friendly [AiException] text (bad key, rate limit), else null.
   final String? errorDetail;
-  final bool emergency;
+
+  /// Sticky for the conversation; only ever escalates.
+  final EmergencyKind emergency;
   final bool notConfigured;
 }
 
@@ -33,7 +35,10 @@ class ChatController extends Notifier<ChatState> {
     final t = text.trim();
     if (t.isEmpty || state.loading) return;
     _arabic = arabic;
-    final emergency = state.emergency || looksLikeEmergency(t);
+    final found = detectEmergency(t);
+    final emergency = found.index > state.emergency.index
+        ? found
+        : state.emergency;
     final client = ref.read(aiClientProvider);
     final messages = [...state.messages, ChatMessage('user', t)];
     if (client == null) {
@@ -65,9 +70,16 @@ class ChatController extends Notifier<ChatState> {
         : baseSystemPrompt;
     try {
       final buf = StringBuffer();
+      var recent = messages.length > maxHistoryMessages
+          ? messages.sublist(messages.length - maxHistoryMessages)
+          : messages;
+      // Start the window on a user turn.
+      if (recent.isNotEmpty && recent.first.role != 'user') {
+        recent = recent.sublist(1);
+      }
       await for (final part in client.chat([
         ChatMessage('system', prompt),
-        ...messages,
+        ...recent,
       ])) {
         buf.write(part);
       }
@@ -79,9 +91,7 @@ class ChatController extends Notifier<ChatState> {
     } catch (e) {
       if (!ref.mounted) return;
       final friendly =
-          e is AiException &&
-              (e.message == AiException.invalidKey ||
-                  e.message == AiException.rateLimited)
+          e is AiException && AiException.friendly.contains(e.message)
           ? e.message
           : null;
       state = ChatState(
