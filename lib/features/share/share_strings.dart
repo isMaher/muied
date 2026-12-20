@@ -1,0 +1,60 @@
+import 'package:flutter/widgets.dart';
+
+import '../../core/models/enums.dart';
+
+/// Strings for the share page and the PDF. [ShareStrings.forLanguage] is used
+/// by the PDF builder, which has no BuildContext.
+class ShareStrings {
+  const ShareStrings(this.ar);
+  final bool ar;
+  factory ShareStrings.of(BuildContext c) =>
+      ShareStrings(Localizations.localeOf(c).languageCode == 'ar');
+  factory ShareStrings.forLanguage(String code) => ShareStrings(code == 'ar');
+
+  String _t(String en, String arText) => ar ? arText : en;
+
+  String get title => _t('Share with a doctor', 'مشاركة مع الطبيب');
+  String get intro => _t('Choose the records to include. The PDF also has your profile and current medicines.',
+      'اختر السجلات التي تريد تضمينها. يحتوي الملف أيضاً على ملفك الشخصي وأدويتك الحالية.');
+  String get selectAll => _t('Select all', 'تحديد الكل');
+  String get selectNone => _t('Select none', 'إلغاء التحديد');
+  String get noRecords => _t('No records to share yet', 'لا توجد سجلات للمشاركة بعد');
+  String get share => _t('Create PDF and share', 'إنشاء PDF ومشاركته');
+  String get failed => _t('Could not create the PDF', 'تعذر إنشاء ملف PDF');
+
+  // PDF content
+  String get pdfTitle => _t('Medical summary', 'ملخص طبي');
+  String get patient => _t('Patient', 'المريض');
+  String get name => _t('Name', 'الاسم');
+  String get birthDate => _t('Birth date', 'تاريخ الميلاد');
+  String get sex => _t('Sex', 'الجنس');
+  String get bloodType => _t('Blood type', 'فصيلة الدم');
+  String get height => _t('Height (cm)', 'الطول (سم)');
+  String get weight => _t('Weight (kg)', 'الوزن (كجم)');
+  String get allergies => _t('Allergies', 'الحساسية');
+  String get conditions => _t('Chronic conditions', 'الأمراض المزمنة');
+  String get contact => _t('Emergency contact', 'جهة الاتصال للطوارئ');
+  String get medicines => _t('Current medicines', 'الأدوية الحالية');
+  String get records => _t('Records', 'السجلات');
+  String get none => _t('None', 'لا يوجد');
+  String get hospital => _t('Hospital', 'المستشفى');
+  String get doctor => _t('Doctor', 'الطبيب');
+  String get notes => _t('Notes', 'ملاحظات');
+  String get times => _t('Times', 'الأوقات');
+  String get generated => _t('Created with Muied', 'أُنشئ بواسطة مُعِدّ');
+
+  String sexLabel(Sex s) => switch (s) {
+        Sex.male => _t('Male', 'ذكر'),
+        Sex.female => _t('Female', 'أنثى'),
+        Sex.unspecified => '',
+      };
+
+  String recordType(RecordType t) => switch (t) {
+        RecordType.visit => _t('Visit', 'زيارة'),
+        RecordType.lab => _t('Lab', 'مختبر'),
+        RecordType.prescription => _t('Prescription', 'وصفة'),
+        RecordType.imaging => _t('Imaging', 'أشعة'),
+        RecordType.vaccine => _t('Vaccine', 'تطعيم'),
+        RecordType.other => _t('Other', 'أخرى'),
+      };
+}
