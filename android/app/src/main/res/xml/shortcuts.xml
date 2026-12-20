@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the launcher icon: "SOS" opens the SOS page directly.
+     The data path is a go_router location, delivered by Flutter's deep
+     linking (flutter_deeplinking_enabled in the manifest). With the app lock
+     on, the lock screen shows first and its Emergency button calls 997. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sos"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_sos"
+        android:shortcutShortLabel="@string/shortcut_sos_short"
+        android:shortcutLongLabel="@string/shortcut_sos_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.ismaher.mouid"
+            android:targetClass="io.github.ismaher.mouid.MainActivity"
+            android:data="muied://app/more/sos" />
+    </shortcut>
+</shortcuts>
