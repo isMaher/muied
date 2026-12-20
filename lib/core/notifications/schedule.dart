@@ -97,8 +97,9 @@ String dailyDosePayload(int medicineId, ({int hour, int minute}) time) =>
     if (t == null) return null;
     final n = now ?? DateTime.now();
     var at = DateTime(n.year, n.month, n.day, t.hour, t.minute);
-    if (at.isAfter(n))
+    if (at.isAfter(n)) {
       at = DateTime(n.year, n.month, n.day - 1, t.hour, t.minute);
+    }
     return (medicineId: id, scheduled: at);
   }
   final ms = int.tryParse(p[2]);
