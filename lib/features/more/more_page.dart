@@ -7,6 +7,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
+import '../emergency_card/emergency_card_strings.dart';
 import '../help/help_strings.dart';
 import '../reminder_health/reminder_health_strings.dart';
 import 'more_kit.dart';
@@ -58,6 +59,12 @@ class MorePage extends ConsumerWidget {
                 danger: true,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/sos')),
+            KitRow(
+                icon: Icons.badge_outlined,
+                title: EmergencyCardStrings.of(context).moreRow,
+                subtitle: EmergencyCardStrings.of(context).moreRowHint,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/emergency-card')),
             KitRow(
                 icon: Icons.lock_outline,
                 title: m.appLock,
