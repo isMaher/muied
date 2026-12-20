@@ -3,13 +3,23 @@ import '../db/database.dart';
 const _maxPerMedicine = 100;
 const _maxPerAppointment = 10;
 
-// Notification ids must fit in a signed 32-bit int (Android). The two ranges
-// are disjoint: appointments use [100_000_000, 1_000_000_000) and medicines
-// use [1_000_000_000, 2^31). Old builds used 100000 + ... and 200000 + ...,
-// which overlapped once a medicine id reached 1000; resync calls cancelAll,
-// so those old ids are cleared on the first run of this build.
+// Notification ids must fit in a signed 32-bit int (Android). The ranges
+// are disjoint:
+//   [0, 1_000_000)               unused (old builds, see below)
+//   [1_000_000, 20_000_000)      snoozes: one per medicine
+//   [20_000_000, 100_000_000)    follow-ups: medicine x time-of-day slot
+//   [100_000_000, 1_000_000_000) appointments
+//   [1_000_000_000, 2^31)        medicines
+// Old builds used 100000 + ... and 200000 + ..., which overlapped once a
+// medicine id reached 1000; resync cancels every pending id it did not plan
+// (live snoozes aside), so those old ids are cleared on the first run.
 const _medicineBase = 1000000000;
 const _appointmentBase = 100000000;
+const _snoozeBase = 1000000;
+const _followUpBase = 20000000;
+
+/// Follow-ups per medicine: one per time of day, for its first 8 times.
+const maxFollowUpsPerMedicine = 8;
 
 /// Largest medicine id whose notification ids still fit in int32.
 const maxMedicineIdForNotifications =
@@ -23,6 +33,36 @@ int medicineNotificationId(int medicineId, int index) =>
     _medicineBase +
     medicineId * _maxPerMedicine +
     index.clamp(0, _maxPerMedicine - 1);
+
+/// Largest medicine id that still gets follow-ups (ids stay below the
+/// appointment range).
+const maxMedicineIdForFollowUps =
+    (_appointmentBase - _followUpBase) ~/ maxFollowUpsPerMedicine - 1;
+
+/// Id of the snoozed reminder of [medicineId]. One per medicine: snoozing
+/// again replaces it. Every medicine id up to
+/// [maxMedicineIdForNotifications] stays below the follow-up range.
+int snoozeNotificationId(int medicineId) => _snoozeBase + medicineId;
+
+bool isSnoozeNotificationId(int id) => id >= _snoozeBase && id < _followUpBase;
+
+/// Id of the follow-up for the [slot]-th time of day (sorted) of a medicine.
+int followUpNotificationId(int medicineId, int slot) =>
+    _followUpBase +
+    medicineId * maxFollowUpsPerMedicine +
+    slot.clamp(0, maxFollowUpsPerMedicine - 1);
+
+bool isFollowUpNotificationId(int id) =>
+    id >= _followUpBase && id < _appointmentBase;
+
+/// Delay of the "Snooze" action.
+const snoozeDelay = Duration(minutes: 10);
+
+/// A dose not confirmed this long after its time gets one follow-up.
+const followUpDelay = Duration(minutes: 30);
+
+/// Follow-ups are planned only this far ahead, to spare the iOS budget.
+const followUpHorizon = Duration(hours: 24);
 
 int appointmentNotificationId(int appointmentId, int index) =>
     _appointmentBase +
@@ -122,6 +162,7 @@ class PlannedReminder {
     required this.at,
     required this.payload,
     this.daily = false,
+    this.followUp = false,
     this.medicine,
     this.appointment,
   });
@@ -134,6 +175,9 @@ class PlannedReminder {
 
   /// Repeats every day at the time of [at].
   final bool daily;
+
+  /// The one reminder sent [followUpDelay] after an unconfirmed dose.
+  final bool followUp;
   final Medicine? medicine;
   final Appointment? appointment;
 }
@@ -149,18 +193,36 @@ bool repeatsDaily(Medicine m, DateTime now) =>
 /// day, so they keep firing if the app is never opened again. Appointments
 /// and courses with an end date get one-offs; one-offs fill what is left of
 /// the budget, earliest first, up to [horizonDays] ahead. Each resync (start,
-/// resume, save) tops them up again.
+/// resume, save, dose logged) tops them up again.
+///
+/// Each dose not yet logged ([isLogged] false) also gets one follow-up
+/// [followUpDelay] after it, within the next [followUpHorizon]. Follow-ups
+/// are one-offs and share the budget with the other one-offs.
 List<PlannedReminder> planReminders({
   required List<Medicine> medicines,
   required List<Appointment> appointments,
   required DateTime now,
   required int budget,
   int horizonDays = oneOffHorizonDays,
+  bool Function(int medicineId, DateTime scheduled)? isLogged,
 }) {
   final fixed = <PlannedReminder>[];
   final oneOffs = <({Medicine m, DateTime at})>[];
+  final followUps = <PlannedReminder>[];
   for (final m in medicines) {
     if (!m.active) continue;
+    for (final f in followUpSlots(m, now)) {
+      if (isLogged?.call(m.id, f.scheduled) ?? false) continue;
+      followUps.add(
+        PlannedReminder(
+          id: followUpNotificationId(m.id, f.slot),
+          at: f.scheduled.add(followUpDelay),
+          payload: dosePayload(m.id, f.scheduled),
+          followUp: true,
+          medicine: m,
+        ),
+      );
+    }
     if (repeatsDaily(m, now)) {
       final times = {...m.timesOfDay.map(parseTimeOfDay).nonNulls}.toList()
         ..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
@@ -205,17 +267,47 @@ List<PlannedReminder> planReminders({
   }
   oneOffs.sort((a, b) => a.at.compareTo(b.at));
   final index = <int, int>{};
-  final out = [...fixed];
-  for (final o in oneOffs.take(budget - fixed.length)) {
-    final i = index.update(o.m.id, (v) => v + 1, ifAbsent: () => 0);
-    out.add(
+  final doses = [
+    for (final o in oneOffs)
       PlannedReminder(
-        id: medicineNotificationId(o.m.id, i),
+        id: medicineNotificationId(
+          o.m.id,
+          index.update(o.m.id, (v) => v + 1, ifAbsent: () => 0),
+        ),
         at: o.at,
         payload: dosePayload(o.m.id, o.at),
         medicine: o.m,
       ),
-    );
+  ];
+  final rest = [...doses, ...followUps]..sort((a, b) => a.at.compareTo(b.at));
+  return [...fixed, ...rest.take(budget - fixed.length)];
+}
+
+/// Dose times of [m] whose follow-up falls in (now, now + followUpHorizon],
+/// with the index of their time of day among the sorted distinct times.
+/// Times after the first [maxFollowUpsPerMedicine] get no follow-up.
+List<({int slot, DateTime scheduled})> followUpSlots(Medicine m, DateTime now) {
+  if (!m.active || m.id > maxMedicineIdForFollowUps) return const [];
+  final times = {...m.timesOfDay.map(parseTimeOfDay).nonNulls}.toList()
+    ..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  final slotOf = <int, int>{
+    for (var i = 0; i < times.length && i < maxFollowUpsPerMedicine; i++)
+      times[i].hour * 60 + times[i].minute: i,
+  };
+  final until = now.add(followUpHorizon);
+  final out = <({int slot, DateTime scheduled})>[];
+  final seen = <int>{};
+  for (var d = -1; d <= 1; d++) {
+    final day = DateTime(now.year, now.month, now.day + d);
+    for (final at in dosesOnDay(m, day)) {
+      final slot = slotOf[at.hour * 60 + at.minute];
+      if (slot == null) continue;
+      final fire = at.add(followUpDelay);
+      if (!fire.isAfter(now) || fire.isAfter(until)) continue;
+      // A 24 h window holds each time of day once; this guards duplicates.
+      if (!seen.add(slot)) continue;
+      out.add((slot: slot, scheduled: at));
+    }
   }
   return out;
 }

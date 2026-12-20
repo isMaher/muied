@@ -30,4 +30,5 @@ Future<void> main() async {
   syncSecureWindow(container);
   resyncOnResume(container);
   WidgetSync.attach(container);
+  resyncOnDoseLog(container);
 }

@@ -47,7 +47,9 @@ class RemindersSync {
   Completer<void>? _queued;
   DateTime? _queuedNow;
 
-  /// Cancels everything and reschedules from the database.
+  /// Reschedules everything from the database and cancels every pending
+  /// notification that is no longer planned. Pending snoozes stay unless
+  /// their dose has been logged meanwhile.
   ///
   /// Runs one at a time: a call made while a resync is running waits for it,
   /// and all such calls share one follow-up run with the latest [now]. Two
@@ -86,13 +88,31 @@ class RemindersSync {
   Future<void> _resync(DateTime now) async {
     final s = RemindersStrings.byCode(languageCode());
     final private = hideNames();
-    await service.cancelAll();
+    await service.init();
+    final pending = await service.pending();
+    final logs = await medicines
+        .watchDosesSince(DateTime(now.year, now.month, now.day - 1))
+        .first;
+    final logged = {
+      for (final l in logs) _doseKey(l.medicineId, l.scheduledAt),
+    };
+    bool isLogged(int id, DateTime at) => logged.contains(_doseKey(id, at));
     final plan = planReminders(
       medicines: await medicines.watchActive(now).first,
       appointments: await appointments.watchUpcoming(now).first,
       now: now,
       budget: budget,
+      isLogged: isLogged,
     );
+    final planned = {for (final r in plan) r.id};
+    for (final p in pending) {
+      if (planned.contains(p.id)) continue;
+      if (isSnoozeOf(p.id, p.payload)) {
+        final dose = parseDosePayload(p.payload, now: now)!;
+        if (!isLogged(dose.medicineId, dose.scheduled)) continue;
+      }
+      await service.cancel(p.id);
+    }
     for (final r in plan) {
       final m = r.medicine;
       final body = private
@@ -102,7 +122,11 @@ class RemindersSync {
                 : r.appointment!.title);
       await service.schedule(
         r.id,
-        m != null ? s.notifDoseTitle : s.notifAppointmentTitle,
+        m == null
+            ? s.notifAppointmentTitle
+            : r.followUp
+            ? s.notifFollowUpTitle
+            : s.notifDoseTitle,
         body,
         r.at,
         payload: r.payload,
@@ -111,6 +135,9 @@ class RemindersSync {
     }
   }
 }
+
+String _doseKey(int medicineId, DateTime at) =>
+    '$medicineId|${at.millisecondsSinceEpoch}';
 
 /// Clock used by the reminders feature; override in tests.
 final reminderClockProvider = Provider<DateTime Function()>(
@@ -197,3 +224,27 @@ AppLifecycleListener resyncOnResume(ProviderContainer container) =>
             .resyncAll(container.read(reminderClockProvider)());
       },
     );
+
+/// Resyncs when a dose is logged (taken or skipped, from any screen or a
+/// notification action) or a log is undone, so the dose's follow-up and
+/// snooze are cancelled, or the follow-up comes back. Returns a function
+/// that stops it.
+void Function() resyncOnDoseLog(ProviderContainer container) {
+  final now = container.read(reminderClockProvider)();
+  Set<String>? seen;
+  final sub = container
+      .read(medicinesRepositoryProvider)
+      .watchDosesSince(DateTime(now.year, now.month, now.day - 1))
+      .listen((logs) {
+        final keys = {
+          for (final l in logs) _doseKey(l.medicineId, l.scheduledAt),
+        };
+        final before = seen;
+        seen = keys;
+        if (before == null || setEquals(before, keys)) return;
+        container
+            .read(remindersSyncProvider)
+            .resyncAll(container.read(reminderClockProvider)());
+      });
+  return sub.cancel;
+}

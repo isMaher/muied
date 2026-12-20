@@ -37,6 +37,8 @@ class _Notifications implements NotificationService {
   Future<bool> refreshTimezone() async => false;
   @override
   Future<NotificationResponse?> launchResponse() async => null;
+  @override
+  Future<List<PendingNotificationRequest>> pending() async => const [];
 }
 
 class _Secrets implements SecretStore {

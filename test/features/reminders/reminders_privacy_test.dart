@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show NotificationResponse;
+    show NotificationResponse, PendingNotificationRequest;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/app/settings.dart';
@@ -35,6 +35,8 @@ class _TextService implements NotificationService {
   Future<bool> refreshTimezone() async => false;
   @override
   Future<NotificationResponse?> launchResponse() async => null;
+  @override
+  Future<List<PendingNotificationRequest>> pending() async => const [];
 }
 
 final now = DateTime(2024, 6, 15, 12);

@@ -36,6 +36,9 @@ abstract class NotificationService {
   Future<void> cancel(int id);
   Future<void> cancelAll();
 
+  /// Notifications waiting to fire. Called at the start of each resync.
+  Future<List<PendingNotificationRequest>> pending();
+
   /// Re-reads the device timezone; true when it changed since last read.
   Future<bool> refreshTimezone();
 
@@ -45,31 +48,108 @@ abstract class NotificationService {
 }
 
 const takenActionId = 'taken';
+const snoozeActionId = 'snooze';
 
-/// Logs a dose when the "Taken" action was pressed. Idempotent.
+/// iOS category of dose notifications; it carries the Taken and Snooze
+/// actions (iOS shows only actions registered on a category).
+const doseCategoryId = 'dose';
+
+/// Handles the dose actions. "Taken" logs the dose (idempotent) and cancels
+/// its pending follow-up and snooze. "Snooze" shows the same reminder again
+/// [snoozeDelay] later, with the same payload.
 Future<void> handleNotificationResponse(
   NotificationResponse response,
   MedicinesRepository repo, {
+  NotificationService? service,
+  String Function()? languageCode,
   DateTime Function()? clock,
 }) async {
-  if (response.actionId != takenActionId) return;
+  final action = response.actionId;
+  if (action != takenActionId && action != snoozeActionId) return;
   final at = (clock ?? DateTime.now)();
   final dose = parseDosePayload(response.payload, now: at);
   if (dose == null) return;
-  await repo.markTaken(dose.medicineId, dose.scheduled, at);
+  if (action == takenActionId) {
+    await repo.markTaken(dose.medicineId, dose.scheduled, at);
+    if (service != null) {
+      await cancelDoseExtras(service, dose.medicineId, dose.scheduled, now: at);
+    }
+    return;
+  }
+  if (service == null) return;
+  final m = await repo.byId(dose.medicineId);
+  if (m == null || !m.active) return;
+  final s = RemindersStrings.byCode((languageCode ?? _systemLanguage)());
+  await service.schedule(
+    snoozeNotificationId(m.id),
+    s.notifDoseTitle,
+    s.notifDoseBody(m.name, m.dose),
+    at.add(snoozeDelay),
+    payload: response.payload,
+  );
 }
 
-/// Runs in a background isolate when "Taken" is tapped with the app closed.
+String _systemLanguage() => PlatformDispatcher.instance.locale.languageCode;
+
+/// True for a pending snooze of the medicine named in its own [payload].
+/// Resync keeps these: they are not part of the plan.
+bool isSnoozeOf(int id, String? payload) {
+  final dose = parseDosePayload(payload);
+  return dose != null && id == snoozeNotificationId(dose.medicineId);
+}
+
+/// Cancels the pending follow-up and snooze of one dose, after it was
+/// logged as taken or skipped.
+Future<void> cancelDoseExtras(
+  NotificationService service,
+  int medicineId,
+  DateTime scheduled, {
+  DateTime? now,
+}) async {
+  for (final p in await service.pending()) {
+    if (!isFollowUpNotificationId(p.id) && !isSnoozeNotificationId(p.id)) {
+      continue;
+    }
+    final dose = parseDosePayload(p.payload, now: now);
+    if (dose == null) continue;
+    if (dose.medicineId == medicineId && dose.scheduled == scheduled) {
+      await service.cancel(p.id);
+    }
+  }
+}
+
+/// Runs in a background isolate when a dose action is tapped with the app
+/// closed.
 @pragma('vm:entry-point')
 Future<void> notificationBackgroundHandler(
   NotificationResponse response,
 ) async {
   DartPluginRegistrant.ensureInitialized();
+  final lang = await _savedLanguage();
+  final service = LocalNotificationService(languageCode: () => lang);
   final db = AppDatabase();
   try {
-    await handleNotificationResponse(response, MedicinesRepository(db));
+    await service.init();
+    await handleNotificationResponse(
+      response,
+      MedicinesRepository(db),
+      service: service,
+      languageCode: () => lang,
+    );
   } finally {
     await db.close();
+  }
+}
+
+/// The app language saved by the settings ('locale', see [AppSettings]),
+/// or the system language. For isolates without providers.
+Future<String> _savedLanguage() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    return prefs.getString('locale') ?? _systemLanguage();
+  } catch (_) {
+    return _systemLanguage();
   }
 }
 
@@ -77,10 +157,7 @@ class LocalNotificationService implements NotificationService {
   LocalNotificationService({this.onResponse, String Function()? languageCode})
     : _languageCode = languageCode ?? _systemLanguage;
 
-  static String _systemLanguage() =>
-      PlatformDispatcher.instance.locale.languageCode;
-
-  /// Language of the channel name and the "Taken" action.
+  /// Language of the channel name and the dose actions.
   final String Function() _languageCode;
 
   /// Foreground notification taps and actions.
@@ -88,20 +165,45 @@ class LocalNotificationService implements NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _init;
+  String? _initLanguage;
 
+  /// Initializes once, and again when the language changed: the iOS action
+  /// labels are registered with the category at initialization.
   @override
-  Future<void> init() => _init ??= _initialize();
+  Future<void> init() async {
+    final lang = _languageCode();
+    if (_init != null && _initLanguage != lang) {
+      final previous = _init!;
+      _init = previous.then((_) => _initializePlugin(lang));
+    }
+    _initLanguage = lang;
+    return _init ??= _initialize(lang);
+  }
 
-  Future<void> _initialize() async {
+  Future<void> _initialize(String lang) async {
     tzdata.initializeTimeZones();
     await refreshTimezone();
+    await _initializePlugin(lang);
+  }
+
+  Future<void> _initializePlugin(String lang) async {
+    final s = RemindersStrings.byCode(lang);
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
+          notificationCategories: [
+            DarwinNotificationCategory(
+              doseCategoryId,
+              actions: [
+                DarwinNotificationAction.plain(takenActionId, s.taken),
+                DarwinNotificationAction.plain(snoozeActionId, s.snooze),
+              ],
+            ),
+          ],
         ),
       ),
       onDidReceiveNotificationResponse: (r) => onResponse?.call(r),
@@ -198,10 +300,16 @@ class LocalNotificationService implements NotificationService {
                     takenActionId,
                     RemindersStrings.byCode(lang).taken,
                   ),
+                  AndroidNotificationAction(
+                    snoozeActionId,
+                    RemindersStrings.byCode(lang).snooze,
+                  ),
                 ]
               : null,
         ),
-        iOS: const DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(
+          categoryIdentifier: isDose ? doseCategoryId : null,
+        ),
       ),
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
@@ -221,8 +329,16 @@ class LocalNotificationService implements NotificationService {
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 
+  /// Also forgets the exact-alarm permission, so each resync re-reads it
+  /// and a change in settings is picked up.
+  @override
+  Future<List<PendingNotificationRequest>> pending() {
+    _exact = null;
+    return _plugin.pendingNotificationRequests();
+  }
+
   /// Exact-alarm permission, read once per resync: every resync starts with
-  /// [cancelAll], which clears it so a change in settings is picked up.
+  /// [pending], which clears it so a change in settings is picked up.
   bool? _exact;
 
   @override
@@ -232,12 +348,13 @@ class LocalNotificationService implements NotificationService {
   }
 }
 
-final notificationServiceProvider = Provider<NotificationService>(
-  (ref) => LocalNotificationService(
-    onResponse: (r) => ref.read(notificationResponseHandlerProvider)(r),
-    languageCode: () => ref.read(reminderLanguageProvider)(),
-  ),
-);
+final Provider<NotificationService> notificationServiceProvider =
+    Provider<NotificationService>(
+      (ref) => LocalNotificationService(
+        onResponse: (r) => ref.read(notificationResponseHandlerProvider)(r),
+        languageCode: () => ref.read(reminderLanguageProvider)(),
+      ),
+    );
 
 /// Language of notification text: the language chosen in the app, or the
 /// system language when the app follows the system. Override in tests.

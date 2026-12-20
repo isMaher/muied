@@ -19,15 +19,25 @@ String? routeForNotificationPayload(String? payload) {
 }
 
 /// Handles a notification response in the running app: "Taken" logs the
-/// dose; a tap on the notification opens the matching screen through [go].
+/// dose, "Snooze" reschedules it; a tap on the notification opens the
+/// matching screen through [go].
 Future<void> dispatchNotificationResponse(
   NotificationResponse response, {
   required MedicinesRepository repo,
   required void Function(String location) go,
+  NotificationService? service,
+  String Function()? languageCode,
   DateTime Function()? clock,
 }) async {
-  if (response.actionId == takenActionId) {
-    await handleNotificationResponse(response, repo, clock: clock);
+  if (response.actionId == takenActionId ||
+      response.actionId == snoozeActionId) {
+    await handleNotificationResponse(
+      response,
+      repo,
+      service: service,
+      languageCode: languageCode,
+      clock: clock,
+    );
     return;
   }
   if (response.notificationResponseType !=
@@ -46,5 +56,7 @@ final notificationResponseHandlerProvider =
             r,
             repo: ref.read(medicinesRepositoryProvider),
             go: (location) => ref.read(routerProvider).go(location),
+            service: ref.read(notificationServiceProvider),
+            languageCode: ref.read(reminderLanguageProvider),
           ),
     );
