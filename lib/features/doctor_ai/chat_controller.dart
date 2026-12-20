@@ -1,0 +1,76 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'ai_client.dart';
+import 'emergency_detector.dart';
+
+class ChatState {
+  const ChatState({
+    this.messages = const [],
+    this.loading = false,
+    this.error = false,
+    this.emergency = false,
+    this.notConfigured = false,
+  });
+  final List<ChatMessage> messages;
+  final bool loading;
+  final bool error;
+  final bool emergency;
+  final bool notConfigured;
+}
+
+/// In-memory chat only; never persisted.
+class ChatController extends Notifier<ChatState> {
+  bool _arabic = false;
+
+  @override
+  ChatState build() => const ChatState();
+
+  Future<void> send(String text, {required bool arabic}) async {
+    final t = text.trim();
+    if (t.isEmpty || state.loading) return;
+    _arabic = arabic;
+    final emergency = state.emergency || looksLikeEmergency(t);
+    final client = ref.read(aiClientProvider);
+    final messages = [...state.messages, ChatMessage('user', t)];
+    if (client == null) {
+      state = ChatState(
+          messages: messages, emergency: emergency, notConfigured: true);
+      return;
+    }
+    state = ChatState(messages: messages, loading: true, emergency: emergency);
+    await _request(client, messages);
+  }
+
+  Future<void> retry() async {
+    final client = ref.read(aiClientProvider);
+    if (client == null || state.loading || state.messages.isEmpty) return;
+    state = ChatState(
+        messages: state.messages, loading: true, emergency: state.emergency);
+    await _request(client, state.messages);
+  }
+
+  Future<void> _request(AiClient client, List<ChatMessage> messages) async {
+    final prompt = _arabic ? baseSystemPrompt + arabicSystemSuffix : baseSystemPrompt;
+    try {
+      final buf = StringBuffer();
+      await for (final part
+          in client.chat([ChatMessage('system', prompt), ...messages])) {
+        buf.write(part);
+      }
+      if (!ref.mounted) return;
+      state = ChatState(
+        messages: [...messages, ChatMessage('assistant', buf.toString())],
+        emergency: state.emergency,
+      );
+    } catch (_) {
+      if (!ref.mounted) return;
+      state =
+          ChatState(messages: messages, error: true, emergency: state.emergency);
+    }
+  }
+
+  void clear() => state = const ChatState();
+}
+
+final chatControllerProvider =
+    NotifierProvider<ChatController, ChatState>(ChatController.new);
