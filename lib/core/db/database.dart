@@ -15,7 +15,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -39,7 +39,13 @@ DELETE FROM dose_logs WHERE id NOT IN (
        ORDER BY d2.id LIMIT 1),
     MIN(d.id))
   FROM dose_logs d GROUP BY d.medicine_id, d.scheduled_at)''');
-            await m.alterTable(TableMigration(doseLogs));
+            // Rebuilt with the current shape, so v3's skipped_at comes in here.
+            await m.alterTable(
+              TableMigration(doseLogs, newColumns: [doseLogs.skippedAt]),
+            );
+          }
+          if (from == 2) {
+            await m.addColumn(doseLogs, doseLogs.skippedAt);
           }
         },
         beforeOpen: (details) async {

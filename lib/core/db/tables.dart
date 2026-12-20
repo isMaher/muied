@@ -88,6 +88,8 @@ class DoseLogs extends Table {
       integer().references(Medicines, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get scheduledAt => dateTime()();
   DateTimeColumn get takenAt => dateTime().nullable()();
+  /// Set when the user chose Skip; a row has at most one of taken/skipped.
+  DateTimeColumn get skippedAt => dateTime().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [
