@@ -25,6 +25,7 @@ class HomePage extends ConsumerWidget {
     final doseLogged = ref.watch(nextDoseLogStateProvider);
     final appts = ref.watch(upcomingAppointmentsProvider).value ?? const [];
     final records = ref.watch(recentRecordsProvider).value ?? const [];
+    final week = ref.watch(weekAdherenceProvider);
     final now = ref.watch(nowProvider);
     final name = (profile?.name ?? '').trim();
 
@@ -111,6 +112,19 @@ class HomePage extends ConsumerWidget {
                         body: s.allClearHint,
                         icon: Icons.check_circle_outline,
                       ),
+                    if (week != null) ...[
+                      const SizedBox(height: Space.l),
+                      _WeekCard(
+                        title: s.yourWeek,
+                        value: week.ratio == null
+                            ? '–'
+                            : s.percent((week.ratio! * 100).round()),
+                        caption: week.ratio == null
+                            ? s.weekNoneDue
+                            : s.weekTaken(week.taken, week.scheduled),
+                        onTap: () => context.push('/history'),
+                      ),
+                    ],
                     const SizedBox(height: Space.x3),
                     _SectionTitleRow(
                       title: s.myRecords,
@@ -653,6 +667,58 @@ class _QuietEmpty extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Last 7 days of dose adherence; opens the history page.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard(
+      {required this.title,
+      required this.value,
+      required this.caption,
+      required this.onTap});
+  final String title, value, caption;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: const ValueKey('home-week'),
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsetsDirectional.all(Space.l),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(Radii.section),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: MuiedType.label.copyWith(
+                            color: c.ink, fontWeight: FontWeight.w600)),
+                    Text(caption,
+                        style: MuiedType.caption.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.m),
+              Text(value,
+                  style: MuiedType.headline.copyWith(color: c.primary)),
+              const SizedBox(width: Space.xs),
+              Icon(Icons.chevron_right, size: 20, color: c.inkMuted),
             ],
           ),
         ),

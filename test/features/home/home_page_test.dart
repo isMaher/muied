@@ -177,6 +177,50 @@ void main() {
     expect(logs, isEmpty);
   });
 
+  testUi('your week shows 7-day adherence and opens history', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      final id = await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['08:00'],
+          startDate: DateTime(2024, 6, 12)));
+      // Due: 12th..15th at 08:00 = 4 doses; 3 taken.
+      for (final d in [12, 13, 15]) {
+        await db.into(db.doseLogs).insert(DoseLogsCompanion.insert(
+            medicineId: id,
+            scheduledAt: DateTime(2024, 6, d, 8),
+            takenAt: Value(DateTime(2024, 6, d, 8, 5))));
+      }
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Your week'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('3 of 4 doses taken in 7 days'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-week')));
+    await settle(tester);
+    expect(find.text('at /history'), findsOneWidget);
+  });
+
+  testUi('your week is hidden without medicines, shown in Arabic',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Your week'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['13:30'],
+          startDate: DateTime(2024, 6, 15)));
+    });
+    await pumpPage(tester, const HomePage(), db: db, lang: 'ar');
+    expect(find.text('أسبوعك'), findsOneWidget);
+    expect(find.text('لا جرعات مستحقة بعد هذا الأسبوع'), findsOneWidget);
+  });
+
   testUi('home renders in ar at 360x690 without overflow', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);

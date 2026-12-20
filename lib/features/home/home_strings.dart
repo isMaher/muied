@@ -48,6 +48,13 @@ class HomeStrings {
       'احفظ زياراتك ونتائج التحاليل والوصفات في مكان واحد.');
   String get remindersEmpty => _t(
       'Never miss a dose or an appointment.', 'لا تفوّت جرعة أو موعداً.');
+  String get yourWeek => _t('Your week', 'أسبوعك');
+  String percent(int n) => _t('$n%', '$n٪');
+  String weekTaken(int taken, int due) => ar
+      ? 'أخذت $taken من $due ${due == 1 ? 'جرعة' : 'جرعات'} خلال 7 أيام'
+      : '$taken of $due ${due == 1 ? 'dose' : 'doses'} taken in 7 days';
+  String get weekNoneDue =>
+      _t('No doses due yet this week', 'لا جرعات مستحقة بعد هذا الأسبوع');
   String get dosePrefix => _t('Dose', 'جرعة');
   String greeting(int hour, bool named) {
     final part = hour < 12 ? 0 : (hour < 18 ? 1 : 2);
