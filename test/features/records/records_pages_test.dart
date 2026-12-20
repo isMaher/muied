@@ -139,12 +139,16 @@ void main() {
     await _settle(t);
     await t.tap(find.text('Doomed'));
     await _settle(t);
+    await t.tap(find.byKey(const ValueKey('more-record')));
+    await _settle(t);
     await t.tap(find.byKey(const ValueKey('delete-record')));
     await _settle(t);
     expect(find.text('Delete this record?'), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await _settle(t);
     expect(h.store.deleted, isEmpty);
+    await t.tap(find.byKey(const ValueKey('more-record')));
+    await _settle(t);
     await t.tap(find.byKey(const ValueKey('delete-record')));
     await _settle(t);
     await t.tap(find.byKey(const ValueKey('confirm-delete')));
@@ -186,7 +190,7 @@ void main() {
     await t.enterText(find.byKey(const ValueKey('field-title')), 'Chest visit');
     await t.enterText(find.byKey(const ValueKey('field-specialty')), 'Cardiology');
     await t.ensureVisible(find.byKey(const ValueKey('more-details')));
-    await t.tap(find.text('Add more details'));
+    await t.tap(find.text('More details'));
     await _settle(t);
     await t.enterText(find.byKey(const ValueKey('field-diagnosis')), 'Angina');
     await t.ensureVisible(find.byKey(const ValueKey('save-record')));
@@ -217,23 +221,97 @@ void main() {
     expect(find.text('reminder:${rows.single.id}'), findsOneWidget);
   });
 
-  _tw('Arabic locale renders RTL at 360dp without overflow',
-      (t) async {
-    t.view.physicalSize = const Size(360 * 3, 800 * 3);
-    t.view.devicePixelRatio = 3;
-    addTearDown(t.view.reset);
-    final ar = Harness(locale: const Locale('ar'));
-    addTearDown(ar.router.dispose);
-    await _add(ar, 'تحليل دم طويل جداً جداً جداً جداً جداً جداً جداً',
-        type: RecordType.lab);
-    await t.pumpWidget(ar.app());
+  _tw('detail remind opens the reminder form for the record', (t) async {
+    final id = await _add(h, 'Follow up');
+    await t.pumpWidget(h.app());
     await _settle(t);
-    expect(find.text('السجلات'), findsWidgets);
-    expect(Directionality.of(t.element(find.byType(Scaffold).first)),
-        TextDirection.rtl);
-    ar.router.push('/records/new');
+    await t.tap(find.text('Follow up'));
     await _settle(t);
-    expect(find.text('سجل جديد'), findsOneWidget);
-    expect(t.takeException(), isNull);
+    await t.tap(find.byKey(const ValueKey('detail-remind')));
+    await _settle(t);
+    expect(find.text('reminder:$id'), findsOneWidget);
+  });
+
+  _tw('no matches state offers to clear the filter', (t) async {
+    await _add(h, 'Blood test', type: RecordType.lab);
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('type-chip-imaging')));
+    await _settle(t);
+    expect(find.text('No matching records'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('records-clear')));
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+  });
+
+  group('Arabic 360x690', () {
+    Future<Harness> arabic(WidgetTester t) async {
+      t.view.physicalSize = const Size(360 * 2, 690 * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final ar = Harness(locale: const Locale('ar'));
+      addTearDown(ar.router.dispose);
+      return ar;
+    }
+
+    const longTitle = 'تحليل دم طويل جداً جداً جداً جداً جداً جداً جداً جداً';
+
+    Future<int> seed(Harness ar) async {
+      final id = await _add(ar, longTitle,
+          type: RecordType.lab, doctor: 'د. عبدالرحمن بن محمد الطويل جداً');
+      await _add(ar, 'زيارة', date: DateTime(2026, 2, 3));
+      await ar.db.into(ar.db.attachments).insert(AttachmentsCompanion.insert(
+          recordId: id,
+          filePath: 'p.png',
+          mimeType: const Value('image/png'),
+          originalName: const Value('صورة-الأشعة-الطويلة-جداً-جداً.png')));
+      await ar.db.update(ar.db.records).write(
+          const RecordsCompanion(complaint: Value('صداع مستمر منذ أسبوع')));
+      return id;
+    }
+
+    Future<void> done(WidgetTester t) async {
+      expect(t.takeException(), isNull);
+    }
+
+    _tw('list', (t) async {
+      final ar = await arabic(t);
+      t.view.physicalSize = const Size(360 * 2, 690 * 2);
+      await seed(ar);
+      await t.pumpWidget(ar.app());
+      await _settle(t);
+      expect(find.text('السجلات'), findsWidgets);
+      expect(Directionality.of(t.element(find.byType(Scaffold).first)),
+          TextDirection.rtl);
+      expect(find.text('إضافة سجل'), findsOneWidget);
+      await done(t);
+    });
+
+    _tw('detail', (t) async {
+      final ar = await arabic(t);
+      t.view.physicalSize = const Size(360 * 2, 690 * 2);
+      final id = await seed(ar);
+      await t.pumpWidget(ar.app());
+      await _settle(t);
+      ar.router.push('/records/$id');
+      await _settle(t);
+      expect(find.text('الشكوى'), findsOneWidget);
+      expect(find.text('تعديل'), findsOneWidget);
+      await done(t);
+    });
+
+    _tw('form', (t) async {
+      final ar = await arabic(t);
+      t.view.physicalSize = const Size(360 * 2, 690 * 2);
+      final id = await seed(ar);
+      await t.pumpWidget(ar.app());
+      await _settle(t);
+      ar.router.push('/records/$id/edit');
+      await _settle(t);
+      expect(find.text('تعديل السجل'), findsOneWidget);
+      expect(find.text('إلغاء'), findsOneWidget);
+      expect(find.text('حفظ'), findsOneWidget);
+      await done(t);
+    });
   });
 }

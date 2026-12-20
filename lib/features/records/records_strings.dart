@@ -30,7 +30,7 @@ class RecordsStrings {
   String get editRecord => _t('Edit record', 'تعديل السجل');
   String get recordTitle => _t('Record name', 'اسم السجل');
   String get specialty => _t('Specialty', 'التخصص');
-  String get moreDetails => _t('Add more details', 'تفاصيل أكثر');
+  String get moreDetails => _t('More details', 'تفاصيل أكثر');
   String get complaint => _t('Complaint', 'الشكوى');
   String get investigations => _t('Investigations', 'الفحوصات');
   String get diagnosis => _t('Diagnosis', 'التشخيص');
@@ -57,6 +57,11 @@ class RecordsStrings {
   String get remove => _t('Remove', 'إزالة');
   String get close => _t('Close', 'إغلاق');
   String get notFound => _t('Record not found', 'السجل غير موجود');
+  String get more => _t('More', 'المزيد');
+  String get noMatchesBody => _t(
+      'Try another word, or clear the filter.', 'جرّب كلمة أخرى أو أزل التصفية.');
+  String get clearFilters => _t('Clear filters', 'إزالة التصفية');
+  String get detailsSection => _t('Details', 'التفاصيل');
   String get imageUnavailable =>
       _t('Image unavailable', 'الصورة غير متاحة');
 
@@ -68,6 +73,22 @@ class RecordsStrings {
         RecordType.vaccine => _t('Vaccine', 'تطعيم'),
         RecordType.other => _t('Other', 'أخرى'),
       };
+
+  String formatShort(DateTime d) {
+    try {
+      return DateFormat.MMMd(localeName).format(d);
+    } catch (_) {
+      return DateFormat.MMMd('en').format(d);
+    }
+  }
+
+  String formatMonth(DateTime d) {
+    try {
+      return DateFormat.yMMMM(localeName).format(d);
+    } catch (_) {
+      return DateFormat.yMMMM('en').format(d);
+    }
+  }
 
   String formatDate(DateTime d) {
     try {

@@ -1,13 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
+import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'data/attachment_store.dart';
 import 'records_controller.dart';
 import 'records_strings.dart';
-import 'widgets/record_tile.dart';
+import 'widgets/records_ui.dart';
 
 class RecordDetailPage extends ConsumerWidget {
   const RecordDetailPage({super.key, required this.recordId});
@@ -16,23 +19,30 @@ class RecordDetailPage extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final s = RecordsStrings.of(context);
+    final c = MuiedColors.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(s.deleteTitle),
-        content: Text(s.deleteBody),
+        backgroundColor: c.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.section)),
+        title: Text(s.deleteTitle,
+            style: MuiedType.headline.copyWith(color: c.ink)),
+        content: Text(s.deleteBody,
+            style: MuiedType.body.copyWith(color: c.inkMuted)),
+        actionsPadding: const EdgeInsetsDirectional.fromSTEB(
+            Space.xl, 0, Space.xl, Space.l),
         actions: [
-          TextButton(
+          ThinButton(
+            label: s.cancel,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(s.cancel),
           ),
-          TextButton(
+          ThinButton(
             key: const ValueKey('confirm-delete'),
+            label: s.delete,
+            kind: ThinButtonKind.primary,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(s.delete,
-                style: TextStyle(
-                    color: Theme.of(ctx).colorScheme.error,
-                    fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -52,6 +62,7 @@ class RecordDetailPage extends ConsumerWidget {
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         key: const ValueKey('image-preview'),
+        backgroundColor: Colors.black,
         child: Stack(
           children: [
             Positioned.fill(
@@ -59,8 +70,9 @@ class RecordDetailPage extends ConsumerWidget {
                 child: Image.file(
                   file,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) =>
-                      Center(child: Text(s.imageUnavailable)),
+                  errorBuilder: (_, _, _) => Center(
+                      child: Text(s.imageUnavailable,
+                          style: const TextStyle(color: Colors.white))),
                 ),
               ),
             ),
@@ -70,6 +82,7 @@ class RecordDetailPage extends ConsumerWidget {
               child: SafeArea(
                 child: IconButton(
                   tooltip: s.close,
+                  color: Colors.white,
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),
@@ -84,80 +97,85 @@ class RecordDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = RecordsStrings.of(context);
+    final c = MuiedColors.of(context);
     final record = ref.watch(recordProvider(recordId));
     final attachments =
         ref.watch(recordAttachmentsProvider(recordId)).value ?? const [];
     final r = record.value;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(r?.title ?? s.title, overflow: TextOverflow.ellipsis),
-        actions: r == null
-            ? null
-            : [
-                IconButton(
-                  key: const ValueKey('edit-record'),
-                  tooltip: s.edit,
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => context.push('/records/$recordId/edit'),
-                ),
-                IconButton(
-                  key: const ValueKey('delete-record'),
-                  tooltip: s.delete,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _delete(context, ref),
-                ),
-              ],
-      ),
+
+    final sections = r == null
+        ? const <(String, String)>[]
+        : [
+            (s.complaint, r.complaint),
+            (s.investigations, r.investigations),
+            (s.diagnosis, r.diagnosis),
+            (s.medication, r.medication),
+            (s.notes, r.notes),
+          ]
+            .where((e) => e.$2 != null && e.$2!.trim().isNotEmpty)
+            .map((e) => (e.$1, e.$2!.trim()))
+            .toList();
+
+    return RecordsCompactHeader(
+      title: r == null ? s.title : s.typeLabel(r.type),
+      showBack: true,
+      actions: r == null
+          ? const []
+          : [
+              PopupMenuButton<String>(
+                key: const ValueKey('more-record'),
+                tooltip: s.more,
+                icon: const Icon(Icons.more_horiz, color: Colors.white),
+                color: c.surface,
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.control)),
+                onSelected: (_) => _delete(context, ref),
+                itemBuilder: (_) => [
+                  PopupMenuItem<String>(
+                    key: const ValueKey('delete-record'),
+                    value: 'delete',
+                    child: Text(s.delete,
+                        style: MuiedType.body.copyWith(
+                            color: c.danger, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ],
+      bottom: r == null
+          ? null
+          : RecordsBottomActionBar(children: [
+              ThinButton(
+                key: const ValueKey('edit-record'),
+                label: s.edit,
+                onPressed: () => context.push('/records/$recordId/edit'),
+              ),
+              ThinButton(
+                key: const ValueKey('detail-remind'),
+                label: s.remind,
+                kind: ThinButtonKind.primary,
+                onPressed: () =>
+                    context.push('/reminders/medicine/new?recordId=$recordId'),
+              ),
+            ]),
       body: record.isLoading && r == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SizedBox.shrink()
           : r == null
-              ? Center(child: Text(s.notFound))
+              ? RecordsEmptyState(title: s.notFound, body: '')
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                      Space.screen, Space.xxl, Space.screen, Space.x3),
                   children: [
-                    Row(
-                      children: [
-                        Icon(recordTypeIcon(r.type)),
-                        const SizedBox(width: 8),
-                        Text(s.typeLabel(r.type),
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 8),
-                        Text('· ${s.formatDate(r.date)}'),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    for (final (label, value) in [
-                      (s.specialty, r.specialty),
-                      (s.doctor, r.doctor),
-                      (s.hospital, r.hospital),
-                      (s.complaint, r.complaint),
-                      (s.investigations, r.investigations),
-                      (s.diagnosis, r.diagnosis),
-                      (s.medication, r.medication),
-                      (s.notes, r.notes),
-                    ])
-                      if (value != null && value.trim().isNotEmpty)
-                        _Field(label: label, value: value),
-                    const SizedBox(height: 16),
-                    Text(s.attachments,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 8),
-                    if (attachments.isEmpty) Text(s.noAttachments),
-                    for (final a in attachments)
-                      ListTile(
-                        key: ValueKey('attachment-${a.id}'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(isImageMime(a.mimeType)
-                            ? Icons.image_outlined
-                            : Icons.picture_as_pdf_outlined),
-                        title: Text(a.originalName,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        onTap: isImageMime(a.mimeType)
-                            ? () => _preview(context, ref, a)
-                            : null,
+                    _HeroSummary(record: r, strings: s),
+                    for (final (label, value) in sections)
+                      _Section(label: label, child: Text(value)),
+                    if (attachments.isNotEmpty)
+                      _Section(
+                        label: s.attachments,
+                        child: _AttachmentGrid(
+                          attachments: attachments,
+                          onOpen: (a) => _preview(context, ref, a),
+                        ),
                       ),
                   ],
                 ),
@@ -165,24 +183,185 @@ class RecordDetailPage extends ConsumerWidget {
   }
 }
 
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value});
+class _HeroSummary extends StatelessWidget {
+  const _HeroSummary({required this.record, required this.strings});
 
-  final String label;
-  final String value;
+  final Record record;
+  final RecordsStrings strings;
 
   @override
   Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final facts = [
+      (strings.specialty, record.specialty),
+      (strings.doctor, record.doctor),
+      (strings.hospital, record.hospital),
+    ].where((e) => e.$2 != null && e.$2!.trim().isNotEmpty).toList();
+    return Container(
+      padding: const EdgeInsetsDirectional.all(Space.xl),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.section),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              RecordTypeGlyph(type: record.type, size: 48),
+              const SizedBox(width: Space.l),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(record.title,
+                        style: MuiedType.title.copyWith(color: c.ink)),
+                    Text(strings.formatDate(record.date),
+                        style: MuiedType.label.copyWith(
+                            color: c.inkMuted, fontWeight: FontWeight.w400)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            Divider(height: 1, color: c.line),
+            const SizedBox(height: Space.m),
+            for (final (label, value) in facts)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: Space.s),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: Text(label,
+                          style: MuiedType.label.copyWith(color: c.inkMuted)),
+                    ),
+                    Expanded(
+                      child: Text(value!.trim(),
+                          style: MuiedType.label.copyWith(
+                              color: c.ink, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: 12),
+      padding: const EdgeInsetsDirectional.only(top: Space.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 2),
-          Text(value),
+              style: MuiedType.label
+                  .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+          const SizedBox(height: Space.s),
+          DefaultTextStyle.merge(
+              style: MuiedType.body.copyWith(color: c.ink), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttachmentGrid extends StatelessWidget {
+  const _AttachmentGrid({required this.attachments, required this.onOpen});
+
+  final List<Attachment> attachments;
+  final ValueChanged<Attachment> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 3,
+      mainAxisSpacing: Space.m,
+      crossAxisSpacing: Space.m,
+      childAspectRatio: 0.82,
+      children: [
+        for (final a in attachments)
+          _AttachmentThumb(
+            key: ValueKey('attachment-${a.id}'),
+            attachment: a,
+            onTap: isImageMime(a.mimeType) ? () => onOpen(a) : null,
+          ),
+      ],
+    );
+  }
+}
+
+class _AttachmentThumb extends ConsumerStatefulWidget {
+  const _AttachmentThumb({super.key, required this.attachment, this.onTap});
+
+  final Attachment attachment;
+  final VoidCallback? onTap;
+
+  @override
+  ConsumerState<_AttachmentThumb> createState() => _AttachmentThumbState();
+}
+
+class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
+  late final Future<File> _file =
+      ref.read(attachmentStoreProvider).resolve(widget.attachment.filePath);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final a = widget.attachment;
+    final isImage = isImageMime(a.mimeType);
+    Widget fallback() => Center(
+          child: Icon(
+              isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined,
+              color: c.inkMuted),
+        );
+    return InkWell(
+      onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(Radii.control),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.control),
+              child: ColoredBox(
+                color: c.surfaceMuted,
+                child: isImage
+                    ? FutureBuilder<File>(
+                        future: _file,
+                        builder: (_, snap) => snap.hasData
+                            ? Image.file(snap.data!,
+                                fit: BoxFit.cover,
+                                cacheWidth: 300,
+                                errorBuilder: (_, _, _) => fallback())
+                            : fallback(),
+                      )
+                    : fallback(),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          Text(a.originalName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MuiedType.caption.copyWith(color: c.inkMuted)),
         ],
       ),
     );
