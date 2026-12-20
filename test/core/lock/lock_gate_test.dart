@@ -6,11 +6,14 @@ import 'package:mouid/core/lock/lock_service.dart';
 import 'package:mouid/features/sos/sos_page.dart';
 
 class FakeLock implements LockService {
-  FakeLock(this.result);
+  FakeLock(this.result, {this.available = true});
   bool result;
+
+  /// False once the phone's screen lock and biometrics are gone.
+  bool available;
   int calls = 0;
   @override
-  Future<bool> isAvailable() async => true;
+  Future<bool> isAvailable() async => available;
   @override
   Future<bool> authenticate(String reason) async {
     calls++;
@@ -43,7 +46,8 @@ class _FormState extends State<_Form> {
 
 DateTime now = DateTime(2026, 1, 1, 10);
 
-Widget app(FakeLock lock, bool enabled, {List<Uri>? launched}) =>
+Widget app(FakeLock lock, bool enabled,
+        {List<Uri>? launched, Future<void> Function()? onTurnOff}) =>
     ProviderScope(
       overrides: [
         lockServiceProvider.overrideWithValue(lock),
@@ -54,7 +58,10 @@ Widget app(FakeLock lock, bool enabled, {List<Uri>? launched}) =>
       ],
       child: MaterialApp(
           home: LockGate(
-              enabled: enabled, clock: () => now, child: const _Form())),
+              enabled: enabled,
+              clock: () => now,
+              onTurnOff: onTurnOff,
+              child: const _Form())),
     );
 
 Future<void> lifecycle(WidgetTester tester, AppLifecycleState s) async {
@@ -188,5 +195,40 @@ void main() {
     await tester.tap(find.byKey(const Key('lock-emergency-back')));
     await tester.pump();
     expect(find.byKey(const Key('lock-screen')), findsOneWidget);
+  });
+
+  testWidgets('passcode removed: offers to turn the lock off', (tester) async {
+    final lock = FakeLock(false, available: false);
+    var enabled = true;
+    late StateSetter rebuild;
+    await tester.pumpWidget(StatefulBuilder(builder: (c, set) {
+      rebuild = set;
+      return app(lock, enabled,
+          onTurnOff: () async => rebuild(() => enabled = false));
+    }));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('lock-unavailable')), findsOneWidget);
+    expect(find.text('secret'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('lock-turn-off')));
+    await tester.pump();
+    // A warning step first; nothing is turned off yet.
+    expect(enabled, isTrue);
+    await tester.tap(find.byKey(const Key('lock-turn-off-confirm')));
+    await tester.pump();
+    await tester.pump();
+    expect(enabled, isFalse);
+    expect(find.text('secret'), findsOneWidget);
+  });
+
+  testWidgets('a failed unlock with a passcode set offers no way around',
+      (tester) async {
+    final lock = FakeLock(false);
+    await tester.pumpWidget(app(lock, true, onTurnOff: () async {}));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('lock-screen')), findsOneWidget);
+    expect(find.byKey(const Key('lock-turn-off')), findsNothing);
   });
 }

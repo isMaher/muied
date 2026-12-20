@@ -41,6 +41,8 @@ class MouidApp extends ConsumerWidget {
         routerConfig: ref.watch(routerProvider),
         builder: (context, child) => LockGate(
           enabled: settings.lockEnabled,
+          onTurnOff: () =>
+              ref.read(settingsProvider.notifier).setLockEnabled(false),
           child: child ?? const SizedBox(),
         ),
       ),

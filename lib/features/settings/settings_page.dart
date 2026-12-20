@@ -43,7 +43,14 @@ class SettingsPage extends ConsumerWidget {
       await notifier.setLockEnabled(false);
       return;
     }
-    final ok = await ref.read(lockServiceProvider).authenticate(s.lockReason);
+    final service = ref.read(lockServiceProvider);
+    // Only with a screen lock or enrolled biometrics on the phone: without
+    // them the lock could never be opened again.
+    if (!await service.isAvailable()) {
+      messenger.showSnackBar(SnackBar(content: Text(s.lockFailed)));
+      return;
+    }
+    final ok = await service.authenticate(s.lockReason);
     if (ok) {
       await notifier.setLockEnabled(true);
     } else {
@@ -100,7 +107,9 @@ class SettingsPage extends ConsumerWidget {
                 ThemeMode.dark, mode, () => notifier.setThemeMode(ThemeMode.dark),
                 key: const Key('theme-dark')),
           ]),
-          if (canLock)
+          // Kept while the lock is on, so it can be turned off even after
+          // the phone's screen lock was removed.
+          if (canLock || settings.lockEnabled)
             KitGroup(title: s.security, children: [
               KitRow(
                 icon: Icons.lock_outline,
