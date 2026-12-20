@@ -1,0 +1,309 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show NotificationResponse, NotificationResponseType;
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/db/providers.dart';
+import 'package:mouid/core/models/enums.dart';
+import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/features/reminders/reminders_routes.dart';
+import 'package:mouid/features/reminders/reminders_sync.dart';
+
+class FakeService implements NotificationService {
+  final scheduled = <({int id, DateTime at, String? payload})>[];
+  int cancelAllCalls = 0;
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    String body,
+    DateTime at, {
+    String? payload,
+  }) async {
+    scheduled.add((id: id, at: at, payload: payload));
+  }
+
+  @override
+  Future<void> cancel(int id) async {}
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+    scheduled.clear();
+  }
+}
+
+final now = DateTime(2024, 6, 15, 12);
+
+void main() {
+  late AppDatabase db;
+  late FakeService fake;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    fake = FakeService();
+  });
+  tearDown(() => db.close());
+
+  Future<ProviderContainer> pump(
+    WidgetTester t, {
+    String lang = 'en',
+    String start = '/reminders',
+  }) async {
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderClockProvider.overrideWithValue(() => now),
+        reminderLanguageProvider.overrideWithValue(() => lang),
+      ],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: start,
+      routes: [
+        GoRoute(
+          path: '/reminders',
+          builder: (_, _) => const RemindersPage(),
+          routes: remindersSubRoutes(),
+        ),
+      ],
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: Locale(lang),
+          supportedLocales: const [Locale('en'), Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('today list marks a dose taken, twice leaves one row', (t) async {
+    await t.runAsync(
+      () => db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Panadol',
+              timesOfDay: ['08:00'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          ),
+    );
+    await pump(t);
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(find.text('Panadol'), findsWidgets);
+    await t.tap(find.text('Taken'));
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(find.text('Taken'), findsOneWidget); // now a chip, no button
+    final logs = await t.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs, hasLength(1));
+    expect(logs!.single.takenAt, isNotNull);
+  });
+
+  test('saving medicine triggers resync with fake service', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2024, 1, 1),
+          ),
+        );
+    await c.read(remindersSyncProvider).resyncAll(now);
+    expect(fake.cancelAllCalls, 1);
+    expect(fake.scheduled.length, 13); // 7 days x2 minus 08:00 today
+    expect(fake.scheduled.first.at, DateTime(2024, 6, 15, 20));
+    expect(fake.scheduled.first.payload, startsWith('dose|1|'));
+  });
+
+  test(
+    'medicine with past end date or empty times schedules nothing',
+    () async {
+      final c = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(fake),
+          reminderLanguageProvider.overrideWithValue(() => 'en'),
+        ],
+      );
+      addTearDown(c.dispose);
+      final repo = c.read(medicinesRepositoryProvider);
+      await repo.add(
+        MedicinesCompanion.insert(
+          name: 'ended',
+          timesOfDay: ['20:00'],
+          startDate: DateTime(2024, 1, 1),
+          endDate: Value(DateTime(2024, 6, 1)),
+        ),
+      );
+      await repo.add(
+        MedicinesCompanion.insert(
+          name: 'empty',
+          timesOfDay: [],
+          startDate: DateTime(2024, 1, 1),
+        ),
+      );
+      await c.read(remindersSyncProvider).resyncAll(now);
+      expect(fake.scheduled, isEmpty);
+    },
+  );
+
+  test('past appointment schedules nothing, future schedules two', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'ar'),
+      ],
+    );
+    addTearDown(c.dispose);
+    final repo = c.read(appointmentsRepositoryProvider);
+    await repo.add(
+      AppointmentsCompanion.insert(
+        title: 'old',
+        scheduledAt: DateTime(2024, 6, 1),
+      ),
+    );
+    await c.read(remindersSyncProvider).resyncAll(now);
+    expect(fake.scheduled, isEmpty);
+    await repo.add(
+      AppointmentsCompanion.insert(
+        title: 'new',
+        scheduledAt: DateTime(2024, 6, 20, 10),
+      ),
+    );
+    await c.read(remindersSyncProvider).resyncAll(now);
+    expect(fake.scheduled, hasLength(2));
+  });
+
+  test(
+    'Taken action is idempotent through handleNotificationResponse',
+    () async {
+      final c = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(c.dispose);
+      final repo = c.read(medicinesRepositoryProvider);
+      final id = await repo.add(
+        MedicinesCompanion.insert(
+          name: 'm',
+          timesOfDay: ['08:00'],
+          startDate: DateTime(2024, 1, 1),
+        ),
+      );
+      final at = DateTime(2024, 6, 15, 8);
+      final payload = dosePayload(id, at);
+      expect(parseDosePayload(payload)!.scheduled, at);
+      final r = NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
+        actionId: takenActionId,
+        payload: payload,
+      );
+      await handleNotificationResponse(r, repo, clock: () => now);
+      await handleNotificationResponse(r, repo, clock: () => now);
+      expect(await db.select(db.doseLogs).get(), hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'appointment form requires a date, then rejects a non-future time',
+    (t) async {
+      t.view.physicalSize = const Size(360 * 3, 1400 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await pump(t, start: '/reminders/appointment/new');
+      await t.enterText(find.byType(TextFormField).first, 'Checkup');
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(find.text('Required'), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('appointment-date')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('OK'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('OK')); // time picker, initial == now (not future)
+      await t.pumpAndSettle();
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(find.text('Pick a date and time in the future'), findsOneWidget);
+      expect(await t.runAsync(() => db.select(db.appointments).get()), isEmpty);
+    },
+  );
+
+  testWidgets('medicine form needs a time; arabic renders at 360 wide', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360 * 3, 1400 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await pump(t, lang: 'ar', start: '/reminders/medicine/new');
+    expect(find.text('دواء جديد'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField).first, 'دواء');
+    await t.tap(find.text('حفظ'));
+    await t.pumpAndSettle();
+    expect(find.text('أضف وقتاً واحداً على الأقل'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('reminders page renders in arabic at 360 wide', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 690 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await pump(t, lang: 'ar');
+    expect(find.text('تذكير جديد'), findsOneWidget);
+    await t.tap(find.text('المواعيد'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('تذكير جديد'));
+    await t.pumpAndSettle();
+    expect(find.text('إضافة موعد'), findsOneWidget);
+    expect(find.text('إضافة دواء'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('medicine form shows the source record from ?recordId', (
+    t,
+  ) async {
+    await t.runAsync(
+      () => db
+          .into(db.records)
+          .insert(
+            RecordsCompanion.insert(
+              type: RecordType.visit,
+              title: 'Cardio visit',
+              date: DateTime(2024, 6, 1),
+            ),
+          ),
+    );
+    await pump(t, start: '/reminders/medicine/new?recordId=1');
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(find.text('From record: Cardio visit'), findsOneWidget);
+  });
+}

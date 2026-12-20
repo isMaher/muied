@@ -26,6 +26,20 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(records, records.investigations);
             await m.addColumn(records, records.diagnosis);
             await m.addColumn(records, records.medication);
+            await m.addColumn(medicines, medicines.remarks);
+            await m.addColumn(medicines, medicines.recordId);
+            await m.addColumn(appointments, appointments.recordId);
+            // Keep one row per (medicine, scheduled time), preferring a taken one.
+            await customStatement('''
+DELETE FROM dose_logs WHERE id NOT IN (
+  SELECT COALESCE(
+    (SELECT d2.id FROM dose_logs d2
+       WHERE d2.medicine_id = d.medicine_id
+         AND d2.scheduled_at = d.scheduled_at AND d2.taken_at IS NOT NULL
+       ORDER BY d2.id LIMIT 1),
+    MIN(d.id))
+  FROM dose_logs d GROUP BY d.medicine_id, d.scheduled_at)''');
+            await m.alterTable(TableMigration(doseLogs));
           }
         },
         beforeOpen: (details) async {

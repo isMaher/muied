@@ -13,9 +13,9 @@ class AppointmentsRepository {
             ..orderBy([(a) => OrderingTerm.asc(a.scheduledAt)]))
           .watch();
 
-  Stream<List<Appointment>> watchAll() => (_db.select(_db.appointments)
-        ..orderBy([(a) => OrderingTerm.asc(a.scheduledAt)]))
-      .watch();
+  Stream<List<Appointment>> watchAll() => (_db.select(
+    _db.appointments,
+  )..orderBy([(a) => OrderingTerm.asc(a.scheduledAt)])).watch();
 
   Future<int> add(AppointmentsCompanion appointment) =>
       _db.into(_db.appointments).insert(appointment);
@@ -28,7 +28,7 @@ class AppointmentsRepository {
     await (_db.delete(_db.appointments)..where((a) => a.id.equals(id))).go();
   }
 
-  Future<Appointment?> get(int id) => (_db.select(_db.appointments)
-        ..where((a) => a.id.equals(id)))
-      .getSingleOrNull();
+  Future<Appointment?> get(int id) => (_db.select(
+    _db.appointments,
+  )..where((a) => a.id.equals(id))).getSingleOrNull();
 }
