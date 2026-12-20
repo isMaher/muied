@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +51,6 @@ class RecordsPage extends ConsumerWidget {
               children: [
                 _SearchAndFilter(
                   types: types,
-                  onQuery: ref.read(recordQueryProvider.notifier).set,
                   onType: (t) {
                     final n = ref.read(recordTypesProvider.notifier);
                     if (t == null) {
@@ -85,6 +86,7 @@ class RecordsPage extends ConsumerWidget {
                             actionKey: const ValueKey('records-clear'),
                             onAction: () {
                               ref.read(recordTypesProvider.notifier).clear();
+                              ref.read(recordQueryProvider.notifier).set('');
                             },
                           )
                         : _MonthGroupedList(
@@ -99,19 +101,54 @@ class RecordsPage extends ConsumerWidget {
   }
 }
 
-class _SearchAndFilter extends StatelessWidget {
-  const _SearchAndFilter({
-    required this.types,
-    required this.onQuery,
-    required this.onType,
-  });
+/// How long typing must pause before the list is filtered.
+const searchDebounce = Duration(milliseconds: 250);
+
+class _SearchAndFilter extends ConsumerStatefulWidget {
+  const _SearchAndFilter({required this.types, required this.onType});
 
   final Set<RecordType> types;
-  final ValueChanged<String> onQuery;
   final ValueChanged<RecordType?> onType;
 
   @override
+  ConsumerState<_SearchAndFilter> createState() => _SearchAndFilterState();
+}
+
+class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
+  late final _controller =
+      TextEditingController(text: ref.read(recordQueryProvider));
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(searchDebounce,
+        () => ref.read(recordQueryProvider.notifier).set(value));
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _controller.clear();
+    ref.read(recordQueryProvider.notifier).set('');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // "Clear filters" empties the query from outside: mirror it here.
+    ref.listen(recordQueryProvider, (_, next) {
+      if (next.isEmpty && _controller.text.isNotEmpty) {
+        _debounce?.cancel();
+        _controller.clear();
+      }
+    });
+    final types = widget.types;
+    final onType = widget.onType;
     final s = RecordsStrings.of(context);
     final c = MuiedColors.of(context);
     return Padding(
@@ -121,12 +158,24 @@ class _SearchAndFilter extends StatelessWidget {
         children: [
           TextField(
             key: const ValueKey('records-search'),
-            onChanged: onQuery,
+            controller: _controller,
+            onChanged: _onChanged,
             style: MuiedType.body.copyWith(color: c.ink),
             decoration: recordsFieldDecoration(c).copyWith(
               hintText: s.searchHint,
               hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
               prefixIcon: Icon(Icons.search, color: c.inkMuted, size: 20),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (_, v, _) => v.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        key: const ValueKey('records-search-clear'),
+                        tooltip: s.clearSearch,
+                        icon: Icon(Icons.close, color: c.inkMuted, size: 20),
+                        onPressed: _clear,
+                      ),
+              ),
               contentPadding: const EdgeInsetsDirectional.symmetric(
                   horizontal: Space.l, vertical: Space.m + 2),
             ),
