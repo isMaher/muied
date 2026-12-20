@@ -14,6 +14,7 @@ import '../features/records/records_routes.dart';
 import '../features/reminders/reminders_routes.dart';
 import '../features/share/share_page.dart';
 import '../features/sos/sos_page.dart';
+import '../features/history/history_page.dart';
 import '../ui/gallery_page.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -57,6 +58,9 @@ Widget _settingsBuilder(BuildContext c, GoRouterState s) => const SettingsPage()
 // ---- more routes owned by task 2 (do not edit): profile, about ----
 Widget _profileBuilder(BuildContext c, GoRouterState s) => const ProfilePage();
 Widget _aboutBuilder(BuildContext c, GoRouterState s) => const AboutPage();
+
+// ---- history route (M-38) ----
+Widget _historyBuilder(BuildContext c, GoRouterState s) => const HistoryPage();
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -117,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
         ],
       ),
+      GoRoute(path: '/history', builder: _historyBuilder),
     ],
   );
   ref.onDispose(router.dispose);

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../ui/tokens.dart';
+import '../history/history_strings.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
@@ -137,12 +138,23 @@ class RemindersPage extends ConsumerWidget {
                   Space.xl,
                 ),
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      s.title,
-                      style: MuiedType.display.copyWith(color: c.ink),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            s.title,
+                            style: MuiedType.display.copyWith(color: c.ink),
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.push('/history'),
+                        icon: const Icon(Icons.insights_outlined, size: 20),
+                        label: Text(HistoryStrings.of(context).open),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: Space.l),
                   RemSegmentedFilter(
