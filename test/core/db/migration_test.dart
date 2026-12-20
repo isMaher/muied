@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
@@ -39,6 +40,8 @@ PRAGMA user_version = 1;
       addTearDown(db.close);
       final logs = await db.select(db.doseLogs).get();
       expect(logs, hasLength(2));
+      // v1 goes straight to the current shape, skipped_at included.
+      expect(logs.map((l) => l.skippedAt), everyElement(isNull));
       expect(
         logs
             .firstWhere(
@@ -53,4 +56,42 @@ PRAGMA user_version = 1;
       expect((await db.select(db.appointments).getSingle()).recordId, isNull);
     },
   );
+
+  test('v2 to v3 adds skipped_at to dose logs and keeps the rows', () async {
+    final db = AppDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('''
+CREATE TABLE medicines (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+  dose TEXT NOT NULL DEFAULT '', form TEXT NOT NULL DEFAULT '',
+  times_of_day TEXT NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER,
+  notes TEXT NOT NULL DEFAULT '', remarks TEXT, record_id INTEGER,
+  active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE dose_logs (id INTEGER PRIMARY KEY AUTOINCREMENT,
+  medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE,
+  scheduled_at INTEGER NOT NULL, taken_at INTEGER,
+  UNIQUE (medicine_id, scheduled_at));
+INSERT INTO medicines (name, times_of_day, start_date) VALUES ('m', '["08:00"]', 0);
+INSERT INTO dose_logs (medicine_id, scheduled_at, taken_at) VALUES (1, 100, 150);
+INSERT INTO dose_logs (medicine_id, scheduled_at, taken_at) VALUES (1, 200, NULL);
+PRAGMA user_version = 2;
+''');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final logs = await (db.select(
+      db.doseLogs,
+    )..orderBy([(d) => OrderingTerm.asc(d.scheduledAt)])).get();
+    expect(logs, hasLength(2));
+    expect(logs.first.takenAt, isNotNull);
+    expect(logs.map((l) => l.skippedAt), everyElement(isNull));
+    // The new column is writable.
+    await (db.update(db.doseLogs)..where((d) => d.id.equals(logs.last.id)))
+        .write(DoseLogsCompanion(skippedAt: Value(DateTime(2024, 6, 15))));
+    final after = await (db.select(
+      db.doseLogs,
+    )..where((d) => d.id.equals(logs.last.id))).getSingle();
+    expect(after.skippedAt, DateTime(2024, 6, 15));
+  });
 }

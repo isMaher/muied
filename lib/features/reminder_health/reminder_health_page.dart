@@ -1,0 +1,206 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../ui/tokens.dart';
+import '../more/more_kit.dart';
+import '../reminders/reminders_strings.dart';
+import 'reminder_health_platform.dart';
+import 'reminder_health_strings.dart';
+
+/// Reminder check (M-27): shows the phone settings that stop reminders,
+/// the next scheduled reminder, and sends a test reminder.
+class ReminderHealthPage extends ConsumerStatefulWidget {
+  const ReminderHealthPage({super.key});
+
+  @override
+  ConsumerState<ReminderHealthPage> createState() => _ReminderHealthPageState();
+}
+
+class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
+    with WidgetsBindingObserver {
+  ReminderHealthSnapshot? _snap;
+  bool _sending = false;
+
+  ReminderHealthPlatform get _platform =>
+      ref.read(reminderHealthPlatformProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The user comes back from a system screen: read the settings again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final s = await _platform.check();
+    if (mounted) setState(() => _snap = s);
+  }
+
+  Future<void> _open(SettingTarget t) async {
+    await _platform.open(t);
+  }
+
+  Future<void> _sendTest() async {
+    final s = ReminderHealthStrings.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    var ok = true;
+    try {
+      await _platform.sendTest(
+        channelName: RemindersStrings.byCode(lang).channelDoses,
+        title: s.testTitle,
+        body: s.testBody,
+      );
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    messenger.showSnackBar(SnackBar(content: Text(ok ? s.testSent : s.testFailed)));
+    _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ReminderHealthStrings.of(context);
+    final c = MuiedColors.of(context);
+    final snap = _snap;
+    return KitPage(
+      title: s.title,
+      bottomBar: KitBottomBar(children: [
+        KitPrimaryButton(
+          key: const Key('sendTestReminder'),
+          label: s.sendTest,
+          icon: Icons.notifications_active_outlined,
+          onPressed: _sending ? null : _sendTest,
+        ),
+      ]),
+      child: snap == null
+          ? const Center(child: CircularProgressIndicator())
+          : KitList(
+              children: [
+                Text(s.intro,
+                    style: MuiedType.body.copyWith(color: c.inkMuted)),
+                const SizedBox(height: Space.l),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    snap.problems == 0 ? s.allGood : s.problems(snap.problems),
+                    style: MuiedType.headline.copyWith(
+                        color: snap.problems == 0 ? c.primary : c.danger),
+                  ),
+                ),
+                const SizedBox(height: Space.l),
+                KitGroup(children: [
+                  if (snap.notifications != null)
+                    _CheckRow(
+                      key: const Key('check-notifications'),
+                      icon: Icons.notifications_outlined,
+                      title: s.notifications,
+                      ok: snap.notifications!,
+                      okText: s.notificationsOk,
+                      badText: s.notificationsBad,
+                      onFix: () => _open(SettingTarget.notifications),
+                    ),
+                  if (snap.exactAlarms != null)
+                    _CheckRow(
+                      key: const Key('check-exactAlarms'),
+                      icon: Icons.alarm,
+                      title: s.exactAlarms,
+                      ok: snap.exactAlarms!,
+                      okText: s.exactAlarmsOk,
+                      badText: s.exactAlarmsBad,
+                      onFix: () => _open(SettingTarget.exactAlarms),
+                    ),
+                  if (snap.battery != null)
+                    _CheckRow(
+                      key: const Key('check-battery'),
+                      icon: Icons.battery_alert_outlined,
+                      title: s.battery,
+                      ok: snap.battery!,
+                      okText: s.batteryOk,
+                      badText: s.batteryBad,
+                      onFix: () => _open(SettingTarget.battery),
+                    ),
+                  KitRow(
+                    key: const Key('check-next'),
+                    icon: Icons.schedule,
+                    title: s.nextReminder,
+                    subtitle: snap.nextAlarm != null
+                        ? s.nextAt(snap.nextAlarm!, DateTime.now())
+                        : snap.pendingCount > 0
+                            ? s.scheduledCount(snap.pendingCount)
+                            : s.noneScheduled,
+                  ),
+                ]),
+                KitGroup(children: [
+                  KitRow(
+                    key: const Key('openHelp'),
+                    icon: Icons.help_outline,
+                    title: s.help,
+                    subtitle: s.helpHint,
+                    trailing: const KitChevron(),
+                    onTap: () => context.push('/more/help'),
+                  ),
+                ]),
+              ],
+            ),
+    );
+  }
+}
+
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.ok,
+    required this.okText,
+    required this.badText,
+    required this.onFix,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool ok;
+  final String okText;
+  final String badText;
+  final VoidCallback onFix;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final s = ReminderHealthStrings.of(context);
+    return KitRow(
+      icon: icon,
+      title: title,
+      subtitle: ok ? okText : badText,
+      danger: !ok,
+      onTap: ok ? null : onFix,
+      trailing: Semantics(
+        label: ok ? s.ok : s.needsFix,
+        child: ExcludeSemantics(
+          child: Text(
+            ok ? '✓' : '✗',
+            style: MuiedType.headline
+                .copyWith(color: ok ? c.primary : c.danger),
+          ),
+        ),
+      ),
+    );
+  }
+}

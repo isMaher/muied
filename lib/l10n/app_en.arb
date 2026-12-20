@@ -8,7 +8,7 @@
   "tabMore": "More",
   "welcomeTagline": "Your health history, reminders and emergency info in one place, on your phone.",
   "ageConfirm": "I am 18 or older",
-  "termsConfirm": "I agree to the terms: my data stays on this device, and Muied does not replace a doctor.",
+  "termsConfirm": "I agree to the terms: my records stay on this device, questions I type to Doctor.AI go to the AI service I choose, and Muied does not replace a doctor.",
   "continueLabel": "Continue",
   "skip": "Skip",
   "save": "Save",
@@ -37,7 +37,7 @@
   "moreSettings": "Settings",
   "moreAbout": "About",
   "aboutPurpose": "Muied keeps your medical history in one place, reminds you of medicines and appointments, and lets you show it to any doctor.",
-  "aboutPrivacy": "All your data stays on this device. No accounts, no tracking.",
+  "aboutPrivacy": "Your records stay on this device. No accounts, no tracking. Doctor.AI, if you turn it on, sends the questions you type to the AI service you choose (OpenRouter by default).",
   "aboutCredit": "Based on the CSC496/497 graduation project \"Digital Patient Assistant\", King Saud University, 2023. Supervised by Prof. Abdelmonim Artoli. Team: Khalid AlDawood, Abdulelah Bahattab, Abdullah Alhejaily, Anas Alzahrani, Issam Maher Rashwan.",
   "comingSoon": "Coming soon",
   "aboutVersion": "Version {version}",
@@ -59,5 +59,9 @@
   "uiLessDetails": "Fewer details",
   "uiSelectDate": "Select date",
   "uiSelectTime": "Select time",
-  "uiSelect": "Select"
+  "uiSelect": "Select",
+  "settingsDiagnostics": "Diagnostics",
+  "settingsExportLog": "Export error log",
+  "settingsExportLogHint": "Errors only, no health data. It stays on this phone until you share it.",
+  "settingsExportLogEmpty": "No errors recorded"
 }

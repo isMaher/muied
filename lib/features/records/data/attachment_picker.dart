@@ -53,7 +53,14 @@ class DeviceAttachmentPicker implements AttachmentPicker {
 
   @override
   Future<PickedAttachment?> takePhoto() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.camera);
+    // Downscale camera photos: a 12 MP original is several MB on disk and
+    // about 48 MB once decoded, with no gain for reading a document.
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 2000,
+      maxHeight: 2000,
+      imageQuality: 85,
+    );
     if (x == null) return null;
     return PickedAttachment(
       path: x.path,

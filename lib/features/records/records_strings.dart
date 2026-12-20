@@ -64,6 +64,13 @@ class RecordsStrings {
   String get detailsSection => _t('Details', 'التفاصيل');
   String get imageUnavailable =>
       _t('Image unavailable', 'الصورة غير متاحة');
+  String get fileUnavailable =>
+      _t('This file could not be opened.', 'تعذّر فتح هذا الملف.');
+  String get loadError => _t('Your records could not be loaded. Try again.',
+      'تعذّر تحميل السجلات. حاول مرة أخرى.');
+  String get saveError => _t('The record was not saved. Try again.',
+      'لم يُحفظ السجل. حاول مرة أخرى.');
+  String get retry => _t('Try again', 'حاول مرة أخرى');
 
   String typeLabel(RecordType t) => switch (t) {
         RecordType.visit => _t('Visit', 'زيارة'),

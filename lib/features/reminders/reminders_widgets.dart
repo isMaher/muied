@@ -6,7 +6,6 @@ import '../../ui/tokens.dart';
 // Named Rem* so they can later be swapped for shared lib/ui components.
 
 String two(int n) => n.toString().padLeft(2, '0');
-String hhmm(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
 
 const _semibold = FontWeight.w600;
 

@@ -126,7 +126,9 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     setState(() => _dateError = _date == null);
     if (!valid || _date == null) return null;
     setState(() => _saving = true);
-    final id = await ref.read(recordsControllerProvider.notifier).save(
+    final int id;
+    try {
+      id = await ref.read(recordsControllerProvider.notifier).save(
           id: widget.recordId,
           type: _type,
           title: _title.text.trim(),
@@ -142,6 +144,14 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
           newFiles: _newFiles,
           removed: _removed,
         );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(RecordsStrings.of(context).saveError)));
+      }
+      return null;
+    }
     if (mounted) ref.invalidate(recordProvider(id));
     return id;
   }

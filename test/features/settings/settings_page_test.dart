@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:io';
+
 import 'package:mouid/app/settings.dart';
+import 'package:mouid/core/diagnostics/error_log.dart';
 import 'package:mouid/core/lock/lock_service.dart';
 import 'package:mouid/features/settings/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +23,13 @@ class _FakeLock implements LockService {
     calls++;
     return ok;
   }
+}
+
+class _FakeErrorLog extends ErrorLog {
+  _FakeErrorLog(this.result) : super(() async => Directory('unused'));
+  final File? result;
+  @override
+  Future<File?> readyFile() async => result;
 }
 
 void main() {
@@ -81,5 +91,37 @@ void main() {
     await pumpL10nPage(tester, const SettingsPage(), db: db, lang: 'ar');
     expect(find.text('اللغة'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testUi('export error log shares the file', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final shared = <String>[];
+    await pumpL10nPage(tester, const SettingsPage(), db: db, overrides: [
+      errorLogProvider.overrideWithValue(_FakeErrorLog(File('/x/e.log'))),
+      fileSharerProvider.overrideWithValue((p) async => shared.add(p)),
+    ]);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('exportErrorLog')), 100);
+    await tester.tap(find.byKey(const Key('exportErrorLog')));
+    await settle(tester);
+    expect(shared, ['/x/e.log']);
+  });
+
+  testUi('export error log says when there is nothing to share',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final shared = <String>[];
+    await pumpL10nPage(tester, const SettingsPage(), db: db, overrides: [
+      errorLogProvider.overrideWithValue(_FakeErrorLog(null)),
+      fileSharerProvider.overrideWithValue((p) async => shared.add(p)),
+    ]);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('exportErrorLog')), 100);
+    await tester.tap(find.byKey(const Key('exportErrorLog')));
+    await settle(tester);
+    expect(shared, isEmpty);
+    expect(find.text('No errors recorded'), findsOneWidget);
   });
 }

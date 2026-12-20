@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/app/app.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
+import 'package:mouid/core/time/time_format.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pumps the whole app with an in-memory database and mock preferences.
@@ -21,6 +22,7 @@ Future<AppDatabase> pumpMouid(
     'onboarded': onboarded,
     'locale': ?locale,
   });
+  useWesternDigits();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);

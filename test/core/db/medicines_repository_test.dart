@@ -89,4 +89,28 @@ void main() {
     expect(logs, hasLength(1));
     expect(logs.single.takenAt, isNotNull);
   });
+
+  test('skip, then taken, replace each other on one row', () async {
+    final id = await repo.add(med('m'));
+    final at = DateTime(2024, 6, 15, 8);
+    await repo.markSkipped(id, at, DateTime(2024, 6, 15, 8, 2));
+    var log = (await repo.watchDosesForDay(at).first).single;
+    expect(log.skippedAt, DateTime(2024, 6, 15, 8, 2));
+    expect(log.takenAt, isNull);
+    await repo.markTaken(id, at, DateTime(2024, 6, 15, 8, 5));
+    log = (await repo.watchDosesForDay(at).first).single;
+    expect(log.takenAt, DateTime(2024, 6, 15, 8, 5));
+    expect(log.skippedAt, isNull);
+  });
+
+  test('clearDose undoes only that dose', () async {
+    final id = await repo.add(med('m', times: ['08:00', '20:00']));
+    final morning = DateTime(2024, 6, 15, 8);
+    final evening = DateTime(2024, 6, 15, 20);
+    await repo.markTaken(id, morning, morning);
+    await repo.markTaken(id, evening, evening);
+    await repo.clearDose(id, morning);
+    final logs = await repo.watchDosesForDay(morning).first;
+    expect(logs.single.scheduledAt, evening);
+  });
 }

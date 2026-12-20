@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/notifications/schedule.dart' show parseTimeOfDay;
+import '../../core/time/now.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
+import '../history/history_strings.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
-import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
 
 /// A dose later than this after its time counts as missed.
@@ -27,7 +29,9 @@ class RemindersPage extends ConsumerWidget {
       elevation: 0,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Radii.section),
+        ),
       ),
       sheetAnimationStyle: AnimationStyle(
         duration: Motion.sheet,
@@ -81,12 +85,11 @@ class RemindersPage extends ConsumerWidget {
     final locale = Localizations.localeOf(context);
     final ar = locale.languageCode == 'ar';
     final filter = ref.watch(reminderFilterProvider);
-    final now = ref.watch(reminderClockProvider)();
+    final now = ref.watch(nowProvider);
     final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
     final appts =
         ref.watch(appointmentsStreamProvider).value ?? const <Appointment>[];
     final doses = ref.watch(todayDosesProvider).value ?? const <DoseSlot>[];
-    final dateFmt = DateFormat.MMMd(locale.toString()).add_Hm();
 
     final showMeds = filter != ReminderFilter.appointments;
     final showAppts = filter != ReminderFilter.medicines;
@@ -109,7 +112,7 @@ class RemindersPage extends ConsumerWidget {
           icon: Icons.event_outlined,
           title: a.title,
           subtitle: [
-            dateFmt.format(a.scheduledAt),
+            formatDateTime(context, a.scheduledAt),
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
@@ -137,12 +140,23 @@ class RemindersPage extends ConsumerWidget {
                   Space.xl,
                 ),
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      s.title,
-                      style: MuiedType.display.copyWith(color: c.ink),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            s.title,
+                            style: MuiedType.display.copyWith(color: c.ink),
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.push('/history'),
+                        icon: const Icon(Icons.insights_outlined, size: 20),
+                        label: Text(HistoryStrings.of(context).open),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: Space.l),
                   RemSegmentedFilter(
@@ -195,7 +209,9 @@ class RemindersPage extends ConsumerWidget {
                             title: m.name,
                             subtitle: [
                               if (m.dose.isNotEmpty) m.dose,
-                              m.timesOfDay.join(' · '),
+                              m.timesOfDay
+                                  .map((t) => _timeLabel(context, t))
+                                  .join(' · '),
                             ].join(' · '),
                             trailing: m.active
                                 ? null
@@ -244,30 +260,50 @@ class _DoseRow extends ConsumerWidget {
     final c = MuiedColors.of(context);
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final at = slot.scheduledAt;
-    final missed = !slot.taken && now.isAfter(at.add(_missedAfter));
-    final later = !slot.taken && at.isAfter(now.add(_missedAfter));
+    final missed = !slot.logged && now.isAfter(at.add(_missedAfter));
+    final later = !slot.logged && at.isAfter(now.add(_missedAfter));
     final dot = slot.taken
         ? c.success
+        : slot.skipped
+        ? c.inkMuted
         : missed
         ? c.danger
         : later
         ? c.line
         : c.primary;
+    final repo = ref.read(medicinesRepositoryProvider);
+    final id = slot.medicine.id;
+
+    void logged(String message) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: s.undo,
+              onPressed: () => repo.clearDose(id, at),
+            ),
+          ),
+        );
+    }
 
     Widget status;
-    if (slot.taken) {
+    if (slot.logged) {
+      final color = slot.taken ? c.success : c.inkMuted;
       status = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 18, color: c.success),
+          Icon(slot.taken ? Icons.check : Icons.redo, size: 18, color: color),
           const SizedBox(width: Space.xs),
           Text(
-            s.takenDone,
+            slot.taken ? s.takenDone : s.skipped,
             style: MuiedType.label.copyWith(
               fontWeight: FontWeight.w600,
-              color: c.success,
+              color: color,
             ),
           ),
+          RemTextAction(label: s.undo, onPressed: () => repo.clearDose(id, at)),
         ],
       );
     } else if (later) {
@@ -276,35 +312,46 @@ class _DoseRow extends ConsumerWidget {
         muted: true,
       );
     } else {
-      status = RemTextAction(
-        label: s.taken,
-        onPressed: () => ref
-            .read(medicinesRepositoryProvider)
-            .markTaken(
-              slot.medicine.id,
-              slot.scheduledAt,
-              ref.read(reminderClockProvider)(),
-            ),
+      status = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RemTextAction(
+            label: s.skip,
+            onPressed: () {
+              repo.markSkipped(id, at, ref.read(clockProvider)());
+              logged(s.doseSkippedSnack);
+            },
+          ),
+          RemTextAction(
+            label: s.taken,
+            onPressed: () {
+              repo.markTaken(id, at, ref.read(clockProvider)());
+              logged(s.doseTakenSnack);
+            },
+          ),
+        ],
       );
     }
 
-    final subtitle = [
-      if (slot.medicine.dose.isNotEmpty) slot.medicine.dose,
-    ].join(' · ');
+    final subtitle = [if (slot.medicine.dose.isNotEmpty) slot.medicine.dose]
+        .join(' · ');
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 52,
+            width: 64,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                hhmm(at),
-                style: MuiedType.number.copyWith(
-                  fontSize: 16,
-                  color: later ? c.inkMuted : c.ink,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatTime(context, at),
+                  style: MuiedType.number.copyWith(
+                    fontSize: 16,
+                    color: later ? c.inkMuted : c.ink,
+                  ),
                 ),
               ),
             ),
@@ -347,7 +394,7 @@ class _DoseRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.body.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: slot.taken ? c.inkMuted : c.ink,
+                      color: slot.logged ? c.inkMuted : c.ink,
                     ),
                   ),
                   if (subtitle.isNotEmpty)
@@ -374,4 +421,11 @@ class _DoseRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A stored "HH:mm" in the device's 12/24-hour style; raw when malformed.
+String _timeLabel(BuildContext context, String hhmm) {
+  final t = parseTimeOfDay(hhmm);
+  if (t == null) return hhmm;
+  return formatTimeOfDay(context, TimeOfDay(hour: t.hour, minute: t.minute));
 }

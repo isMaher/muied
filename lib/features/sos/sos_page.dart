@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
@@ -15,7 +16,7 @@ final uriLauncherProvider = Provider<Future<bool> Function(Uri)>(
 
 final _sosMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
     .watch(medicinesRepositoryProvider)
-    .watchActive(ref.watch(homeClockProvider)()));
+    .watchActive(ref.watch(todayProvider)));
 
 class SosPage extends ConsumerWidget {
   const SosPage({super.key});
@@ -52,6 +53,7 @@ class SosPage extends ConsumerWidget {
     return KitPage(
       title: s.title,
       band: c.danger,
+      onBand: c.onDanger,
       child: KitList(
         children: [
           Text(s.tapToCall,
@@ -127,9 +129,7 @@ class _EmergencyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final fg = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF2A0F0E)
-        : Colors.white;
+    final fg = c.onDanger;
     return Material(
       color: c.danger,
       borderRadius: BorderRadius.circular(Radii.section),

@@ -40,6 +40,10 @@ class RecordsRepository {
       .replaceAll('%', r'\%')
       .replaceAll('_', r'\_');
 
+  /// Runs [action] in one database transaction.
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
+
   Future<Record?> get(int id) => (_db.select(_db.records)
         ..where((r) => r.id.equals(id)))
       .getSingleOrNull();

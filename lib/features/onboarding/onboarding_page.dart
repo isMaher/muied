@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/settings.dart';
 import '../../l10n/l10n.dart';
+import '../../ui/buttons.dart';
 import '../../ui/tokens.dart';
 import '../profile/profile_page.dart';
 import 'onboarding_strings.dart';
@@ -421,7 +422,8 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-/// Profile setup step of onboarding; saving or skipping finishes onboarding.
+/// Profile setup step of onboarding. Saving or skipping finishes onboarding
+/// and moves on to [FirstMedicinePage].
 class ProfileSetupPage extends ConsumerWidget {
   const ProfileSetupPage({super.key});
 
@@ -430,7 +432,7 @@ class ProfileSetupPage extends ConsumerWidget {
     final l = context.l10n;
     Future<void> finish() async {
       await ref.read(settingsProvider.notifier).completeOnboarding();
-      if (context.mounted) context.go('/home');
+      if (context.mounted) context.go(FirstMedicinePage.path);
     }
 
     return Scaffold(
@@ -445,6 +447,66 @@ class ProfileSetupPage extends ConsumerWidget {
         ],
       ),
       body: ProfileForm(hint: l.profileSetupHint, onSaved: finish),
+    );
+  }
+}
+
+/// Last onboarding step: offers to add the first medicine right away.
+/// Onboarding is already complete here, so both actions leave onboarding.
+class FirstMedicinePage extends StatelessWidget {
+  const FirstMedicinePage({super.key});
+
+  static const path = '/onboarding/medicine';
+  static const medicineFormPath = '/reminders/medicine/new';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = OnboardingStrings.of(context);
+    final c = MuiedColors.of(context);
+    return Scaffold(
+      backgroundColor: c.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.screen, Space.xxl, Space.screen, Space.l),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.medication_outlined,
+                          size: 48, color: c.primary),
+                      const SizedBox(height: Space.xl),
+                      Text(s.firstMedicineTitle,
+                          style: MuiedType.title.copyWith(color: c.ink)),
+                      const SizedBox(height: Space.s),
+                      Text(s.firstMedicineBody,
+                          style: MuiedType.body.copyWith(color: c.inkMuted)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.l),
+              PrimaryButton(
+                key: const Key('addFirstMedicineButton'),
+                label: s.addFirstMedicine,
+                expand: true,
+                onPressed: () => context.go(medicineFormPath),
+              ),
+              const SizedBox(height: Space.s),
+              SecondaryButton(
+                key: const Key('laterButton'),
+                label: s.later,
+                expand: true,
+                onPressed: () => context.go('/home'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/lock/lock_gate.dart';
+import '../core/time/now.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 import 'settings.dart';
@@ -28,17 +29,21 @@ class MouidApp extends ConsumerWidget {
         home: const Scaffold(),
       );
     }
-    return MaterialApp.router(
-      onGenerateTitle: (c) => AppLocalizations.of(c).appName,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: settings.themeMode,
-      locale: settings.locale,
-      localizationsDelegates: _delegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          LockGate(enabled: settings.lockEnabled, child: child ?? const SizedBox()),
+    return NowTicker(
+      child: MaterialApp.router(
+        onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: settings.themeMode,
+        locale: settings.locale,
+        localizationsDelegates: _delegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: ref.watch(routerProvider),
+        builder: (context, child) => LockGate(
+          enabled: settings.lockEnabled,
+          child: child ?? const SizedBox(),
+        ),
+      ),
     );
   }
 }

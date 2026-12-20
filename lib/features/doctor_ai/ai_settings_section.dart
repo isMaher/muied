@@ -79,9 +79,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
       await client.chat(const [ChatMessage('user', 'ping')]).toList();
       result = s.connectionOk;
     } on AiException catch (e) {
-      result =
-          e.message == AiException.invalidKey ||
-              e.message == AiException.rateLimited
+      result = AiException.friendly.contains(e.message)
           ? s.errorFor(e.message)
           : s.connectionFailed;
     } catch (_) {

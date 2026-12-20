@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
@@ -11,25 +12,46 @@ import '../../core/db/database.dart';
 import 'share_strings.dart';
 
 /// Builds the one-file health summary a patient can hand to a doctor.
+///
+/// Fonts load on the calling isolate (rootBundle needs it); layout and
+/// encoding run in a short-lived isolate so the UI keeps drawing frames.
 Future<Uint8List> buildHealthPdf(
   Profile? profile,
   List<Record> records,
   List<Medicine> activeMedicines, {
   required Locale locale,
+  DateTime? now,
 }) async {
+  final naskh = await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+  final sans = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
+  final lang = locale.languageCode;
+  final created = now ?? DateTime.now();
+  return Isolate.run(() => layoutHealthPdf(profile, records, activeMedicines,
+      languageCode: lang, naskh: naskh, sans: sans, now: created));
+}
+
+/// Lays out and encodes the PDF. Pure: safe to run in any isolate.
+Future<Uint8List> layoutHealthPdf(
+  Profile? profile,
+  List<Record> records,
+  List<Medicine> activeMedicines, {
+  required String languageCode,
+  required ByteData naskh,
+  required ByteData sans,
+  required DateTime now,
+}) async {
+  final locale = Locale(languageCode);
   final ar = locale.languageCode == 'ar';
   await initializeDateFormatting(ar ? 'ar' : 'en');
   final s = ShareStrings.forLanguage(locale.languageCode);
-  final naskh = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf'));
-  final sans =
-      pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
+  final naskhFont = pw.Font.ttf(naskh);
+  final sansFont = pw.Font.ttf(sans);
   final dir = ar ? pw.TextDirection.rtl : pw.TextDirection.ltr;
   final date = DateFormat.yMMMd(ar ? 'ar' : 'en');
 
   final base = pw.TextStyle(
-    font: ar ? naskh : sans,
-    fontFallback: [ar ? sans : naskh],
+    font: ar ? naskhFont : sansFont,
+    fontFallback: [ar ? sansFont : naskhFont],
     fontSize: 11,
   );
   pw.TextStyle bold(double size) =>
@@ -53,24 +75,32 @@ Future<Uint8List> buildHealthPdf(
           .where((e) => e.trim().isNotEmpty)
           .join(' · ');
 
-  final doc = pw.Document(title: s.pdfTitle, creator: 'Muied');
+  final doc = pw.Document(
+      title: s.pdfTitle, creator: 'Muied', subject: s.enteredByPatient);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(32),
       textDirection: dir,
       theme: pw.ThemeData.withFont(
-        base: ar ? naskh : sans,
-        fontFallback: [ar ? sans : naskh],
+        base: ar ? naskhFont : sansFont,
+        fontFallback: [ar ? sansFont : naskhFont],
       ),
       footer: (_) => pw.Align(
         alignment: pw.Alignment.center,
-        child: pw.Text(s.generated,
+        child: pw.Text('${s.generated} · ${s.enteredByPatient}',
             style: base.copyWith(fontSize: 9, color: PdfColors.grey700),
             textDirection: dir),
       ),
       build: (context) => [
         pw.Text(s.pdfTitle, style: bold(22), textDirection: dir),
+        pw.SizedBox(height: 4),
+        pw.Text(s.createdOn(date.format(now)),
+            style: base.copyWith(color: PdfColors.grey700),
+            textDirection: dir),
+        pw.Text(s.enteredByPatient,
+            style: base.copyWith(color: PdfColors.grey700),
+            textDirection: dir),
         heading(s.patient),
         line(s.name, p?.name ?? ''),
         line(s.birthDate, p?.birthDate == null ? '' : date.format(p!.birthDate!)),

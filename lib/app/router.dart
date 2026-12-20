@@ -8,12 +8,15 @@ import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/doctor_ai/doctor_ai_page.dart';
+import '../features/help/help_page.dart';
+import '../features/reminder_health/reminder_health_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/home/home_page.dart';
 import '../features/records/records_routes.dart';
 import '../features/reminders/reminders_routes.dart';
 import '../features/share/share_page.dart';
 import '../features/sos/sos_page.dart';
+import '../features/history/history_page.dart';
 import '../ui/gallery_page.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -58,6 +61,9 @@ Widget _settingsBuilder(BuildContext c, GoRouterState s) => const SettingsPage()
 Widget _profileBuilder(BuildContext c, GoRouterState s) => const ProfilePage();
 Widget _aboutBuilder(BuildContext c, GoRouterState s) => const AboutPage();
 
+// ---- history route (M-38) ----
+Widget _historyBuilder(BuildContext c, GoRouterState s) => const HistoryPage();
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(settingsProvider, (_, _) => refresh.value++);
@@ -85,6 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'profile',
             builder: (c, s) => const ProfileSetupPage(),
           ),
+          GoRoute(
+            path: 'medicine',
+            builder: (c, s) => const FirstMedicinePage(),
+          ),
         ],
       ),
       StatefulShellRoute.indexedStack(
@@ -109,10 +119,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: 'share', parentNavigatorKey: rootNavigatorKey, builder: _shareBuilder),
               GoRoute(path: 'settings', parentNavigatorKey: rootNavigatorKey, builder: _settingsBuilder),
               GoRoute(path: 'about', parentNavigatorKey: rootNavigatorKey, builder: _aboutBuilder),
+              GoRoute(path: 'reminder-check', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const ReminderHealthPage()),
+              GoRoute(path: 'help', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const HelpPage()),
             ]),
           ]),
         ],
       ),
+      GoRoute(path: '/history', builder: _historyBuilder),
     ],
   );
   ref.onDispose(router.dispose);

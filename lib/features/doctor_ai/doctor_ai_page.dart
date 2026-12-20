@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../ui/tokens.dart';
+import '../sos/sos_page.dart' show uriLauncherProvider;
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_settings_section.dart';
 import 'chat_controller.dart';
 import 'doctor_ai_strings.dart';
+import 'emergency_detector.dart';
 
 class DoctorAiPage extends ConsumerStatefulWidget {
   const DoctorAiPage({super.key, this.onOpenSos});
@@ -45,6 +47,18 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
       cb();
     } else {
       context.go('/more/sos');
+    }
+  }
+
+  Future<void> _call997() async {
+    var ok = false;
+    try {
+      ok = await ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: '997'));
+    } catch (_) {}
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(DoctorAiStrings.of(context).callFailed)),
+      );
     }
   }
 
@@ -116,7 +130,13 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
               ],
             ),
           ),
-          if (chat.emergency) _SosBanner(s: s, onOpen: _openSos),
+          if (chat.emergency != EmergencyKind.none)
+            _SosBanner(
+              s: s,
+              selfHarm: chat.emergency == EmergencyKind.selfHarm,
+              onCall: _call997,
+              onOpen: _openSos,
+            ),
           _Composer(
             controller: _input,
             hint: s.inputHint,
@@ -457,9 +477,17 @@ class _Starters extends StatelessWidget {
 }
 
 class _SosBanner extends StatelessWidget {
-  const _SosBanner({required this.s, required this.onOpen});
+  const _SosBanner({
+    required this.s,
+    required this.selfHarm,
+    required this.onCall,
+    required this.onOpen,
+  });
   final DoctorAiStrings s;
-  final VoidCallback onOpen;
+
+  /// Calmer, supportive wording for self-harm or suicide phrases.
+  final bool selfHarm;
+  final VoidCallback onCall, onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -482,7 +510,7 @@ class _SosBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.sosBanner,
+            selfHarm ? s.selfHarmBanner : s.sosBanner,
             style: MuiedType.label.copyWith(
               color: c.danger,
               fontWeight: FontWeight.w600,
@@ -507,7 +535,7 @@ class _SosBanner extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                onPressed: onOpen,
+                onPressed: onCall,
                 child: Text(s.call997),
               ),
               TextButton(
