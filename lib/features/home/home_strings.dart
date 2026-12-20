@@ -31,6 +31,7 @@ class HomeStrings {
   String get undo => _t('Undo', 'تراجع');
   String get doseTakenSnack => _t('Dose marked as taken', 'سُجّلت الجرعة');
   String get doseSkippedSnack => _t('Dose skipped', 'تم تخطي الجرعة');
+  String get openAppointment => _t('Open appointment', 'فتح الموعد');
   String get viewReminders => _t('Open reminders', 'فتح التذكيرات');
   String get allClear => _t('Nothing coming up', 'لا شيء قادم');
   String get allClearHint => _t(

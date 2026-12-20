@@ -102,8 +102,9 @@ class HomePage extends ConsumerWidget {
                         subtitle: formatDateTime(context, appt.scheduledAt),
                         big: s.bigCountdown(appt.scheduledAt.difference(now)),
                         caption: s.untilAppointment,
-                        actionLabel: s.viewReminders,
-                        onAction: () => context.go('/reminders'),
+                        actionLabel: s.openAppointment,
+                        onAction: () =>
+                            context.push('/reminders/appointment/${appt.id}'),
                         navigates: true,
                       )
                     else
@@ -138,7 +139,7 @@ class HomePage extends ConsumerWidget {
                         title: s.addFirstRecord,
                         body: s.recordsEmpty,
                         icon: Icons.description_outlined,
-                        onTap: () => context.go('/records/new'),
+                        onTap: () => context.push('/records/new'),
                       )
                     else
                       for (var i = 0; i < records.length; i++) ...[
@@ -199,6 +200,7 @@ class HomePage extends ConsumerWidget {
           formatTime(context, item.time),
         ].join(' · '),
         meta: s.countdown(item.time.difference(now)),
+        onTap: () => context.push('/reminders/medicine/${item.medicine.id}'),
       );
     }
     final a = item as Appointment;
@@ -208,6 +210,7 @@ class HomePage extends ConsumerWidget {
       subtitle:
           '${s.appointment} · ${formatDateTime(context, a.scheduledAt)}',
       meta: s.countdown(a.scheduledAt.difference(now)),
+      onTap: () => context.push('/reminders/appointment/${a.id}'),
     );
   }
 }
@@ -234,7 +237,8 @@ void _showAddSheet(BuildContext context, HomeStrings s) {
       s: s,
       onPick: (route) {
         Navigator.of(sheet).pop();
-        context.go(route);
+        // push, so Back (and Save) return to Home.
+        context.push(route);
       },
     ),
   );
@@ -741,48 +745,51 @@ class _HomeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration:
-                  BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
-              child: Icon(icon, size: 20, color: c.primary),
-            ),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: MuiedType.body.copyWith(
-                          color: c.ink, fontWeight: FontWeight.w600)),
-                  if (subtitle.isNotEmpty)
-                    Text(subtitle,
+    return Semantics(
+      button: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration:
+                    BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: c.primary),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: MuiedType.label.copyWith(color: c.inkMuted)),
-                ],
+                        style: MuiedType.body.copyWith(
+                            color: c.ink, fontWeight: FontWeight.w600)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MuiedType.label.copyWith(color: c.inkMuted)),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: Space.s),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 104),
-              child: Text(meta,
-                  textAlign: TextAlign.end,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
-            ),
-          ],
+              const SizedBox(width: Space.s),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 104),
+                child: Text(meta,
+                    textAlign: TextAlign.end,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: MuiedType.caption.copyWith(color: c.inkMuted)),
+              ),
+            ],
+          ),
         ),
       ),
     );

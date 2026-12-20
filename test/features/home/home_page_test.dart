@@ -221,6 +221,39 @@ void main() {
     expect(find.text('لا جرعات مستحقة بعد هذا الأسبوع'), findsOneWidget);
   });
 
+  testUi('reminder rows open their item and Back returns Home',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['20:30'],
+          startDate: DateTime(2024, 1, 1)));
+      await db.into(db.appointments).insert(AppointmentsCompanion.insert(
+          title: 'Cardiology follow-up',
+          scheduledAt: DateTime(2024, 6, 15, 14)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    // Appointment at 14:00 is the focus card; the dose is a row below.
+    await tester.tap(find.text('Open appointment'));
+    await settle(tester);
+    expect(find.text('at /reminders/appointment/1'), findsOneWidget);
+    Navigator.of(tester.element(find.text('at /reminders/appointment/1')))
+        .pop();
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Metformin'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Metformin'));
+    await settle(tester);
+    expect(find.text('at /reminders/medicine/1'), findsOneWidget);
+    // Back returns Home.
+    Navigator.of(tester.element(find.text('at /reminders/medicine/1'))).pop();
+    await settle(tester);
+    expect(find.text('at /reminders/medicine/1'), findsNothing);
+    expect(find.text('Metformin'), findsOneWidget);
+  });
+
   testUi('home renders in ar at 360x690 without overflow', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);
