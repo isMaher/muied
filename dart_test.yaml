@@ -1,0 +1,4 @@
+tags:
+  # Screen goldens (test/screens/goldens_test.dart). Skip them in a normal
+  # run with `flutter test --exclude-tags golden`.
+  golden:

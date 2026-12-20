@@ -44,6 +44,16 @@ fvm dart run build_runner build
 fvm flutter run
 ```
 
+### Tests and goldens
+
+```sh
+fvm flutter test --exclude-tags golden   # everything except the goldens
+fvm flutter test --tags golden           # compare the screen goldens
+fvm flutter test --tags golden --update-goldens   # regenerate them
+```
+
+The goldens in `test/screens/goldens/` cover Home, Records, Reminders, SOS, Doctor.AI and Share in English and Arabic, light and dark, with fake data and a fixed clock (15 June 2024, 12:00). The tests in `test/screens/` load the app's bundled fonts, so text renders as real glyphs. Font rendering differs a little between macOS and Linux, so regenerate the images on the platform that compares them. After a deliberate UI change, regenerate and review the image diff in the commit.
+
 ### Doctor.AI with Ollama
 
 1. Install [Ollama](https://ollama.com) and pull the model:
