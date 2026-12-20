@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/time/hijri.dart';
 import '../../../ui/tokens.dart';
 import '../records_strings.dart';
 import 'records_ui.dart';
@@ -53,8 +55,13 @@ class RecordTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.m),
-            Text(s.formatShort(record.date),
-                style: MuiedType.caption.copyWith(color: c.inkMuted)),
+            Consumer(
+              builder: (context, ref, _) => Text(
+                  dateWithHijri(context, ref, record.date,
+                      s.formatShort(record.date),
+                      withYear: false),
+                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
+            ),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
+import '../../core/time/hijri.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'data/attachment_store.dart';
@@ -236,9 +237,14 @@ class _HeroSummary extends StatelessWidget {
                   children: [
                     Text(record.title,
                         style: MuiedType.title.copyWith(color: c.ink)),
-                    Text(strings.formatDate(record.date),
-                        style: MuiedType.label.copyWith(
-                            color: c.inkMuted, fontWeight: FontWeight.w400)),
+                    Consumer(
+                      builder: (context, ref, _) => Text(
+                          dateWithHijri(context, ref, record.date,
+                              strings.formatDate(record.date)),
+                          style: MuiedType.label.copyWith(
+                              color: c.inkMuted,
+                              fontWeight: FontWeight.w400)),
+                    ),
                   ],
                 ),
               ),
