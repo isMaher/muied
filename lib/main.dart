@@ -9,6 +9,7 @@ import 'core/diagnostics/error_log.dart';
 import 'core/lock/secure_window.dart';
 import 'core/time/time_format.dart';
 import 'features/reminders/reminders_routes.dart';
+import 'features/widget/widget_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,4 +29,5 @@ Future<void> main() async {
   resyncOnLockChange(container);
   syncSecureWindow(container);
   resyncOnResume(container);
+  WidgetSync.attach(container);
 }

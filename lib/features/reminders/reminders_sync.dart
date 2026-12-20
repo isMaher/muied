@@ -13,6 +13,7 @@ import '../../core/notifications/schedule.dart';
 import 'data/appointments_repository.dart';
 import 'data/medicines_repository.dart';
 import 'reminders_strings.dart';
+import '../widget/widget_sync.dart';
 
 export '../../core/notifications/notification_service.dart'
     show reminderLanguageProvider;
@@ -69,6 +70,7 @@ class RemindersSync {
   Future<void> _run(DateTime now) async {
     try {
       await _resync(now);
+      await WidgetSync.notify(now);
     } finally {
       final next = _queued;
       if (next == null) {
