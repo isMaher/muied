@@ -9,6 +9,7 @@ import '../../core/models/enums.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
+import 'emergency_numbers.dart';
 import 'sos_strings.dart';
 
 /// Opens a URI; overridable in tests.
@@ -38,6 +39,10 @@ class SosPage extends ConsumerWidget {
     final c = MuiedColors.of(context);
     final profile = ref.watch(homeProfileProvider).value;
     final meds = ref.watch(_sosMedicinesProvider).value ?? const [];
+    final numbers = [
+      for (final n in ref.watch(emergencyNumbersProvider).numbers)
+        (n.number, n.label(ar: s.ar)),
+    ];
 
     String orNone(String? v) => (v == null || v.trim().isEmpty) ? s.none : v;
     final bloodKnown =
@@ -61,7 +66,7 @@ class SosPage extends ConsumerWidget {
               style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.l),
           _NumberGrid(
-              numbers: s.numbers, onCall: (n) => _call(context, ref, n)),
+              numbers: numbers, onCall: (n) => _call(context, ref, n)),
           if (phone.isNotEmpty) ...[
             const SizedBox(height: Space.l),
             _ContactCallTile(

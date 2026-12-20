@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/sos/emergency_numbers.dart';
 import '../../features/sos/sos_page.dart' show uriLauncherProvider;
 import '../../features/sos/sos_strings.dart';
 import 'lock_service.dart';
@@ -277,13 +278,13 @@ class _LockScreenState extends State<_LockScreen> {
 }
 
 /// Emergency numbers only: no profile or medicine data while locked.
-class _EmergencyPanel extends StatelessWidget {
+class _EmergencyPanel extends ConsumerWidget {
   const _EmergencyPanel({required this.onCall, required this.onBack});
   final void Function(String) onCall;
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = SosStrings.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
@@ -296,11 +297,11 @@ class _EmergencyPanel extends StatelessWidget {
                 style: const TextStyle(
                     fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
-            for (final (number, label) in s.numbers)
+            for (final n in ref.watch(emergencyNumbersProvider).numbers)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: 12),
                 child: FilledButton.icon(
-                  key: ValueKey('lock-sos-$number'),
+                  key: ValueKey('lock-sos-${n.number}'),
                   style: FilledButton.styleFrom(
                     elevation: 0,
                     backgroundColor: scheme.error,
@@ -308,9 +309,9 @@ class _EmergencyPanel extends StatelessWidget {
                     minimumSize: const Size.fromHeight(56),
                     alignment: AlignmentDirectional.centerStart,
                   ),
-                  onPressed: () => onCall(number),
+                  onPressed: () => onCall(n.number),
                   icon: const Icon(Icons.call),
-                  label: Text('$number  ·  $label'),
+                  label: Text('${n.number}  ·  ${n.label(ar: s.ar)}'),
                 ),
               ),
             const SizedBox(height: 8),
