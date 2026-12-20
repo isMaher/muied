@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../ui/tokens.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_settings_section.dart';
@@ -21,6 +22,7 @@ class DoctorAiPage extends ConsumerStatefulWidget {
 class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _times = Expando<DateTime>('messageTime');
 
   @override
   void dispose() {
@@ -29,10 +31,10 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     super.dispose();
   }
 
-  void _send() {
-    final text = _input.text;
+  void _send([String? preset]) {
+    final text = preset ?? _input.text;
     if (text.trim().isEmpty) return;
-    _input.clear();
+    if (preset == null) _input.clear();
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     ref.read(chatControllerProvider.notifier).send(text, arabic: arabic);
   }
@@ -49,194 +51,560 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
   @override
   Widget build(BuildContext context) {
     final s = DoctorAiStrings.of(context);
+    final c = MuiedColors.of(context);
     final cfg = ref.watch(aiConfigProvider);
     final chat = ref.watch(chatControllerProvider);
-    final scheme = Theme.of(context).colorScheme;
     final configured = cfg.endpoint.trim().isNotEmpty;
+    final now = DateTime.now();
+    for (final m in chat.messages) {
+      _times[m] ??= now;
+    }
 
     ref.listen(chatControllerProvider, (_, _) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) {
-          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+          _scroll.animateTo(_scroll.position.maxScrollExtent,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : Motion.fast,
+              curve: Motion.curve);
         }
       });
     });
 
+    final showStarters = configured && chat.messages.isEmpty && !chat.loading;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.title),
-        actions: [
-          if (chat.messages.isNotEmpty)
-            TextButton(
-              onPressed: () =>
-                  ref.read(chatControllerProvider.notifier).clear(),
-              child: Text(s.clearChat),
+      backgroundColor: c.background,
+      body: Column(
+        children: [
+          _Header(
+            s: s,
+            onClear: chat.messages.isNotEmpty
+                ? () => ref.read(chatControllerProvider.notifier).clear()
+                : null,
+          ),
+          Expanded(
+            child: ListView(
+              controller: _scroll,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                  Space.l, Space.l, Space.l, Space.l),
+              children: [
+                if (!configured) _SetupGuide(s: s),
+                if (showStarters)
+                  _Starters(s: s, onPick: (t) => _send(t)),
+                for (final m in chat.messages)
+                  _Bubble(message: m, time: _times[m] ?? now),
+                if (chat.notConfigured && !configured)
+                  _Bubble(
+                      message: ChatMessage('assistant', s.notConfigured),
+                      time: now),
+                if (chat.loading) const _Typing(),
+                if (chat.error)
+                  _ErrorBubble(
+                    s: s,
+                    onRetry: () =>
+                        ref.read(chatControllerProvider.notifier).retry(),
+                  ),
+              ],
             ),
+          ),
+          if (chat.emergency) _SosBanner(s: s, onOpen: _openSos),
+          _Composer(
+            controller: _input,
+            hint: s.inputHint,
+            tooltip: s.send,
+            busy: chat.loading,
+            onSend: () => _send(),
+          ),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              color: scheme.surfaceContainerHighest,
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
-              child: Text(s.disclaimer,
-                  style: Theme.of(context).textTheme.bodySmall),
-            ),
-            if (chat.emergency)
-              Container(
-                width: double.infinity,
-                color: scheme.errorContainer,
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(s.sosBanner,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onErrorContainer)),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                          elevation: 0,
-                          backgroundColor: scheme.error,
-                          foregroundColor: scheme.onError),
-                      onPressed: _openSos,
-                      child: Text(s.openSos),
-                    ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: ListView(
-                controller: _scroll,
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (!configured) _SetupCard(s: s),
-                  if (chat.messages.isEmpty && configured)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Center(child: Text(s.emptyChat)),
-                    ),
-                  for (final m in chat.messages) _Bubble(message: m),
-                  if (chat.notConfigured && !configured)
-                    _Bubble(message: ChatMessage('assistant', s.notConfigured)),
-                  if (chat.loading)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(children: [
-                        const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2)),
-                        const SizedBox(width: 8),
-                        Text(s.thinking),
-                      ]),
-                    ),
-                  if (chat.error)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.errorMessage,
-                              style: TextStyle(color: scheme.error)),
-                          TextButton(
-                            onPressed: () => ref
-                                .read(chatControllerProvider.notifier)
-                                .retry(),
-                            child: Text(s.retry),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(hintText: s.inputHint),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: s.send,
-                    onPressed: chat.loading ? null : _send,
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
-  final ChatMessage message;
+Color _headerColor(BuildContext context) {
+  final c = MuiedColors.of(context);
+  return Theme.of(context).brightness == Brightness.dark
+      ? c.primaryDeep
+      : c.primary;
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.s, required this.onClear});
+  final DoctorAiStrings s;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    const onHeader = Colors.white;
+    return Container(
+      width: double.infinity,
+      color: _headerColor(context),
+      padding: EdgeInsetsDirectional.fromSTEB(
+          Space.screen, top + Space.m, Space.s, Space.m),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.title,
+                    style: MuiedType.title.copyWith(color: onHeader)),
+                const SizedBox(height: Space.xs),
+                Text(s.disclaimer,
+                    style: MuiedType.caption.copyWith(
+                        color: onHeader.withValues(alpha: 0.82))),
+              ],
+            ),
+          ),
+          if (onClear != null)
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: onHeader,
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                textStyle:
+                    MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+              ),
+              onPressed: onClear,
+              child: Text(s.clearChat),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.message, required this.time});
+  final ChatMessage message;
+  final DateTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
     final user = message.role == 'user';
-    final scheme = Theme.of(context).colorScheme;
+    final bg = user ? _headerColor(context) : c.surfaceMuted;
+    final fg = user ? Colors.white : c.ink;
+    const big = Radius.circular(20), small = Radius.circular(6);
     return Align(
       alignment: user
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        margin: const EdgeInsets.symmetric(vertical: Space.xs),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.l, Space.m, Space.l, Space.s),
         constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
         decoration: BoxDecoration(
-          color: user ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
+          color: bg,
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: big,
+            topEnd: big,
+            bottomStart: user ? big : small,
+            bottomEnd: user ? small : big,
+          ),
         ),
-        child: Text(message.content),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText(message.content,
+                style: MuiedType.body.copyWith(color: fg)),
+            const SizedBox(height: Space.xs),
+            Text(_hhmm(time),
+                style: MuiedType.caption.copyWith(
+                    color: fg.withValues(alpha: user ? 0.7 : 0.55),
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SetupCard extends StatelessWidget {
-  const _SetupCard({required this.s});
+class _Typing extends StatefulWidget {
+  const _Typing();
+
+  @override
+  State<_Typing> createState() => _TypingState();
+}
+
+class _TypingState extends State<_Typing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1200));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (reduce && _started) {
+      _ctl.stop();
+      _started = false;
+    } else if (!reduce && !_started) {
+      _ctl.repeat();
+      _started = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final s = DoctorAiStrings.of(context);
+    return Semantics(
+      label: s.thinking,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: Space.xs),
+          padding: const EdgeInsets.symmetric(
+              horizontal: Space.l, vertical: Space.l),
+          decoration: BoxDecoration(
+            color: c.surfaceMuted,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: AnimatedBuilder(
+            animation: _ctl,
+            builder: (_, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                        end: i < 2 ? Space.xs + 2 : 0),
+                    child: Opacity(
+                      opacity: _started
+                          ? 0.25 + 0.75 * _wave((_ctl.value - i * 0.18) % 1)
+                          : 0.6,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                            color: c.inkMuted, shape: BoxShape.circle),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  double _wave(double t) => t < 0.5 ? t * 2 : (1 - t) * 2;
+}
+
+class _ErrorBubble extends StatelessWidget {
+  const _ErrorBubble({required this.s, required this.onRetry});
+  final DoctorAiStrings s;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: Space.xs),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.l, Space.m, Space.l, Space.xs),
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
+        decoration: BoxDecoration(
+          color: c.dangerSoft,
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(20),
+            topEnd: Radius.circular(20),
+            bottomStart: Radius.circular(6),
+            bottomEnd: Radius.circular(20),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(s.errorMessage, style: MuiedType.body.copyWith(color: c.danger)),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: c.danger,
+                minimumSize: const Size(0, 36),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle:
+                    MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+              ),
+              onPressed: onRetry,
+              child: Text(s.retry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Starters extends StatelessWidget {
+  const _Starters({required this.s, required this.onPick});
+  final DoctorAiStrings s;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: Space.xl),
+        Text(s.starterTitle, style: MuiedType.headline.copyWith(color: c.ink)),
+        const SizedBox(height: Space.xs),
+        Text(s.emptyChat, style: MuiedType.body.copyWith(color: c.inkMuted)),
+        const SizedBox(height: Space.l),
+        for (final t in s.starters)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: Material(
+              color: c.surfaceMuted,
+              borderRadius: BorderRadius.circular(Radii.control),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(Radii.control),
+                onTap: () => onPick(t),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Space.l, vertical: Space.m + 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(t,
+                            style: MuiedType.label.copyWith(
+                                color: c.ink, fontWeight: FontWeight.w600)),
+                      ),
+                      Icon(Icons.arrow_forward_ios_rounded,
+                          size: 14, color: c.inkMuted, textDirection: null),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SosBanner extends StatelessWidget {
+  const _SosBanner({required this.s, required this.onOpen});
+  final DoctorAiStrings s;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsetsDirectional.fromSTEB(
+          Space.m, Space.s, Space.m, 0),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        color: c.dangerSoft,
+        borderRadius: BorderRadius.circular(Radii.control),
+        border: Border.all(color: c.danger.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.sosBanner,
+              style: MuiedType.label
+                  .copyWith(color: c.danger, fontWeight: FontWeight.w600)),
+          const SizedBox(height: Space.s),
+          Wrap(
+            spacing: Space.s,
+            runSpacing: Space.s,
+            children: [
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.danger,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: Space.l),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Radii.control)),
+                  textStyle:
+                      MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                ),
+                onPressed: onOpen,
+                child: Text(s.call997),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: c.danger,
+                  minimumSize: const Size(0, 40),
+                  textStyle:
+                      MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                ),
+                onPressed: onOpen,
+                child: Text(s.openSos),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.hint,
+    required this.tooltip,
+    required this.busy,
+    required this.onSend,
+  });
+  final TextEditingController controller;
+  final String hint, tooltip;
+  final bool busy;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: c.background,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      padding: EdgeInsetsDirectional.fromSTEB(Space.m, Space.s, Space.m,
+          Space.s + MediaQuery.paddingOf(context).bottom),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 5,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              style: MuiedType.body.copyWith(color: c.ink),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
+                filled: true,
+                fillColor: c.surfaceMuted,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: Space.l, vertical: Space.m),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.section),
+                    borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.section),
+                    borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.section),
+                    borderSide: BorderSide(color: c.primary, width: 1.5)),
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.s),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (_, v, _) {
+              final enabled = v.text.trim().isNotEmpty && !busy;
+              return IconButton(
+                tooltip: tooltip,
+                onPressed: enabled ? onSend : null,
+                style: IconButton.styleFrom(
+                  backgroundColor: _headerColor(context),
+                  disabledBackgroundColor: c.surfaceMuted,
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: c.inkMuted.withValues(alpha: 0.6),
+                  fixedSize: const Size(44, 44),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Radii.control)),
+                ),
+                icon: const Icon(Icons.send_rounded, size: 20),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SetupGuide extends StatelessWidget {
+  const _SetupGuide({required this.s});
   final DoctorAiStrings s;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.setupTitle,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Text(s.setupBody),
-            const SizedBox(height: 12),
-            const AiSettingsSection(),
-          ],
-        ),
+    final c = MuiedColors.of(context);
+    final steps = [s.setupStep1, s.setupStep2, s.setupStep3];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.setupTitle, style: MuiedType.headline.copyWith(color: c.ink)),
+          const SizedBox(height: Space.xs),
+          Text(s.setupSubtitle,
+              style: MuiedType.body.copyWith(color: c.inkMuted)),
+          const SizedBox(height: Space.l),
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.m),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: c.accentSoft, shape: BoxShape.circle),
+                    child: Text('${i + 1}',
+                        style: MuiedType.number
+                            .copyWith(fontSize: 14, color: c.primary)),
+                  ),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(steps[i],
+                          style: MuiedType.body.copyWith(color: c.ink)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: Space.s),
+          Container(
+            padding: const EdgeInsets.all(Space.l),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(Radii.section),
+              border: Border.all(color: c.line),
+            ),
+            child: const AiSettingsSection(),
+          ),
+        ],
       ),
     );
   }

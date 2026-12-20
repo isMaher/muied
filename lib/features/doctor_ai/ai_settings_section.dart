@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ui/tokens.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'doctor_ai_strings.dart';
@@ -70,35 +71,59 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final s = DoctorAiStrings.of(context);
+    final c = MuiedColors.of(context);
+    InputDecoration deco(String label, [String? hint]) => InputDecoration(
+          labelText: label,
+          hintText: hint,
+          filled: true,
+          fillColor: c.surfaceMuted,
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(Radii.control),
+              borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(Radii.control),
+              borderSide: BorderSide.none),
+        );
+    final btnShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.control));
+    final btnText = MuiedType.label.copyWith(fontWeight: FontWeight.w600);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s.title,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        Text(s.endpoint,
+            style: MuiedType.label
+                .copyWith(color: c.ink, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         TextField(
           controller: _endpoint,
           keyboardType: TextInputType.url,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-              labelText: s.endpoint, hintText: 'http://10.0.2.2:11434'),
+          decoration: deco(s.endpoint, 'http://10.0.2.2:11434'),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: _model,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: s.model),
+          decoration: deco(s.model),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton(onPressed: _save, child: Text(s.save)),
+            FilledButton(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    shape: btnShape,
+                    textStyle: btnText),
+                onPressed: _save,
+                child: Text(s.save)),
             OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    shape: btnShape,
+                    side: BorderSide(color: c.line),
+                    textStyle: btnText),
                 onPressed: _testing ? null : _test,
                 child: Text(s.testConnection)),
           ],
