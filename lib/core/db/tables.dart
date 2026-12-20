@@ -48,6 +48,11 @@ class Records extends Table {
   TextColumn get hospital => text().withDefault(const Constant(''))();
   TextColumn get doctor => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get specialty => text().nullable()();
+  TextColumn get complaint => text().nullable()();
+  TextColumn get investigations => text().nullable()();
+  TextColumn get diagnosis => text().nullable()();
+  TextColumn get medication => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }

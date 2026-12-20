@@ -27,7 +27,10 @@ class RecordsRepository {
           r.title.lower().like(pattern, escapeChar: r'\') |
           r.hospital.lower().like(pattern, escapeChar: r'\') |
           r.doctor.lower().like(pattern, escapeChar: r'\') |
-          r.notes.lower().like(pattern, escapeChar: r'\'));
+          r.notes.lower().like(pattern, escapeChar: r'\') |
+          r.specialty.lower().like(pattern, escapeChar: r'\') |
+          r.diagnosis.lower().like(pattern, escapeChar: r'\') |
+          r.complaint.lower().like(pattern, escapeChar: r'\'));
     }
     return select.watch();
   }
@@ -53,6 +56,11 @@ class RecordsRepository {
       hospital: Value(record.hospital),
       doctor: Value(record.doctor),
       notes: Value(record.notes),
+      specialty: Value(record.specialty),
+      complaint: Value(record.complaint),
+      investigations: Value(record.investigations),
+      diagnosis: Value(record.diagnosis),
+      medication: Value(record.medication),
       updatedAt: Value(DateTime.now()),
     ));
   }

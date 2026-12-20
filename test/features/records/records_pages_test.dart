@@ -1,0 +1,239 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/models/enums.dart';
+import 'package:mouid/features/records/data/attachment_picker.dart';
+
+import 'records_test_utils.dart';
+
+Future<int> _add(Harness h, String title,
+        {RecordType type = RecordType.visit,
+        DateTime? date,
+        String doctor = ''}) =>
+    h.db.into(h.db.records).insert(RecordsCompanion.insert(
+        type: type,
+        title: title,
+        date: date ?? DateTime(2026, 3, 1),
+        doctor: Value(doctor)));
+
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 2; i++) {
+    await t.pump();
+    await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+  }
+  await t.pumpAndSettle();
+}
+
+void _tw(String name, Future<void> Function(WidgetTester) body) {
+  testWidgets(name, (t) async {
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await body(t);
+    // Unmount so drift stream timers are cancelled before invariants run.
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+}
+
+void main() {
+  late Harness h;
+  setUp(() => h = Harness());
+  tearDown(() => h.router.dispose());
+
+  _tw('empty state shows add button', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    expect(find.text('No records yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('records-empty-add')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('records-empty-add')));
+    await _settle(t);
+    expect(find.text('New record'), findsOneWidget);
+  });
+
+  _tw('search filters list', (t) async {
+    await _add(h, 'Blood test', doctor: 'Dr Élodie');
+    await _add(h, 'Knee scan');
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+    expect(find.text('Knee scan'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('records-search')), 'élodie');
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+    expect(find.text('Knee scan'), findsNothing);
+  });
+
+  _tw('type chips filter list', (t) async {
+    await _add(h, 'Blood test', type: RecordType.lab);
+    await _add(h, 'Knee scan', type: RecordType.imaging);
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('type-chip-lab')));
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+    expect(find.text('Knee scan'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('type-chip-all')));
+    await _settle(t);
+    expect(find.text('Knee scan'), findsOneWidget);
+  });
+
+  _tw('form requires title and date', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    expect(find.text('Required'), findsOneWidget);
+    expect(await t.runAsync(() => h.db.select(h.db.records).get()), isEmpty);
+  });
+
+  _tw('saving creates record and returns to list', (t) async {
+    h.picker.files = const [
+      PickedAttachment(
+          path: '/x/scan.png', name: 'scan.png', mimeType: 'image/png'),
+    ];
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Flu visit');
+    await t.ensureVisible(find.byKey(const ValueKey('add-file')));
+    await t.tap(find.byKey(const ValueKey('add-file')));
+    await _settle(t);
+    expect(find.text('scan.png'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    final rows = await t.runAsync(() => h.db.select(h.db.records).get());
+    expect(rows!.single.title, 'Flu visit');
+    expect(h.store.imported, hasLength(1));
+    expect(find.text('Flu visit'), findsOneWidget);
+    expect(find.text('New record'), findsNothing);
+  });
+
+  _tw('edit updates record', (t) async {
+    final id = await _add(h, 'Old title');
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/$id/edit');
+    await _settle(t);
+    expect(find.text('Edit record'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'New title');
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    final rows = await t.runAsync(() => h.db.select(h.db.records).get());
+    expect(rows!.single.title, 'New title');
+  });
+
+  _tw('delete asks confirm then removes record and its files',
+      (t) async {
+    final id = await _add(h, 'Doomed');
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id, filePath: 'f1.pdf', originalName: const Value('f1.pdf')));
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.text('Doomed'));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('delete-record')));
+    await _settle(t);
+    expect(find.text('Delete this record?'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await _settle(t);
+    expect(h.store.deleted, isEmpty);
+    await t.tap(find.byKey(const ValueKey('delete-record')));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('confirm-delete')));
+    await _settle(t);
+    expect(h.store.deleted, ['f1.pdf']);
+    expect(await t.runAsync(() => h.db.select(h.db.records).get()), isEmpty);
+    expect(find.text('Doomed'), findsNothing);
+  });
+
+  _tw('detail shows attachments and opens image preview', (t) async {
+    final id = await _add(h, 'With scan');
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id,
+        filePath: 'p.png',
+        mimeType: const Value('image/png'),
+        originalName: const Value('p.png')));
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id,
+        filePath: 'r.pdf',
+        mimeType: const Value('application/pdf'),
+        originalName: const Value('r.pdf')));
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.text('With scan'));
+    await _settle(t);
+    expect(find.text('p.png'), findsOneWidget);
+    expect(find.text('r.pdf'), findsOneWidget);
+    await t.tap(find.text('p.png'));
+    await _settle(t);
+    expect(find.byKey(const ValueKey('image-preview')), findsOneWidget);
+  });
+
+  _tw('more details save, show on detail and are searchable',
+      (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Chest visit');
+    await t.enterText(find.byKey(const ValueKey('field-specialty')), 'Cardiology');
+    await t.ensureVisible(find.byKey(const ValueKey('more-details')));
+    await t.tap(find.text('Add more details'));
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-diagnosis')), 'Angina');
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('records-search')), 'angina');
+    await _settle(t);
+    expect(find.text('Chest visit'), findsOneWidget);
+    await t.tap(find.text('Chest visit'));
+    await _settle(t);
+    expect(find.text('Cardiology'), findsOneWidget);
+    expect(find.text('Angina'), findsOneWidget);
+    expect(find.text('Complaint'), findsNothing);
+  });
+
+  _tw('remind saves the record then opens the reminder form',
+      (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Rx visit');
+    await t.ensureVisible(find.byKey(const ValueKey('remind-record')));
+    await t.tap(find.byKey(const ValueKey('remind-record')));
+    await _settle(t);
+    final rows = await t.runAsync(() => h.db.select(h.db.records).get());
+    expect(rows!.single.title, 'Rx visit');
+    expect(find.text('reminder:${rows.single.id}'), findsOneWidget);
+  });
+
+  _tw('Arabic locale renders RTL at 360dp without overflow',
+      (t) async {
+    t.view.physicalSize = const Size(360 * 3, 800 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final ar = Harness(locale: const Locale('ar'));
+    addTearDown(ar.router.dispose);
+    await _add(ar, 'تحليل دم طويل جداً جداً جداً جداً جداً جداً جداً',
+        type: RecordType.lab);
+    await t.pumpWidget(ar.app());
+    await _settle(t);
+    expect(find.text('السجلات'), findsWidgets);
+    expect(Directionality.of(t.element(find.byType(Scaffold).first)),
+        TextDirection.rtl);
+    ar.router.push('/records/new');
+    await _settle(t);
+    expect(find.text('سجل جديد'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}
