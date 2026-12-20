@@ -12,16 +12,22 @@ import 'feedback_strings.dart';
 /// Opens a link outside the app; returns false when nothing can open it.
 /// Overridden in tests.
 final feedbackLauncherProvider = Provider<Future<bool> Function(Uri)>(
-    (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 /// Shares a message with a file attached. Overridden in tests.
 final feedbackSharerProvider =
     Provider<Future<void> Function(String subject, String text, String path)>(
-        (ref) => (subject, text, path) => SharePlus.instance.share(ShareParams(
+      (ref) =>
+          (subject, text, path) => SharePlus.instance.share(
+            ShareParams(
               subject: subject,
               text: text,
               files: [XFile(path, mimeType: 'text/plain')],
-            )));
+            ),
+          ),
+    );
 
 /// Email address in use; a provider so tests can turn the Email option on.
 final feedbackEmailProvider = Provider<String>((ref) => feedbackEmail);
@@ -56,7 +62,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       return;
     }
     await ref.read(feedbackSharerProvider)(
-        info.subject(), '${s.sendTo(to)}\n\n${info.body(s.bodyPrompt)}', file.path);
+      info.subject(),
+      '${s.sendTo(to)}\n\n${info.body(s.bodyPrompt)}',
+      file.path,
+    );
   }
 
   @override
@@ -71,14 +80,23 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       title: s.title,
       child: KitList(
         children: [
-          Text(s.intro, style: MuiedType.body.copyWith(color: c.ink, height: 1.6)),
+          Text(
+            s.intro,
+            style: MuiedType.body.copyWith(color: c.ink, height: 1.6),
+          ),
           const SizedBox(height: Space.l),
           Padding(
             padding: const EdgeInsetsDirectional.only(
-                start: Space.xs, bottom: Space.s),
-            child: Text(s.whatWeSend,
-                style: MuiedType.label
-                    .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600)),
+              start: Space.xs,
+              bottom: Space.s,
+            ),
+            child: Text(
+              s.whatWeSend,
+              style: MuiedType.label.copyWith(
+                color: c.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -94,14 +112,20 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   // user sees exactly the text that is sent.
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Text(info?.details ?? s.loading,
-                        key: const Key('feedbackDetails'),
-                        style: MuiedType.label
-                            .copyWith(color: c.ink, height: 1.6)),
+                    child: Text(
+                      info?.details ?? s.loading,
+                      key: const Key('feedbackDetails'),
+                      style: MuiedType.label.copyWith(
+                        color: c.ink,
+                        height: 1.6,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: Space.m),
-                  Text(s.noHealthData,
-                      style: MuiedType.caption.copyWith(color: c.inkMuted)),
+                  Text(
+                    s.noHealthData,
+                    style: MuiedType.caption.copyWith(color: c.inkMuted),
+                  ),
                 ],
               ),
             ),
@@ -114,16 +138,24 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
               icon: Icons.mail_outline,
               onPressed: info == null ? null : () => _email(info, to),
             ),
-            CheckboxListTile(
-              key: const Key('feedbackAttachLog'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _attachLog,
-              onChanged: (v) => setState(() => _attachLog = v ?? false),
-              title: Text(s.attachLog,
-                  style: MuiedType.label.copyWith(color: c.ink)),
-              subtitle: Text(s.attachLogHint,
-                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
+            // Own Material so the tile's ink shows on the page background.
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                key: const Key('feedbackAttachLog'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _attachLog,
+                onChanged: (v) => setState(() => _attachLog = v ?? false),
+                title: Text(
+                  s.attachLog,
+                  style: MuiedType.label.copyWith(color: c.ink),
+                ),
+                subtitle: Text(
+                  s.attachLogHint,
+                  style: MuiedType.caption.copyWith(color: c.inkMuted),
+                ),
+              ),
             ),
             const SizedBox(height: Space.l),
           ],
@@ -135,8 +167,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 : () => _open(info.githubIssue(s.bodyPrompt)),
           ),
           const SizedBox(height: Space.s),
-          Text(s.githubHint,
-              style: MuiedType.caption.copyWith(color: c.inkMuted)),
+          Text(
+            s.githubHint,
+            style: MuiedType.caption.copyWith(color: c.inkMuted),
+          ),
         ],
       ),
     );

@@ -31,7 +31,8 @@ class FeedbackInfo {
 
   /// The lines the user sees and that get sent, in a fixed English layout so
   /// the owner can read every report the same way.
-  String get details => 'App version: $appVersion\n'
+  String get details =>
+      'App version: $appVersion\n'
       'OS: $os $osVersion\n'
       'Device: $device\n'
       'Language: $locale';
@@ -42,22 +43,27 @@ class FeedbackInfo {
   String body(String prompt) => '$prompt\n\n\n\n---\n$details\n';
 
   Uri mailto(String to, String prompt) => Uri(
-        scheme: 'mailto',
-        path: to,
-        // Uri's queryParameters encode spaces as '+', which mail apps show
-        // as-is; build the query by hand with %20 instead.
-        query: 'subject=${Uri.encodeComponent(subject())}'
-            '&body=${Uri.encodeComponent(body(prompt))}',
-      );
+    scheme: 'mailto',
+    path: to,
+    // Uri's queryParameters encode spaces as '+', which mail apps show
+    // as-is; build the query by hand with %20 instead.
+    query:
+        'subject=${Uri.encodeComponent(subject())}'
+        '&body=${Uri.encodeComponent(body(prompt))}',
+  );
 
-  Uri githubIssue(String prompt) => Uri.parse('$repoUrl/issues/new'
-      '?title=${Uri.encodeComponent(subject())}'
-      '&body=${Uri.encodeComponent(body(prompt))}');
+  Uri githubIssue(String prompt) => Uri.parse(
+    '$repoUrl/issues/new'
+    '?title=${Uri.encodeComponent(subject())}'
+    '&body=${Uri.encodeComponent(body(prompt))}',
+  );
 }
 
 /// Reads the app and device facts. Overridden in tests.
-final feedbackInfoProvider =
-    FutureProvider.family<FeedbackInfo, String>((ref, locale) async {
+final feedbackInfoProvider = FutureProvider.family<FeedbackInfo, String>((
+  ref,
+  locale,
+) async {
   var os = Platform.operatingSystem;
   var osVersion = '';
   var device = 'unknown';
