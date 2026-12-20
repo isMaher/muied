@@ -1,0 +1,14 @@
+title: Muied (مُعِدّ)
+description: Privacy policy and terms of use for the Muied health app.
+theme: jekyll-theme-minimal
+baseurl: /muied
+url: https://ismaher.github.io
+lang: en
+
+# Internal project notes; not part of the public site.
+exclude:
+  - design/
+  - specs/
+  - superpowers/
+  - screenshots/
+  - release.md
