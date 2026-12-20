@@ -6,10 +6,20 @@ import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/models/enums.dart';
+import '../../core/notifications/schedule.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
+
+/// Choices offered for "every N days" and "every N hours".
+const _dayIntervals = [2, 3, 4, 5, 6, 7, 10, 14, 21, 28, 30];
+const _hourIntervals = [1, 2, 3, 4, 6, 8, 12];
+
+/// "HH:mm" of the next full hour after [now] (23:10 gives 00:00).
+String nextFullHour(DateTime now) => '${two((now.hour + 1) % 24)}:00';
 
 class MedicineFormPage extends ConsumerStatefulWidget {
   const MedicineFormPage({super.key, this.medicineId, this.recordId});
@@ -30,21 +40,35 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   late DateTime _start;
   DateTime? _end;
   bool _active = true;
+  ScheduleType _type = ScheduleType.daily;
+  int _intervalDays = 2;
+  int _weekdays = 0;
+  int _intervalHours = 8;
+  String _hoursFrom = '08:00';
+  String _hoursUntil = '22:00';
   bool _timesError = false;
+  bool _daysError = false;
   bool _loaded = false;
   Medicine? _existing;
   int? _recordId;
   String? _recordTitle;
+
+  /// Form contents when loaded; leaving with different contents asks first.
+  String? _initial;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
     final now = ref.read(reminderClockProvider)();
     _start = DateTime(now.year, now.month, now.day);
+    _weekdays = weekdayBit(now.weekday);
     _recordId = widget.recordId;
     _loadRecordTitle();
     if (widget.medicineId == null) {
+      _times.add(nextFullHour(now));
       _loaded = true;
+      _initial = _snapshot();
     } else {
       _load();
     }
@@ -71,11 +95,72 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         _remarks.text = m.remarks ?? '';
         _recordId = m.recordId;
         _loadRecordTitle();
-        _times.addAll(m.timesOfDay);
+        _type = m.scheduleType;
+        if (m.scheduleType != ScheduleType.everyNHours) {
+          _times.addAll(m.timesOfDay);
+        }
+        _intervalDays = m.intervalDays ?? _intervalDays;
+        _weekdays = m.weekdays ?? _weekdays;
+        _intervalHours = m.intervalHours ?? _intervalHours;
+        _hoursFrom = m.hoursFrom ?? _hoursFrom;
+        _hoursUntil = m.hoursUntil ?? _hoursUntil;
         _start = m.startDate;
         _end = m.endDate;
         _active = m.active;
       }
+      _initial = _snapshot();
+    });
+  }
+
+  String _snapshot() => [
+    _name.text,
+    _dose.text,
+    _shape.text,
+    _remarks.text,
+    _times.join(','),
+    _start.toIso8601String(),
+    _end?.toIso8601String(),
+    _active,
+    _type.name,
+    _intervalDays,
+    _weekdays,
+    _intervalHours,
+    _hoursFrom,
+    _hoursUntil,
+  ].join('|');
+
+  bool get _dirty => _loaded && _initial != null && _snapshot() != _initial;
+
+  /// Back, Cancel and the system back gesture all come here.
+  Future<void> _leave() async {
+    if (_dirty) {
+      final s = RemindersStrings.of(context);
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(s.discardTitle),
+          content: Text(s.discardBody),
+          actions: [
+            TextButton(
+              onPressed: () => c.pop(false),
+              child: Text(s.keepEditing),
+            ),
+            TextButton(onPressed: () => c.pop(true), child: Text(s.discard)),
+          ],
+        ),
+      );
+      if (discard != true) return;
+    }
+    _popNow();
+  }
+
+  /// Pops once PopScope has rebuilt with canPop true, so the guard does not
+  /// catch a pop it allowed.
+  void _popNow() {
+    if (!mounted) return;
+    setState(() => _leaving = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.pop();
     });
   }
 
@@ -87,13 +172,22 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     super.dispose();
   }
 
-  Future<void> _addTime() async {
+  TimeOfDay _tod(String hhmm) {
+    final t = parseTimeOfDay(hhmm) ?? (hour: 8, minute: 0);
+    return TimeOfDay(hour: t.hour, minute: t.minute);
+  }
+
+  Future<String?> _pickTime(String initial) async {
     final t = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 8, minute: 0),
+      initialTime: _tod(initial),
     );
-    if (t == null) return;
-    final v = '${two(t.hour)}:${two(t.minute)}';
+    return t == null ? null : '${two(t.hour)}:${two(t.minute)}';
+  }
+
+  Future<void> _addTime() async {
+    final v = await _pickTime(nextFullHour(ref.read(reminderClockProvider)()));
+    if (v == null) return;
     setState(() {
       if (!_times.contains(v)) _times.add(v);
       _times.sort();
@@ -112,49 +206,93 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
       .read(remindersSyncProvider)
       .resyncAll(ref.read(reminderClockProvider)());
 
+  bool get _usesTimes => switch (_type) {
+    ScheduleType.daily ||
+    ScheduleType.everyNDays ||
+    ScheduleType.weekdays => true,
+    ScheduleType.everyNHours || ScheduleType.asNeeded => false,
+  };
+
+  bool get _hoursBad =>
+      _type == ScheduleType.everyNHours &&
+      hourlyTimes(_hoursFrom, _hoursUntil, _intervalHours).isEmpty;
+
+  /// Times saved in timesOfDay: what the list, PDF and notifications show.
+  List<String> get _savedTimes => switch (_type) {
+    ScheduleType.everyNHours => hourlyTimes(
+      _hoursFrom,
+      _hoursUntil,
+      _intervalHours,
+    ),
+    ScheduleType.asNeeded => const [],
+    _ => List.of(_times),
+  };
+
   Future<void> _save() async {
     final ok = _form.currentState!.validate();
     final endBad = _end != null && _end!.isBefore(_start);
-    setState(() => _timesError = _times.isEmpty);
-    if (!ok || _times.isEmpty || endBad) return;
+    final timesMissing = _usesTimes && _times.isEmpty;
+    final daysMissing = _type == ScheduleType.weekdays && _weekdays == 0;
+    setState(() {
+      _timesError = timesMissing;
+      _daysError = daysMissing;
+    });
+    if (!ok || timesMissing || daysMissing || _hoursBad || endBad) return;
     final repo = ref.read(medicinesRepositoryProvider);
     final existing = _existing;
+    final remarks = _remarks.text.trim().isEmpty ? null : _remarks.text.trim();
+    final intervalDays = Value(
+      _type == ScheduleType.everyNDays ? _intervalDays : null,
+    );
+    final weekdays = Value(_type == ScheduleType.weekdays ? _weekdays : null);
+    final hourly = _type == ScheduleType.everyNHours;
+    final intervalHours = Value(hourly ? _intervalHours : null);
+    final hoursFrom = Value(hourly ? _hoursFrom : null);
+    final hoursUntil = Value(hourly ? _hoursUntil : null);
     if (existing == null) {
       await repo.add(
         MedicinesCompanion.insert(
           name: _name.text.trim(),
-          timesOfDay: List.of(_times),
+          timesOfDay: _savedTimes,
           startDate: _start,
           endDate: Value(_end),
           dose: Value(_dose.text.trim()),
           form: Value(_shape.text.trim()),
-          remarks: Value(
-            _remarks.text.trim().isEmpty ? null : _remarks.text.trim(),
-          ),
+          remarks: Value(remarks),
           recordId: Value(_recordId),
           active: Value(_active),
+          scheduleType: Value(_type),
+          intervalDays: intervalDays,
+          weekdays: weekdays,
+          intervalHours: intervalHours,
+          hoursFrom: hoursFrom,
+          hoursUntil: hoursUntil,
         ),
       );
     } else {
       await repo.update(
         existing.copyWith(
           name: _name.text.trim(),
-          timesOfDay: List.of(_times),
+          timesOfDay: _savedTimes,
           startDate: _start,
           endDate: Value(_end),
           dose: _dose.text.trim(),
           form: _shape.text.trim(),
-          remarks: Value(
-            _remarks.text.trim().isEmpty ? null : _remarks.text.trim(),
-          ),
+          remarks: Value(remarks),
           active: _active,
+          scheduleType: _type,
+          intervalDays: intervalDays,
+          weekdays: weekdays,
+          intervalHours: intervalHours,
+          hoursFrom: hoursFrom,
+          hoursUntil: hoursUntil,
         ),
       );
     }
     await ref
         .read(remindersSyncProvider)
         .afterReminderSaved(ref.read(reminderClockProvider)());
-    if (mounted) context.pop();
+    _popNow();
   }
 
   Future<void> _delete() async {
@@ -172,7 +310,172 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     if (yes != true) return;
     await ref.read(medicinesRepositoryProvider).delete(widget.medicineId!);
     await _resync();
-    if (mounted) context.pop();
+    _popNow();
+  }
+
+  Widget _scheduleFields(RemindersStrings s, MuiedColors c) {
+    String timeLabel(String hhmm) => formatTimeOfDay(context, _tod(hhmm));
+    final timesSection = [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              s.times,
+              style: MuiedType.label.copyWith(
+                fontWeight: FontWeight.w600,
+                color: c.ink,
+              ),
+            ),
+          ),
+          RemTextAction(label: s.addTime, onPressed: _addTime),
+        ],
+      ),
+      Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [
+          for (final t in _times)
+            RemTimePill(
+              time: t,
+              onRemove: () => setState(() => _times.remove(t)),
+            ),
+        ],
+      ),
+      if (_timesError)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: Space.xs),
+          child: Text(
+            s.addOneTime,
+            style: MuiedType.caption.copyWith(color: c.danger),
+          ),
+        ),
+      const SizedBox(height: Space.l),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RemDropdownField<ScheduleType>(
+          key: const Key('schedule-type'),
+          label: s.repeats,
+          value: _type,
+          items: [
+            for (final t in ScheduleType.values)
+              DropdownMenuItem(value: t, child: Text(s.scheduleType(t))),
+          ],
+          onChanged: (v) => setState(() {
+            _type = v ?? _type;
+            _timesError = false;
+            _daysError = false;
+          }),
+        ),
+        if (_type == ScheduleType.everyNDays)
+          RemDropdownField<int>(
+            key: const Key('interval-days'),
+            label: s.scheduleType(ScheduleType.everyNDays),
+            value: _intervalDays,
+            items: [
+              for (final n in {
+                ..._dayIntervals,
+                _intervalDays,
+              }.toList()..sort())
+                DropdownMenuItem(value: n, child: Text(s.everyNDays(n))),
+            ],
+            onChanged: (v) => setState(() => _intervalDays = v ?? 2),
+          ),
+        if (_type == ScheduleType.weekdays) ...[
+          Text(
+            s.days,
+            style: MuiedType.label.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.ink,
+            ),
+          ),
+          const SizedBox(height: Space.s),
+          _WeekdayPicker(
+            mask: _weekdays,
+            onChanged: (m) => setState(() {
+              _weekdays = m;
+              _daysError = false;
+            }),
+          ),
+          if (_daysError)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: Space.xs),
+              child: Text(
+                s.pickOneDay,
+                style: MuiedType.caption.copyWith(color: c.danger),
+              ),
+            ),
+          const SizedBox(height: Space.l),
+        ],
+        if (_usesTimes) ...timesSection,
+        if (_type == ScheduleType.everyNHours) ...[
+          RemDropdownField<int>(
+            key: const Key('interval-hours'),
+            label: s.scheduleType(ScheduleType.everyNHours),
+            value: _intervalHours,
+            items: [
+              for (final n in {
+                ..._hourIntervals,
+                _intervalHours,
+              }.toList()..sort())
+                DropdownMenuItem(value: n, child: Text(s.everyNHours(n))),
+            ],
+            onChanged: (v) => setState(() => _intervalHours = v ?? 8),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: RemPickerField(
+                  key: const Key('hours-from'),
+                  label: s.fromTime,
+                  value: timeLabel(_hoursFrom),
+                  icon: Icons.schedule,
+                  onTap: () async {
+                    final v = await _pickTime(_hoursFrom);
+                    if (v != null) setState(() => _hoursFrom = v);
+                  },
+                ),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: RemPickerField(
+                  key: const Key('hours-until'),
+                  label: s.untilTime,
+                  value: timeLabel(_hoursUntil),
+                  icon: Icons.schedule,
+                  error: _hoursBad ? s.untilBeforeFrom : null,
+                  onTap: () async {
+                    final v = await _pickTime(_hoursUntil);
+                    if (v != null) setState(() => _hoursUntil = v);
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (!_hoursBad)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: Space.l),
+              child: Text(
+                hourlyTimes(
+                  _hoursFrom,
+                  _hoursUntil,
+                  _intervalHours,
+                ).map(timeLabel).join(' · '),
+                style: MuiedType.label.copyWith(color: c.inkMuted),
+              ),
+            ),
+        ],
+        if (_type == ScheduleType.asNeeded)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: Space.l),
+            child: Text(
+              s.asNeededHint,
+              style: MuiedType.label.copyWith(color: c.inkMuted),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -183,151 +486,181 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     String? req(String? v) =>
         (v == null || v.trim().isEmpty) ? s.required : null;
     final endBad = _end != null && _end!.isBefore(_start);
-    return Scaffold(
-      backgroundColor: c.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            RemFormHeader(
-              widget.medicineId == null ? s.newMedicine : s.editMedicine,
-              onBack: () => context.pop(),
-            ),
-            Expanded(
-              child: !_loaded
-                  ? const Center(child: CircularProgressIndicator())
-                  : Form(
-                      key: _form,
-                      child: ListView(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          Space.screen,
-                          Space.l,
-                          Space.screen,
-                          Space.xl,
-                        ),
-                        children: [
-                          if (_recordTitle != null)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                bottom: Space.l,
-                              ),
-                              child: Text(
-                                s.fromRecord(_recordTitle!),
-                                style: MuiedType.label.copyWith(
-                                  color: c.inkMuted,
+    return PopScope(
+      canPop: _leaving || !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        backgroundColor: c.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              RemFormHeader(
+                widget.medicineId == null ? s.newMedicine : s.editMedicine,
+                onBack: _leave,
+              ),
+              Expanded(
+                child: !_loaded
+                    ? const Center(child: CircularProgressIndicator())
+                    : Form(
+                        key: _form,
+                        onChanged: () => setState(() {}),
+                        child: ListView(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            Space.screen,
+                            Space.l,
+                            Space.screen,
+                            Space.xl,
+                          ),
+                          children: [
+                            if (_recordTitle != null)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  bottom: Space.l,
                                 ),
-                              ),
-                            ),
-                          RemLabeledField(
-                            label: s.name,
-                            controller: _name,
-                            validator: req,
-                          ),
-                          RemLabeledField(label: s.dose, controller: _dose),
-                          RemLabeledField(
-                            label: s.formLabel,
-                            controller: _shape,
-                            hint: s.formHint,
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
                                 child: Text(
-                                  s.times,
+                                  s.fromRecord(_recordTitle!),
                                   style: MuiedType.label.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: c.ink,
+                                    color: c.inkMuted,
                                   ),
                                 ),
                               ),
-                              RemTextAction(
-                                label: s.addTime,
-                                onPressed: _addTime,
-                              ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: Space.s,
-                            runSpacing: Space.s,
-                            children: [
-                              for (final t in _times)
-                                RemTimePill(
-                                  time: t,
-                                  onRemove: () =>
-                                      setState(() => _times.remove(t)),
-                                ),
-                            ],
-                          ),
-                          if (_timesError)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                top: Space.xs,
-                              ),
-                              child: Text(
-                                s.addOneTime,
-                                style: MuiedType.caption.copyWith(
-                                  color: c.danger,
-                                ),
-                              ),
+                            RemLabeledField(
+                              label: s.name,
+                              controller: _name,
+                              validator: req,
                             ),
-                          const SizedBox(height: Space.l),
-                          RemPickerField(
-                            label: s.startDate,
-                            value: fmt.format(_start),
-                            onTap: () async {
-                              final d = await _pickDate(_start);
-                              if (d != null) setState(() => _start = d);
-                            },
-                          ),
-                          RemPickerField(
-                            label: s.endDate,
-                            value: _end == null ? null : fmt.format(_end!),
-                            placeholder: '-',
-                            error: endBad ? s.endBeforeStart : null,
-                            trailing: _end == null
-                                ? null
-                                : RemTextAction(
-                                    label: s.clear,
-                                    onPressed: () =>
-                                        setState(() => _end = null),
-                                  ),
-                            onTap: () async {
-                              final d = await _pickDate(_end ?? _start);
-                              if (d != null) setState(() => _end = d);
-                            },
-                          ),
-                          RemSwitchRow(
-                            label: s.active,
-                            value: _active,
-                            onChanged: (v) => setState(() => _active = v),
-                          ),
-                          RemLabeledField(
-                            label: s.remarks,
-                            controller: _remarks,
-                            maxLines: 3,
-                          ),
-                          if (widget.medicineId != null)
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: RemTextAction(
-                                label: s.delete,
-                                danger: true,
-                                onPressed: _delete,
-                              ),
+                            RemLabeledField(label: s.dose, controller: _dose),
+                            RemLabeledField(
+                              label: s.formLabel,
+                              controller: _shape,
+                              hint: s.formHint,
                             ),
-                        ],
+                            _scheduleFields(s, c),
+                            RemPickerField(
+                              label: s.startDate,
+                              value: fmt.format(_start),
+                              onTap: () async {
+                                final d = await _pickDate(_start);
+                                if (d != null) setState(() => _start = d);
+                              },
+                            ),
+                            RemPickerField(
+                              label: s.endDate,
+                              value: _end == null ? null : fmt.format(_end!),
+                              placeholder: '-',
+                              error: endBad ? s.endBeforeStart : null,
+                              trailing: _end == null
+                                  ? null
+                                  : RemTextAction(
+                                      label: s.clear,
+                                      onPressed: () =>
+                                          setState(() => _end = null),
+                                    ),
+                              onTap: () async {
+                                final d = await _pickDate(_end ?? _start);
+                                if (d != null) setState(() => _end = d);
+                              },
+                            ),
+                            RemSwitchRow(
+                              label: s.active,
+                              value: _active,
+                              onChanged: (v) => setState(() => _active = v),
+                            ),
+                            RemLabeledField(
+                              label: s.remarks,
+                              controller: _remarks,
+                              maxLines: 3,
+                            ),
+                            if (widget.medicineId != null)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: RemTextAction(
+                                  label: s.delete,
+                                  danger: true,
+                                  onPressed: _delete,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-            ),
-            RemBottomActionBar(
-              children: [
-                RemButton(label: s.cancel, onPressed: () => context.pop()),
-                RemButton(label: s.save, primary: true, onPressed: _save),
-              ],
-            ),
-          ],
+              ),
+              RemBottomActionBar(
+                children: [
+                  RemButton(label: s.cancel, onPressed: _leave),
+                  RemButton(label: s.save, primary: true, onPressed: _save),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Seven round toggles, one per weekday, starting on the locale's first day.
+class _WeekdayPicker extends StatelessWidget {
+  const _WeekdayPicker({required this.mask, required this.onChanged});
+  final int mask;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+    // 2024-01-07 is a Sunday; index 0 = Sunday as in firstDayOfWeekIndex.
+    final days = [
+      for (var i = 0; i < 7; i++) DateTime(2024, 1, 7 + (first + i) % 7),
+    ];
+    // Arabic short names are whole words; the one-letter form fits a circle.
+    final short = Localizations.localeOf(context).languageCode == 'ar'
+        ? DateFormat('EEEEE', locale)
+        : DateFormat.E(locale);
+    final full = DateFormat.EEEE(locale);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final d in days)
+          Builder(
+            builder: (context) {
+              final bit = weekdayBit(d.weekday);
+              final on = mask & bit != 0;
+              return Semantics(
+                button: true,
+                selected: on,
+                label: full.format(d),
+                excludeSemantics: true,
+                child: InkWell(
+                  key: Key('weekday-${d.weekday}'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => onChanged(mask ^ bit),
+                  child: AnimatedContainer(
+                    duration: Motion.fast,
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: on ? c.primary : c.surfaceMuted,
+                    ),
+                    child: Text(
+                      short.format(d),
+                      maxLines: 1,
+                      style: MuiedType.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: on ? c.onPrimary : c.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

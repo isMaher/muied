@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/caregiver/caregiver_message.dart';
 
 Medicine med(
@@ -18,6 +19,7 @@ Medicine med(
   startDate: start ?? DateTime(2024, 1, 1),
   notes: '',
   active: active,
+  scheduleType: ScheduleType.daily,
 );
 
 var _logId = 0;

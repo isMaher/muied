@@ -464,6 +464,9 @@ void main() {
     await pump(t, lang: 'ar', start: '/reminders/medicine/new');
     expect(find.text('دواء جديد'), findsOneWidget);
     await t.enterText(find.byType(TextFormField).first, 'دواء');
+    // Remove the prefilled next-hour time.
+    await t.tap(find.byIcon(Icons.close));
+    await t.pump();
     await t.tap(find.text('حفظ'));
     await t.pumpAndSettle();
     expect(find.text('أضف وقتاً واحداً على الأقل'), findsOneWidget);

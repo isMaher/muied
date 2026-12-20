@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/models/enums.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/now.dart';
 
@@ -39,6 +40,13 @@ final todayDosesProvider = StreamProvider<List<DoseSlot>>((ref) async* {
   await for (final logs in logsStream) {
     final slots = <DoseSlot>[];
     for (final m in meds) {
+      if (m.scheduleType == ScheduleType.asNeeded) {
+        // No slots: each dose logged today shows as its own row.
+        for (final l in logs.where((l) => l.medicineId == m.id)) {
+          slots.add(DoseSlot(m, l.scheduledAt, l.takenAt, l.skippedAt));
+        }
+        continue;
+      }
       for (final at in dosesOnDay(m, now)) {
         final log = logs
             .where((l) => l.medicineId == m.id && l.scheduledAt == at)

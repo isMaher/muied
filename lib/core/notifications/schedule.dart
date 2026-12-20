@@ -1,4 +1,5 @@
 import '../db/database.dart';
+import '../models/enums.dart';
 
 const _maxPerMedicine = 100;
 const _maxPerAppointment = 10;
@@ -81,27 +82,15 @@ int appointmentNotificationId(int appointmentId, int index) =>
   return (hour: h, minute: m);
 }
 
-/// Future dose times for the next [days] days (today included), sorted.
-/// Empty when the medicine is inactive, has no times, or has ended.
+/// Future dose times for the next [days] days (today included), sorted, at
+/// most [_maxPerMedicine]. Follows [dosesOnDay], so it is empty for inactive,
+/// ended and as-needed medicines.
 List<DateTime> nextDoseTimes(Medicine m, DateTime now, {int days = 7}) {
-  if (!m.active || m.timesOfDay.isEmpty) return const [];
-  final times = m.timesOfDay.map(parseTimeOfDay).nonNulls.toList();
-  if (times.isEmpty) return const [];
-  final start = DateTime(m.startDate.year, m.startDate.month, m.startDate.day);
-  final end = m.endDate == null
-      ? null
-      : DateTime(m.endDate!.year, m.endDate!.month, m.endDate!.day + 1);
   final out = <DateTime>[];
-  for (var d = 0; d < days; d++) {
-    for (final t in times) {
-      final at = DateTime(now.year, now.month, now.day + d, t.hour, t.minute);
-      if (!at.isAfter(now)) continue;
-      if (at.isBefore(start)) continue;
-      if (end != null && !at.isBefore(end)) continue;
-      out.add(at);
-    }
+  for (var d = 0; d < days && out.length < _maxPerMedicine; d++) {
+    final day = DateTime(now.year, now.month, now.day + d);
+    out.addAll(dosesOnDay(m, day).where((at) => at.isAfter(now)));
   }
-  out.sort();
   return out.take(_maxPerMedicine).toList();
 }
 
@@ -182,15 +171,19 @@ class PlannedReminder {
   final Appointment? appointment;
 }
 
-/// True when [m] should use daily repeating notifications: it has no end
-/// date and has already started (an iOS daily trigger ignores start dates).
+/// True when [m] should use daily repeating notifications: a plain daily
+/// schedule with no end date that has already started (an iOS daily trigger
+/// ignores start dates). Every other schedule gets one-offs.
 bool repeatsDaily(Medicine m, DateTime now) =>
-    m.active && m.endDate == null && !_day(m.startDate).isAfter(_day(now));
+    m.active &&
+    m.scheduleType == ScheduleType.daily &&
+    m.endDate == null &&
+    !_day(m.startDate).isAfter(_day(now));
 
 /// Everything to schedule, within [budget] pending notifications.
 ///
-/// Open-ended medicines get one daily repeating notification per time of
-/// day, so they keep firing if the app is never opened again. Appointments
+/// Open-ended daily medicines get one daily repeating notification per time
+/// of day, so they keep firing if the app is never opened again. Appointments
 /// and courses with an end date get one-offs; one-offs fill what is left of
 /// the budget, earliest first, up to [horizonDays] ahead. Each resync (start,
 /// resume, save, dose logged) tops them up again.
@@ -224,8 +217,7 @@ List<PlannedReminder> planReminders({
       );
     }
     if (repeatsDaily(m, now)) {
-      final times = {...m.timesOfDay.map(parseTimeOfDay).nonNulls}.toList()
-        ..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+      final times = scheduleTimesOfDay(m);
       for (var i = 0; i < times.length && i < _maxPerMedicine; i++) {
         final t = times[i];
         var at = DateTime(now.year, now.month, now.day, t.hour, t.minute);
@@ -326,7 +318,10 @@ List<DateTime> appointmentAlerts(Appointment a, DateTime now) {
 }
 
 /// All dose times of [m] on the calendar day of [day] (past ones included),
-/// respecting active flag and start/end dates.
+/// respecting the active flag, start/end dates and the schedule type.
+///
+/// The single source of truth for "which doses are due when": notifications,
+/// Home, Reminders and History all read it.
 List<DateTime> dosesOnDay(Medicine m, DateTime day) {
   if (!m.active) return const [];
   final d0 = DateTime(day.year, day.month, day.day);
@@ -336,13 +331,80 @@ List<DateTime> dosesOnDay(Medicine m, DateTime day) {
     final end = DateTime(m.endDate!.year, m.endDate!.month, m.endDate!.day);
     if (d0.isAfter(end)) return const [];
   }
-  final out =
-      m.timesOfDay
-          .map(parseTimeOfDay)
-          .nonNulls
-          .map((t) => DateTime(d0.year, d0.month, d0.day, t.hour, t.minute))
-          .toList()
-        ..sort();
+  if (!isScheduledOn(m, d0)) return const [];
+  // A set: in a DST gap two times can land on the same instant.
+  final out = {
+    for (final t in scheduleTimesOfDay(m))
+      DateTime(d0.year, d0.month, d0.day, t.hour, t.minute),
+  }.toList()..sort();
+  return out;
+}
+
+/// Whether [m]'s schedule has doses on calendar day [day]. Ignores the
+/// active flag and start/end dates; [dosesOnDay] checks those.
+bool isScheduledOn(Medicine m, DateTime day) {
+  switch (m.scheduleType) {
+    case ScheduleType.daily:
+    case ScheduleType.everyNHours:
+      return true;
+    case ScheduleType.asNeeded:
+      return false;
+    case ScheduleType.everyNDays:
+      final n = m.intervalDays ?? 1;
+      if (n <= 1) return true;
+      final diff = calendarDaysBetween(m.startDate, day);
+      return diff >= 0 && diff % n == 0;
+    case ScheduleType.weekdays:
+      final mask = m.weekdays;
+      if (mask == null) return true;
+      return mask & weekdayBit(day.weekday) != 0;
+  }
+}
+
+/// Whole calendar days from [a] to [b], unaffected by DST (a local day can
+/// last 23 or 25 hours, so a Duration would be off by one).
+int calendarDaysBetween(DateTime a, DateTime b) => DateTime.utc(
+  b.year,
+  b.month,
+  b.day,
+).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
+/// Bit of [weekday] (DateTime.monday = 1 .. DateTime.sunday = 7) in the
+/// weekdays mask: Monday is bit 0.
+int weekdayBit(int weekday) => 1 << (weekday - 1);
+
+/// Mask with every day of the week set.
+const allWeekdaysMask = 0x7f;
+
+/// Times of day a dose is due, on the days [m] is scheduled, sorted.
+List<({int hour, int minute})> scheduleTimesOfDay(Medicine m) {
+  if (m.scheduleType == ScheduleType.asNeeded) return const [];
+  final List<String> raw;
+  if (m.scheduleType == ScheduleType.everyNHours &&
+      m.intervalHours != null &&
+      m.hoursFrom != null &&
+      m.hoursUntil != null) {
+    raw = hourlyTimes(m.hoursFrom!, m.hoursUntil!, m.intervalHours!);
+  } else {
+    raw = m.timesOfDay;
+  }
+  final times = {...raw.map(parseTimeOfDay).nonNulls}.toList()
+    ..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  return times;
+}
+
+/// "HH:mm" times every [hours] hours from [from] up to and including
+/// [until], within one day. Empty when either time is malformed, [hours] is
+/// below 1, or [until] is before [from].
+List<String> hourlyTimes(String from, String until, int hours) {
+  final a = parseTimeOfDay(from);
+  final b = parseTimeOfDay(until);
+  if (a == null || b == null || hours < 1) return const [];
+  final last = b.hour * 60 + b.minute;
+  final out = <String>[];
+  for (var t = a.hour * 60 + a.minute; t <= last; t += hours * 60) {
+    out.add(_hhmm((hour: t ~/ 60, minute: t % 60)));
+  }
   return out;
 }
 

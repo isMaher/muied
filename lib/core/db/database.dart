@@ -1,4 +1,9 @@
 import 'package:drift/drift.dart';
+// drift_dev is a dev dependency; the call below only runs in debug builds,
+// so release builds tree-shake it away.
+// ignore: depend_on_referenced_packages
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/enums.dart';
 import 'tables.dart';
@@ -16,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,9 +53,21 @@ DELETE FROM dose_logs WHERE id NOT IN (
           if (from == 2) {
             await m.addColumn(doseLogs, doseLogs.skippedAt);
           }
+          if (from < 4) {
+            // Existing medicines keep their daily schedule (column default).
+            await m.addColumn(medicines, medicines.scheduleType);
+            await m.addColumn(medicines, medicines.intervalDays);
+            await m.addColumn(medicines, medicines.weekdays);
+            await m.addColumn(medicines, medicines.intervalHours);
+            await m.addColumn(medicines, medicines.hoursFrom);
+            await m.addColumn(medicines, medicines.hoursUntil);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
+          // Catches a missing migration early: the opened schema must match
+          // the tables declared in tables.dart.
+          if (kDebugMode) await validateDatabaseSchema();
         },
       );
 }

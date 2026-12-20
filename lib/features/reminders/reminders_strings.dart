@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/models/enums.dart';
 import '../../core/text/ar_plural.dart';
 
 /// Strings for the reminders feature (en + ar).
@@ -34,7 +35,7 @@ class RemindersStrings {
   String get addMedicine => _t('Medicine reminder', 'تذكير دواء');
   String get addAppointment => _t('Appointment', 'موعد');
   String get addMedicineHint =>
-      _t('Doses at set times each day', 'جرعات في أوقات محددة كل يوم');
+      _t('Doses on a schedule or as needed', 'جرعات بجدول أو عند الحاجة');
   String get addAppointmentHint =>
       _t('A visit with a date and time', 'زيارة بتاريخ ووقت محددين');
   String get today => _t('Today', 'اليوم');
@@ -141,6 +142,56 @@ class RemindersStrings {
           )
         : '$minutes minute${minutes == 1 ? '' : 's'}';
   }
+
+  // Schedule types (medicine form and list).
+  String get repeats => _t('Repeats', 'التكرار');
+  String scheduleType(ScheduleType t) => switch (t) {
+    ScheduleType.daily => _t('Every day', 'كل يوم'),
+    ScheduleType.everyNDays => _t('Every few days', 'كل عدة أيام'),
+    ScheduleType.weekdays => _t('Specific days', 'أيام محددة'),
+    ScheduleType.everyNHours => _t('Every few hours', 'كل عدة ساعات'),
+    ScheduleType.asNeeded => _t('As needed', 'عند الحاجة'),
+  };
+  String everyNDays(int n) => _ar
+      ? arPlural(
+          n,
+          one: 'كل يوم',
+          two: 'كل يومين',
+          few: 'كل $n أيام',
+          many: 'كل $n يوماً',
+          other: 'كل $n يوم',
+        )
+      : (n == 1 ? 'Every day' : 'Every $n days');
+  String everyNHours(int n) => _ar
+      ? arPlural(
+          n,
+          one: 'كل ساعة',
+          two: 'كل ساعتين',
+          few: 'كل $n ساعات',
+          many: 'كل $n ساعة',
+          other: 'كل $n ساعة',
+        )
+      : (n == 1 ? 'Every hour' : 'Every $n hours');
+  String get days => _t('Days', 'الأيام');
+  String get pickOneDay =>
+      _t('Pick at least one day', 'اختر يوماً واحداً على الأقل');
+  String get fromTime => _t('From', 'من');
+  String get untilTime => _t('Until', 'حتى');
+  String get untilBeforeFrom =>
+      _t('End time is before start time', 'وقت الانتهاء قبل وقت البدء');
+  String get asNeededHint => _t(
+    'No alarm. Log each dose from Reminders when you take it.',
+    'بدون تنبيه. سجّل كل جرعة من صفحة التذكيرات عند أخذها.',
+  );
+  String get logDose => _t('Log dose', 'تسجيل جرعة');
+  String get doseLoggedSnack => _t('Dose logged', 'سُجّلت الجرعة');
+
+  // Unsaved changes.
+  String get discardTitle => _t('Discard changes?', 'تجاهل التغييرات؟');
+  String get discardBody =>
+      _t('Your changes will be lost.', 'ستفقد التغييرات التي أجريتها.');
+  String get discard => _t('Discard', 'تجاهل');
+  String get keepEditing => _t('Keep editing', 'متابعة التعديل');
 
   String get notifDoseTitle => _t('Time for your medicine', 'حان وقت دوائك');
   String notifDoseBody(String name, String dose) =>

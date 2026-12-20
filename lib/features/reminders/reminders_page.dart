@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
-import '../../core/notifications/schedule.dart' show parseTimeOfDay;
+import '../../core/models/enums.dart';
+import '../../core/notifications/schedule.dart'
+    show allWeekdaysMask, parseTimeOfDay, weekdayBit;
 import '../../core/time/hijri.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
@@ -211,13 +214,18 @@ class RemindersPage extends ConsumerWidget {
                             title: m.name,
                             subtitle: [
                               if (m.dose.isNotEmpty) m.dose,
-                              m.timesOfDay
-                                  .map((t) => _timeLabel(context, t))
-                                  .join(' · '),
-                            ].join(' · '),
-                            trailing: m.active
-                                ? null
-                                : RemCountdownPill(s.inactive, muted: true),
+                              _scheduleLabel(context, s, m),
+                            ].where((e) => e.isNotEmpty).join(' · '),
+                            trailing: !m.active
+                                ? RemCountdownPill(s.inactive, muted: true)
+                                : m.scheduleType == ScheduleType.asNeeded
+                                ? RemTextAction(
+                                    key: Key('log-dose-${m.id}'),
+                                    label: s.logDose,
+                                    onPressed: () =>
+                                        _logAsNeeded(context, ref, m),
+                                  )
+                                : null,
                             onTap: () =>
                                 context.push('/reminders/medicine/${m.id}'),
                           ),
@@ -435,6 +443,64 @@ class _DoseRow extends ConsumerWidget {
 }
 
 /// A stored "HH:mm" in the device's 12/24-hour style; raw when malformed.
+/// "Every 2 days · 08:00 · 20:00", "Sun, Wed · 08:00", "As needed".
+String _scheduleLabel(BuildContext context, RemindersStrings s, Medicine m) {
+  final times = m.timesOfDay.map((t) => _timeLabel(context, t)).join(' · ');
+  final String prefix;
+  switch (m.scheduleType) {
+    case ScheduleType.daily:
+      return times;
+    case ScheduleType.asNeeded:
+      return s.scheduleType(ScheduleType.asNeeded);
+    case ScheduleType.everyNDays:
+      prefix = s.everyNDays(m.intervalDays ?? 1);
+    case ScheduleType.everyNHours:
+      prefix = s.everyNHours(m.intervalHours ?? 1);
+    case ScheduleType.weekdays:
+      final locale = Localizations.localeOf(context).toString();
+      final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+      final mask = m.weekdays ?? allWeekdaysMask;
+      prefix =
+          [
+                for (var i = 0; i < 7; i++)
+                  DateTime(
+                    2024,
+                    1,
+                    7 + (first + i) % 7,
+                  ), // 2024-01-07 is a Sunday
+              ]
+              .where((d) => mask & weekdayBit(d.weekday) != 0)
+              .map(DateFormat.E(locale).format)
+              .join(locale.startsWith('ar') ? '، ' : ', ');
+  }
+  return [prefix, times].where((e) => e.isNotEmpty).join(' · ');
+}
+
+/// As-needed medicines have no slots; each log is a taken dose at "now".
+Future<void> _logAsNeeded(
+  BuildContext context,
+  WidgetRef ref,
+  Medicine m,
+) async {
+  final s = RemindersStrings.of(context);
+  final repo = ref.read(medicinesRepositoryProvider);
+  final t = ref.read(clockProvider)();
+  final at = DateTime(t.year, t.month, t.day, t.hour, t.minute);
+  await repo.markTaken(m.id, at, t);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(s.doseLoggedSnack),
+        action: SnackBarAction(
+          label: s.undo,
+          onPressed: () => repo.clearDose(m.id, at),
+        ),
+      ),
+    );
+}
+
 String _timeLabel(BuildContext context, String hhmm) {
   final t = parseTimeOfDay(hhmm);
   if (t == null) return hhmm;

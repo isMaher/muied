@@ -41,14 +41,20 @@ Medicine med(int id, String name) => Medicine(
     timesOfDay: const ['08:00', '20:00'],
     startDate: DateTime(2026, 1, 1),
     notes: '',
-    active: true);
+    active: true,
+    scheduleType: ScheduleType.daily);
 
 class _FakeStore implements AttachmentStore {
   _FakeStore(this.dir);
   final Directory dir;
   @override
-  Future<File> resolve(String relativePath) async =>
+  Future<Uint8List> readBytes(String relativePath) =>
+      File('${dir.path}/$relativePath').readAsBytes();
+  @override
+  Future<File> openTemp(String relativePath, String name) async =>
       File('${dir.path}/$relativePath');
+  @override
+  Future<void> releaseTemp(File file) async {}
   @override
   Future<void> delete(String relativePath) async {}
   @override

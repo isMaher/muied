@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/history/adherence.dart';
 
 Medicine med(
@@ -19,6 +20,7 @@ Medicine med(
   endDate: end,
   notes: '',
   active: active,
+  scheduleType: ScheduleType.daily,
 );
 
 var _logId = 0;

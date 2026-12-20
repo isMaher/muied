@@ -82,8 +82,7 @@ Future<({Map<int, List<PdfPhoto>> photos, Map<int, List<String>> files})>
     PdfPhoto? photo;
     if (isImageAttachment(a)) {
       try {
-        final file = await store.resolve(a.filePath);
-        if (await file.exists()) photo = await prepare(await file.readAsBytes());
+        photo = await prepare(await store.readBytes(a.filePath));
       } catch (_) {}
     }
     if (photo != null) {
