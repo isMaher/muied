@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../l10n/app_localizations.dart';
+import 'router.dart';
+import 'settings.dart';
+import 'theme.dart';
+
+class MouidApp extends ConsumerWidget {
+  const MouidApp({super.key});
+
+  static const _delegates = <LocalizationsDelegate<dynamic>>[
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value;
+    if (settings == null) {
+      // Settings are still loading from disk; show a blank surface.
+      return MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: const Scaffold(),
+      );
+    }
+    return MaterialApp.router(
+      onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: settings.themeMode,
+      locale: settings.locale,
+      localizationsDelegates: _delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "@@locale": "en",
+  "appName": "Muied",
+  "tabHome": "Home",
+  "tabRecords": "Records",
+  "tabReminders": "Reminders",
+  "tabDoctor": "Doctor.AI",
+  "tabMore": "More",
+  "welcomeTagline": "Your health history, reminders and emergency info in one place, on your phone.",
+  "ageConfirm": "I am 18 or older",
+  "termsConfirm": "I agree to the terms: my data stays on this device, and Muied does not replace a doctor.",
+  "continueLabel": "Continue",
+  "skip": "Skip",
+  "save": "Save",
+  "profileSetupTitle": "Set up your profile",
+  "profileSetupHint": "Used for your emergency card and when you share with a doctor. You can skip this.",
+  "profileTitle": "Profile",
+  "profileName": "Name",
+  "profileBirthDate": "Date of birth",
+  "profileSelectDate": "Select date",
+  "profileSex": "Sex",
+  "sexMale": "Male",
+  "sexFemale": "Female",
+  "sexUnspecified": "Prefer not to say",
+  "profileBloodType": "Blood type",
+  "bloodUnknown": "Unknown",
+  "profileHeight": "Height (cm)",
+  "profileWeight": "Weight (kg)",
+  "profileAllergies": "Allergies",
+  "profileConditions": "Chronic conditions",
+  "profileContactName": "Emergency contact name",
+  "profileContactPhone": "Emergency contact phone",
+  "profileSaved": "Profile saved",
+  "moreProfile": "Profile",
+  "moreSos": "SOS and emergency card",
+  "moreShare": "Share with a doctor",
+  "moreSettings": "Settings",
+  "moreAbout": "About",
+  "aboutPurpose": "Muied keeps your medical history in one place, reminds you of medicines and appointments, and lets you show it to any doctor.",
+  "aboutPrivacy": "All your data stays on this device. No accounts, no tracking.",
+  "aboutCredit": "Based on the CSC496/497 graduation project \"Digital Patient Assistant\", King Saud University, 2023. Supervised by Prof. Abdelmonim Artoli. Team: Khalid AlDawood, Abdulelah Bahattab, Abdullah Alhejaily, Anas Alzahrani, Issam Maher Rashwan.",
+  "comingSoon": "Coming soon",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
+}
