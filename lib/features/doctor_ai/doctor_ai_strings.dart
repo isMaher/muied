@@ -83,9 +83,19 @@ class DoctorAiStrings {
     'Free limit reached, try again later',
     'تم بلوغ الحد المجاني، حاول لاحقاً',
   );
+  String get timedOut => _t(
+    'Doctor.AI took too long to answer. Try again in a moment.',
+    'تأخر Doctor.AI في الرد. حاول مرة أخرى بعد قليل.',
+  );
+  String get emptyAnswer => _t(
+    'Doctor.AI sent no answer. Try again.',
+    'لم يصل رد من Doctor.AI. حاول مرة أخرى.',
+  );
   String errorFor(String? detail) => switch (detail) {
     'API key is missing or invalid' => invalidKey,
     'Free limit reached, try again later' => rateLimited,
+    'Doctor.AI took too long to answer' => timedOut,
+    'Doctor.AI sent no answer' => emptyAnswer,
     _ => errorMessage,
   };
   String get thinking => _t('Thinking…', 'جارٍ التفكير…');

@@ -10,6 +10,7 @@ import 'package:mouid/features/doctor_ai/ai_client.dart';
 import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
+import 'package:mouid/features/doctor_ai/chat_controller.dart';
 import 'package:mouid/features/sos/sos_page.dart' show uriLauncherProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,6 +202,39 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
+  test('sends system prompt plus the last 12 messages only', () async {
+    final sent = <List<ChatMessage>>[];
+    final c = ProviderContainer(
+      overrides: [aiClientProvider.overrideWithValue(_LogClient(sent))],
+    );
+    addTearDown(c.dispose);
+    final chat = c.read(chatControllerProvider.notifier);
+    for (var i = 0; i < 10; i++) {
+      await chat.send('q$i', arabic: false);
+    }
+    final last = sent.last;
+    expect(last.first.role, 'system');
+    expect(last.length, 1 + maxHistoryMessages - 1);
+    expect(last[1].role, 'user');
+    expect(last.last.content, 'q9');
+    expect(last.any((m) => m.content == 'q0'), isFalse);
+  });
+
+  testWidgets('timeout shows a friendly message', (t) async {
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [aiClientProvider.overrideWithValue(_FailClient())],
+        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'hello');
+    await t.pump();
+    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.pumpAndSettle();
+    expect(find.textContaining('took too long'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
   testWidgets('starter prompt sends it', (t) async {
     final log = <http.Request>[];
     await t.pumpWidget(app(okClient(log)));
@@ -327,7 +361,7 @@ void main() {
       expect(await msg(500), 'HTTP 500');
     });
 
-    test('falls back to reasoning, errors when both empty', () async {
+    test('shows only final content, never reasoning', () async {
       Future<String> run(Map<String, dynamic> m) async {
         final c = MockClient((r) async {
           expect(jsonDecode(r.body)['max_tokens'], 1200);
@@ -351,9 +385,52 @@ void main() {
         }
       }
 
-      expect(await run({'content': null, 'reasoning': 'thought'}), 'thought');
-      expect(await run({'content': '', 'reasoning': 'r'}), 'r');
-      expect(await run({'content': ''}), 'ERR Bad response');
+      expect(
+        await run({'content': 'Rest well', 'reasoning': 'secret'}),
+        'Rest well',
+      );
+      expect(
+        await run({'content': null, 'reasoning': 'thought'}),
+        'ERR ${AiException.emptyAnswer}',
+      );
+      expect(
+        await run({'content': '<think>plan</think>\n\nDrink water'}),
+        'Drink water',
+      );
+      expect(
+        await run({'content': '<think>cut off by the limit'}),
+        'ERR ${AiException.emptyAnswer}',
+      );
+      expect(await run({'content': ''}), 'ERR ${AiException.emptyAnswer}');
+    });
+
+    test('stripThinking', () {
+      expect(stripThinking('<think>a</think>b<think>c</think> d'), 'b d');
+      expect(stripThinking('<thinking>x\ny</thinking>Answer'), 'Answer');
+      expect(stripThinking('plain'), 'plain');
+    });
+
+    test('timeout becomes a friendly error', () async {
+      final c = MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        return http.Response('{}', 200);
+      });
+      final client = OpenAiCompatibleClient(
+        'http://h',
+        'm',
+        c,
+        timeout: const Duration(milliseconds: 10),
+      );
+      await expectLater(
+        client.chat(const [ChatMessage('user', 'hi')]).join(),
+        throwsA(
+          isA<AiException>().having(
+            (e) => e.message,
+            'message',
+            AiException.timedOut,
+          ),
+        ),
+      );
     });
 
     test('configured logic', () {
@@ -427,6 +504,22 @@ void main() {
       expect(find.text('Key removed'), findsOneWidget);
     });
   });
+}
+
+class _LogClient implements AiClient {
+  _LogClient(this.sent);
+  final List<List<ChatMessage>> sent;
+  @override
+  Stream<String> chat(List<ChatMessage> history) async* {
+    sent.add(history);
+    yield 'ok';
+  }
+}
+
+class _FailClient implements AiClient {
+  @override
+  Stream<String> chat(List<ChatMessage> history) =>
+      Stream.error(AiException(AiException.timedOut));
 }
 
 class _KeyCfg extends AiConfigNotifier {

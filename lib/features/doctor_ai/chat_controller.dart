@@ -70,9 +70,16 @@ class ChatController extends Notifier<ChatState> {
         : baseSystemPrompt;
     try {
       final buf = StringBuffer();
+      var recent = messages.length > maxHistoryMessages
+          ? messages.sublist(messages.length - maxHistoryMessages)
+          : messages;
+      // Start the window on a user turn.
+      if (recent.isNotEmpty && recent.first.role != 'user') {
+        recent = recent.sublist(1);
+      }
       await for (final part in client.chat([
         ChatMessage('system', prompt),
-        ...messages,
+        ...recent,
       ])) {
         buf.write(part);
       }
@@ -84,9 +91,7 @@ class ChatController extends Notifier<ChatState> {
     } catch (e) {
       if (!ref.mounted) return;
       final friendly =
-          e is AiException &&
-              (e.message == AiException.invalidKey ||
-                  e.message == AiException.rateLimited)
+          e is AiException && AiException.friendly.contains(e.message)
           ? e.message
           : null;
       state = ChatState(
