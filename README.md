@@ -1,8 +1,42 @@
 # Muied (مُعِدّ)
 
-**Free. No ads. No account. Your health records stay on your phone.**
+**Free forever, no ads, no account, and open source. Your health records stay on your phone.** Doctor.AI is optional and sends only the questions you type, after you agree.
 
 A private health companion for your phone: keep your medical records, medicine and appointment reminders, and emergency numbers in one place.
+
+## Install
+
+Android only for now. There is no Play Store listing; the app ships on [GitHub Releases](https://github.com/isMaher/muied/releases). [Obtainium](https://github.com/ImranR98/Obtainium) installs it from there and keeps it updated:
+
+1. Install Obtainium from its GitHub releases page or from F-Droid.
+2. Tap **Add App** and paste `https://github.com/isMaher/muied`.
+3. Under **Filter APKs by regular expression**, enter `arm64-v8a` (or leave it empty and pick the file when asked).
+4. Tap **Add**, then **Install**. Obtainium checks for new releases on its own.
+
+To update by hand, install the new APK over the old one. **Never uninstall first: uninstalling deletes all your records and reminders.** Direct download with a SHA-256 check: [docs/distribution.md](docs/distribution.md#direct-apk-with-a-sha-256-check).
+
+<div dir="rtl">
+
+## مُعِدّ بالعربية
+
+**مجاني دائمًا، بلا إعلانات ولا حساب، ومفتوح المصدر. سجلاتك الصحية تبقى على جوالك.** المساعد Doctor.AI اختياري، ولا يرسل إلا الأسئلة التي تكتبها، وبعد موافقتك.
+
+مُعِدّ يذكّرك بالدواء ومواعيد الطبيب، ويجمع سجلك الطبي من كل المستشفيات في مكان واحد، وفيه صفحة طوارئ بالأرقام السعودية. المساعد ليس طبيبًا وقد يخطئ؛ في الحالات الطارئة اتصل على 997.
+
+### التثبيت
+
+التطبيق لأجهزة أندرويد حاليًا، ولا يوجد في متجر Google Play. يُنشر على [GitHub Releases](https://github.com/isMaher/muied/releases)، ويثبّته تطبيق [Obtainium](https://github.com/ImranR98/Obtainium) ويحدّثه تلقائيًا:
+
+1. ثبّت Obtainium من صفحة إصداراته على GitHub أو من F-Droid.
+2. اضغط **Add App** والصق الرابط `https://github.com/isMaher/muied`.
+3. في خانة **Filter APKs by regular expression** اكتب `arm64-v8a`، أو اتركها فارغة واختر الملف عندما يُطلب منك.
+4. اضغط **Add** ثم **Install**. يتحقق Obtainium من الإصدارات الجديدة بنفسه.
+
+عند التحديث اليدوي ثبّت الملف الجديد فوق القديم. **لا تحذف التطبيق قبل التحديث، فالحذف يمسح كل سجلاتك وتذكيراتك.**
+
+[سياسة الخصوصية](https://ismaher.github.io/muied/privacy/ar/) · [شروط الاستخدام](https://ismaher.github.io/muied/terms/ar/)
+
+</div>
 
 ## Screenshots
 
@@ -26,7 +60,7 @@ A private health companion for your phone: keep your medical records, medicine a
 
 ## Privacy
 
-There is no account, no cloud, no analytics, no ads and no crash reporting. Your records, attachments and reminders stay on the phone in a local database. The developer never receives them.
+There is no account, no cloud, no analytics, no ads and no crash reporting. Your records, attachments and reminders stay on the phone in a local database. The developer never receives them. The database is not encrypted yet; encryption is being built.
 
 The one exception is Doctor.AI, which is off until you set it up. When you use it, it sends the questions you type (and the recent chat) to the AI service you choose: OpenRouter (US) with your own key by default, or your own server such as Ollama. Your profile and records are not sent. Chats are not saved.
 
@@ -83,14 +117,8 @@ Muied is not a medical device and Doctor.AI is not a doctor; it can be wrong. Fo
 
 ## Releases
 
-Signed APKs are on [GitHub Releases](https://github.com/isMaher/muied/releases). How releases are made: [docs/release.md](docs/release.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+Signed APKs are on [GitHub Releases](https://github.com/isMaher/muied/releases); see [Install](#install). Other channels (F-Droid later): [docs/distribution.md](docs/distribution.md). How releases are made: [docs/release.md](docs/release.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## ملخص بالعربية
-
-مُعِدّ تطبيق صحي خاص بك: سجلاتك الطبية، وتذكيرات الأدوية والمواعيد، وأرقام الطوارئ السعودية في مكان واحد. مجاني، بلا إعلانات، وبلا حساب، وسجلاتك الصحية تبقى على جوالك. مساعد Doctor.AI اختياري ومتوقف حتى تُعدّه، وعند استخدامه يرسل الأسئلة التي تكتبها فقط إلى خدمة الذكاء الاصطناعي التي تختارها. المساعد ليس طبيبًا؛ في الحالات الطارئة اتصل على 997.
-
-[سياسة الخصوصية](https://ismaher.github.io/muied/privacy/ar/) · [شروط الاستخدام](https://ismaher.github.io/muied/terms/ar/)

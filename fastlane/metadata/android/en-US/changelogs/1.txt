@@ -1,7 +1,8 @@
 First public release.
 - Medicine and appointment reminders, with "Taken" on the notification.
+- Dose history and a reminder check.
 - Medical records with files, photos and search.
 - PDF summary to share with your doctor.
 - SOS page with Saudi emergency numbers and an emergency card.
 - Optional app lock and optional Doctor.AI chat (off by default).
-- Arabic and English.
+- Arabic and English. Free forever, no account, no ads.
