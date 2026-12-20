@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -12,9 +13,13 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
+import '../history/adherence.dart';
+import '../history/history_providers.dart' show historyRepositoryProvider;
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
+import '../records/data/attachment_store.dart';
 import 'pdf_builder.dart';
+import 'pdf_photos.dart';
 import 'share_strings.dart';
 
 typedef HealthPdfBuilder = Future<Uint8List> Function(
@@ -22,7 +27,48 @@ typedef HealthPdfBuilder = Future<Uint8List> Function(
   List<Record> records,
   List<Medicine> activeMedicines, {
   required Locale locale,
+  HealthPdfExtras extras,
 });
+
+/// Gathers the optional PDF content for [records]. Overridable in tests.
+typedef ShareExtrasLoader = Future<HealthPdfExtras> Function(
+  List<Record> records, {
+  required bool photos,
+  required bool adherence,
+});
+
+final shareExtrasLoaderProvider = Provider<ShareExtrasLoader>((ref) =>
+    (records, {required photos, required adherence}) async {
+      if (!photos && !adherence) return const HealthPdfExtras();
+      var media = (
+        photos: const <int, List<PdfPhoto>>{},
+        files: const <int, List<String>>{},
+      );
+      if (photos && records.isNotEmpty) {
+        final db = ref.read(appDatabaseProvider);
+        final ids = records.map((r) => r.id).toList();
+        final rows = await (db.select(db.attachments)
+              ..where((a) => a.recordId.isIn(ids))
+              ..orderBy([(a) => OrderingTerm.asc(a.id)]))
+            .get();
+        media = await collectPdfAttachments(
+            rows, ref.read(attachmentStoreProvider));
+      }
+      List<PdfAdherenceRow>? table;
+      if (adherence) {
+        final now = ref.read(clockProvider)().toLocal();
+        final from =
+            DateTime(now.year, now.month, now.day - (pdfAdherenceDays - 1));
+        final to = DateTime(now.year, now.month, now.day + 1);
+        final repo = ref.read(historyRepositoryProvider);
+        final meds = await repo.watchMedicines().first;
+        final logs = await repo.watchLogsBetween(from, to).first;
+        table = pdfAdherenceRows(adherenceSummary(
+            medicines: meds, logs: logs, now: now, days: pdfAdherenceDays));
+      }
+      return HealthPdfExtras(
+          photos: media.photos, files: media.files, adherence: table);
+    });
 
 /// Both overridable in tests.
 final healthPdfBuilderProvider =
@@ -72,6 +118,8 @@ class _SharePageState extends ConsumerState<SharePage> {
   /// Ids the user unchecked; new records default to checked.
   final Set<int> _excluded = {};
   bool _busy = false;
+  bool _includePhotos = false;
+  bool _includeAdherence = false;
   late final Future<void> Function(String) _cleanShared;
 
   @override
@@ -96,8 +144,11 @@ class _SharePageState extends ConsumerState<SharePage> {
       final meds = ref.read(_activeMedicinesProvider).value ?? const [];
       final chosen = all.where((r) => !_excluded.contains(r.id)).toList();
       await _cleanShared(sharedPdfName);
-      final bytes = await ref
-          .read(healthPdfBuilderProvider)(profile, chosen, meds, locale: locale);
+      final extras = await ref.read(shareExtrasLoaderProvider)(chosen,
+          photos: _includePhotos, adherence: _includeAdherence);
+      final bytes = await ref.read(healthPdfBuilderProvider)(
+          profile, chosen, meds,
+          locale: locale, extras: extras);
       await ref.read(pdfSharerProvider)(bytes, sharedPdfName);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.failed)));
@@ -153,6 +204,24 @@ class _SharePageState extends ConsumerState<SharePage> {
                 title: s.medicinesRow,
                 subtitle: s.medicinesCount(meds.length),
                 trailing: Icon(Icons.check, size: 20, color: c.success)),
+          ]),
+          KitGroup(title: s.optional, children: [
+            _OptionRow(
+              key: const Key('includePhotos'),
+              icon: Icons.photo_outlined,
+              title: s.includePhotos,
+              subtitle: s.includePhotosHint,
+              value: _includePhotos,
+              onChanged: (v) => setState(() => _includePhotos = v),
+            ),
+            _OptionRow(
+              key: const Key('includeAdherence'),
+              icon: Icons.fact_check_outlined,
+              title: s.includeAdherence,
+              subtitle: s.includeAdherenceHint,
+              value: _includeAdherence,
+              onChanged: (v) => setState(() => _includeAdherence = v),
+            ),
           ]),
           Padding(
             padding: const EdgeInsetsDirectional.only(
@@ -213,6 +282,39 @@ class _SharePageState extends ConsumerState<SharePage> {
 /// Text is scaled past 130%: let titles wrap instead of cutting them.
 bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+/// A checkbox option; the whole row toggles it.
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+  final IconData icon;
+  final String title, subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return MergeSemantics(
+      child: KitRow(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        onTap: () => onChanged(!value),
+        trailing: Checkbox(
+          value: value,
+          activeColor: c.primary,
+          onChanged: (v) => onChanged(v ?? false),
+        ),
+      ),
+    );
+  }
+}
 
 /// A record in the preview list with a round check at the end.
 class _RecordToggleRow extends StatelessWidget {
