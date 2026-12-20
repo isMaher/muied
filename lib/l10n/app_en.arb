@@ -48,6 +48,8 @@
       }
     }
   },
+  "aboutLicences": "Licences",
+  "aboutNotAffiliated": "Not affiliated with or endorsed by the Ministry of Health or Sehhaty.",
   "uiAdd": "Add",
   "uiAddRecord": "Add record",
   "uiAddRecordHint": "A visit, lab result, scan or prescription",

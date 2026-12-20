@@ -56,6 +56,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
@@ -94,6 +95,9 @@ flutter:
   assets:
     - assets/fonts/NotoNaskhArabic-Regular.ttf
     - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/IBMPlexSansArabic-OFL.txt
+    - assets/fonts/OFL-NotoNaskhArabic.txt
+    - assets/fonts/OFL-NotoSans.txt
 
   fonts:
     - family: IBMPlexSansArabic
