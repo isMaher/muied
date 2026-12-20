@@ -7,6 +7,7 @@ import 'app/app.dart';
 import 'core/diagnostics/error_log.dart';
 import 'core/time/time_format.dart';
 import 'features/reminders/reminders_routes.dart';
+import 'features/widget/widget_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,4 +20,5 @@ Future<void> main() async {
   unawaited(initReminders(container));
   resyncOnLocaleChange(container);
   resyncOnResume(container);
+  WidgetSync.attach(container);
 }
