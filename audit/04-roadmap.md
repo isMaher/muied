@@ -1,6 +1,6 @@
 # 04 · Roadmap
 
-Date: 2026-12-20. One developer, $0 (Play fee only on approval), 2-week sprints. IDs refer to `03-master-backlog.md`. 🚨 = owner approval needed before the item ships. "In progress" items are on local branches and are not re-planned here.
+Date: 2026-12-20. One developer, $0 (no Google Play; GitHub Releases, Obtainium, F-Droid), 2-week sprints. IDs refer to `03-master-backlog.md`. 🚨 = owner approval needed before the item ships. "In progress" items are on local branches and are not re-planned here.
 
 Roles: **Eng** = mobile/Flutter engineer (the owner), **QA**, **Owner** (decisions, accounts, legal text), **Design** (UX/UI/content), **Ops** (CI/release).
 
@@ -59,7 +59,7 @@ Each item ≤ 1 person-day.
 
 ## Sprints 2–3 · Parity with the leaders (weeks 5–8)
 
-Target: close rows 2–8 and 25 of the parity matrix and reach Play closed testing.
+Target: close rows 2–8 and 25 of the parity matrix and reach a public test on GitHub Releases.
 
 ### Sprint 2
 
@@ -70,7 +70,7 @@ Target: close rows 2–8 and 25 of the parity matrix and reach Play closed testi
 | M-28 | Snooze + iOS category | Eng | Snooze 10 min on Android and iOS; iOS shows Taken and Snooze | Doses logged from notification ≥ 50% | IP-1, IP-4 | |
 | M-38 | Adherence history + "Your week" | Eng + Design | 7/30/90 views; % per medicine; unlimited local history | Weekly adherent patients (North Star) visible on device | IP-4 | |
 | M-39 | Delete all my data | Eng | Typed confirmation; DB, attachments, cache, prefs, secure storage, notifications cleared; back to onboarding (test) | 0 leftover files (test) | M-34 offered first | 🚨 |
-| M-11 | Play Console + closed test | Owner + Ops | Account, Data safety, Health apps, 18+, rating; internal then closed test with 20 testers | Closed test accepted; 14 days of testing | M-04, IP-3, M-33 | 🚨 $25 |
+| M-11 | Free distribution channels | Owner + Ops | Signed APKs + `SHA256SUMS.txt` on GitHub Releases; Obtainium install steps in README; F-Droid request opened; IzzyOnDroid decision made (`docs/distribution.md`) | 20 testers installed from GitHub/Obtainium; 14 days of testing | M-04, IP-3, M-33 | 🚨 |
 | M-33 | Release workflow | Ops | Tag → signed AAB + symbols → internal track | One tagged release reaches testers | M-01, IP-3 | |
 | M-40 | 5 user sessions | Design | Script from user-research.md; 2 users 60+; notes without health data | Add-medicine ≤ 60 s; dial 997 ≤ 10 s | M-20 | |
 | M-41 | Settings IA + Share entry points | Design + Eng | One Settings row; Share from Records and record detail | Share PDF taps 4 → 2 | – | |
@@ -83,7 +83,7 @@ Target: close rows 2–8 and 25 of the parity matrix and reach Play closed testi
 | --- | --- | --- | --- | --- | --- | --- |
 | M-48 | Flexible schedules | Eng | Every N days, weekdays, every N hours, as needed (logged, no alarm); schema v3 with snapshot test | Closed-test schedule complaints = 0 | M-13, IP-1 | 🚨 |
 | M-47 | One follow-up alert | Eng | One-off 30 min after an unconfirmed slot; cancelled on Taken/Skip; never repeats | Taken-within-1-h rate up vs. Sprint 2 | IP-1, M-28 | |
-| M-44 | Play listing | Design + Owner | AR (primary) + EN titles, descriptions, 8 screenshots each with demo data, feature graphic | Listing conversion ≥ 30% | M-11, M-09 | 🚨 |
+| M-44 | Store listing (Fastlane) | Design + Owner | `fastlane/metadata/android/{ar,en-US}`: titles, descriptions, changelog, icon (done); 8 screenshots each with demo data (owner) | Listing text reused on GitHub, F-Droid, Galaxy Store, AppGallery | M-11, M-09 | 🚨 |
 | M-43 | In-app review prompt | Eng | Rules from aso.md; never after SOS or a missed dose | ≥ 4.5★ average | M-11 | 🚨 |
 | M-50 | Text scaling 200% | Eng | Widget tests at `TextScaler.linear(2)` 360×690, no overflow on 6 screens | 0 overflows | – | |
 | M-51 | RTL goldens | QA | 6 screens × ar/en × light/dark on CI Linux | Goldens gate PRs | M-32 | |
@@ -92,7 +92,7 @@ Target: close rows 2–8 and 25 of the parity matrix and reach Play closed testi
 | M-56 | Layering | Eng | `core` has no `features` imports (test); `ui/kit` | Import test green | – | |
 | M-58 | Design-system migration | Eng + Design | All screens on `lib/ui`; feature kits deleted; one button set | 0 `*Button` classes in `features/` | M-56 | |
 
-**Exit (parity):** reminders fire for 30+ days untouched, snooze/skip/history/flexible schedules work, export/restore exists, closed test live. Health score ≥ 75.
+**Exit (parity):** reminders fire for 30+ days untouched, snooze/skip/history/flexible schedules work, export/restore exists, public test release live. Health score ≥ 75.
 
 ## Sprint 4+ · Differentiation bets
 
@@ -111,7 +111,7 @@ If capacity remains: M-55 caregiver status share, M-57 Doctor.AI streaming, M-59
 | 🚨 Decision | Blocks | Default if no answer |
 | --- | --- | --- |
 | Fix GitHub billing | M-01, M-32, M-33, M-51 | Verify locally, log in `05-changelog.md` |
-| Pay $25 for Play Console | M-11, M-43, M-44, all store metrics | Stay on sideloaded test builds |
+| IzzyOnDroid: skip, or ask first (its policy rejects LLM integrations and AI-written code) | M-11 | Skip; GitHub Releases + Obtainium + F-Droid (`docs/distribution.md`) |
 | Upload keystore kept safe | IP-3, M-33 | No release build |
 | Publish policy and terms under owner's name | M-04, M-17, M-23 | No store submission |
 | Approve Auto Backup off, delete-all, restore, DB encryption | M-02, M-39, M-34, M-52 | Hold these items |
