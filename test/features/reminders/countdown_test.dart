@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/reminders/countdown.dart';
 
 Medicine med(List<String> times) => Medicine(
@@ -11,6 +12,7 @@ Medicine med(List<String> times) => Medicine(
   startDate: DateTime(2024, 1, 1),
   notes: '',
   active: true,
+  scheduleType: ScheduleType.daily,
 );
 
 Appointment appt(DateTime at) => Appointment(

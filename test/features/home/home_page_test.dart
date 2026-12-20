@@ -21,7 +21,8 @@ void main() {
             startDate: DateTime(2024, 1, 1),
             endDate: end,
             notes: '',
-            active: active);
+            active: active,
+            scheduleType: ScheduleType.daily);
     final now = DateTime(2024, 6, 15, 12);
     final d = computeNextDose([
       med(1, ['08:00', '20:00']),

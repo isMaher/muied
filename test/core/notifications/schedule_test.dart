@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
+import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/core/notifications/schedule.dart';
 
 Medicine med({
@@ -8,6 +9,12 @@ Medicine med({
   DateTime? start,
   DateTime? end,
   bool active = true,
+  ScheduleType type = ScheduleType.daily,
+  int? intervalDays,
+  int? weekdays,
+  int? intervalHours,
+  String? hoursFrom,
+  String? hoursUntil,
 }) => Medicine(
   id: id,
   name: 'm',
@@ -20,6 +27,12 @@ Medicine med({
   active: active,
   remarks: null,
   recordId: null,
+  scheduleType: type,
+  intervalDays: intervalDays,
+  weekdays: weekdays,
+  intervalHours: intervalHours,
+  hoursFrom: hoursFrom,
+  hoursUntil: hoursUntil,
 );
 
 Appointment appt(DateTime at, {int id = 1, int before = 60}) => Appointment(
