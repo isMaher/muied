@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mouid/ui/bottom_nav.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mouid/core/db/providers.dart';
@@ -9,9 +10,9 @@ import 'package:mouid/features/profile/profile_page.dart';
 import '../../helpers/test_app.dart';
 
 void main() {
-  testWidgets('profile form saves blood type and allergies', (tester) async {
+  testMouid('profile form saves blood type and allergies', (tester) async {
     await pumpMouid(tester, locale: 'en');
-    await tester.tap(find.byType(NavigationDestination).at(4));
+    await tester.tap(find.byType(MuiedNavItem).at(4));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

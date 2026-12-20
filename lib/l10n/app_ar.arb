@@ -40,5 +40,17 @@
   "aboutPrivacy": "كل بياناتك تبقى على هذا الجهاز. بلا حسابات وبلا تتبع.",
   "aboutCredit": "مبني على مشروع التخرج CSC496/497 «المساعد الرقمي للمريض»، جامعة الملك سعود، 2023. بإشراف أ.د. عبدالمنعم أرتولي. الفريق: خالد الداود، عبدالإله بحتب، عبدالله الحجيلي، أنس الزهراني، عصام ماهر رشوان.",
   "comingSoon": "قريباً",
-  "aboutVersion": "الإصدار {version}"
+  "aboutVersion": "الإصدار {version}",
+  "uiAdd": "إضافة",
+  "uiAddRecord": "إضافة سجل",
+  "uiAddRecordHint": "زيارة أو نتيجة تحليل أو أشعة أو وصفة",
+  "uiAddMedicine": "تذكير بدواء",
+  "uiAddMedicineHint": "جرعات في الأوقات التي تختارها",
+  "uiAddAppointment": "موعد",
+  "uiAddAppointmentHint": "زيارة طبيب مع تذكير قبلها",
+  "uiMoreDetails": "تفاصيل أكثر",
+  "uiLessDetails": "تفاصيل أقل",
+  "uiSelectDate": "اختر التاريخ",
+  "uiSelectTime": "اختر الوقت",
+  "uiSelect": "اختر"
 }

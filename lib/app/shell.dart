@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/bottom_nav.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -13,36 +14,35 @@ class AppShell extends StatelessWidget {
     final l = context.l10n;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (i) => navigationShell.goBranch(
+      bottomNavigationBar: MuiedBottomNav(
+        currentIndex: navigationShell.currentIndex,
+        onSelected: (i) => navigationShell.goBranch(
           i,
           initialLocation: i == navigationShell.currentIndex,
         ),
         destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
+          MuiedNavDestination(
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
             label: l.tabHome,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_outlined),
-            selectedIcon: const Icon(Icons.folder),
+          MuiedNavDestination(
+            icon: Icons.folder_outlined,
+            selectedIcon: Icons.folder_rounded,
             label: l.tabRecords,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.alarm_outlined),
-            selectedIcon: const Icon(Icons.alarm),
+          MuiedNavDestination(
+            icon: Icons.alarm_outlined,
+            selectedIcon: Icons.alarm_rounded,
             label: l.tabReminders,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
+          MuiedNavDestination(
+            icon: Icons.chat_bubble_outline_rounded,
+            selectedIcon: Icons.chat_bubble_rounded,
             label: l.tabDoctor,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.more_horiz),
-            selectedIcon: const Icon(Icons.more_horiz),
+          MuiedNavDestination(
+            icon: Icons.more_horiz_rounded,
             label: l.tabMore,
           ),
         ],

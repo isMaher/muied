@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../features/records/records_routes.dart';
 import '../features/reminders/reminders_routes.dart';
 import '../features/share/share_page.dart';
 import '../features/sos/sos_page.dart';
+import '../ui/gallery_page.dart';
 import 'settings.dart';
 import 'shell.dart';
 
@@ -76,6 +78,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      // Design gallery, debug builds only.
+      if (kDebugMode)
+        GoRoute(path: '/dev/gallery', builder: (c, s) => const GalleryPage()),
       GoRoute(
         path: '/onboarding',
         builder: (c, s) => const OnboardingPage(),

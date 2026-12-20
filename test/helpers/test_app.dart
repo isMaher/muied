@@ -25,16 +25,24 @@ Future<AppDatabase> pumpMouid(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final db = AppDatabase.forTesting(NativeDatabase.memory());
-  addTearDown(() async {
-    // Let drift stream timers drain before closing.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(milliseconds: 10));
-    await db.close();
-  });
+  // Runs after the test body, outside the fake-async zone.
+  addTearDown(db.close);
   await tester.pumpWidget(ProviderScope(
     overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
     child: const MouidApp(),
   ));
   await tester.pumpAndSettle();
   return db;
+}
+
+/// testWidgets for tests that use [pumpMouid]. Unmounts the app at the end
+/// of the body so the zero-duration timers that drift schedules when its
+/// query streams are cancelled fire before the framework checks for pending
+/// timers.
+void testMouid(String name, Future<void> Function(WidgetTester tester) body) {
+  testWidgets(name, (tester) async {
+    await body(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

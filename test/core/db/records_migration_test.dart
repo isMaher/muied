@@ -18,6 +18,18 @@ void main() {
         created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
         updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
       );
+      -- The rest of the v1 schema: the v2 migration alters these tables too.
+      CREATE TABLE medicines (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+        dose TEXT NOT NULL DEFAULT '', form TEXT NOT NULL DEFAULT '',
+        times_of_day TEXT NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER,
+        notes TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
+      CREATE TABLE dose_logs (id INTEGER PRIMARY KEY AUTOINCREMENT,
+        medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE,
+        scheduled_at INTEGER NOT NULL, taken_at INTEGER);
+      CREATE TABLE appointments (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+        scheduled_at INTEGER NOT NULL, hospital TEXT NOT NULL DEFAULT '',
+        doctor TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+        remind_before_minutes INTEGER NOT NULL DEFAULT 60);
       INSERT INTO records (type, title, date) VALUES ('visit', 'Old', 1700000000);
       PRAGMA user_version = 1;
     ''');
