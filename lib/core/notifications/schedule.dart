@@ -3,11 +3,31 @@ import '../db/database.dart';
 const _maxPerMedicine = 100;
 const _maxPerAppointment = 10;
 
+// Notification ids must fit in a signed 32-bit int (Android). The two ranges
+// are disjoint: appointments use [100_000_000, 1_000_000_000) and medicines
+// use [1_000_000_000, 2^31). Old builds used 100000 + ... and 200000 + ...,
+// which overlapped once a medicine id reached 1000; resync calls cancelAll,
+// so those old ids are cleared on the first run of this build.
+const _medicineBase = 1000000000;
+const _appointmentBase = 100000000;
+
+/// Largest medicine id whose notification ids still fit in int32.
+const maxMedicineIdForNotifications =
+    (2147483647 - _medicineBase - (_maxPerMedicine - 1)) ~/ _maxPerMedicine;
+
+/// Largest appointment id whose ids stay below the medicine range.
+const maxAppointmentIdForNotifications =
+    (_medicineBase - _appointmentBase) ~/ _maxPerAppointment - 1;
+
 int medicineNotificationId(int medicineId, int index) =>
-    100000 + medicineId * 100 + index.clamp(0, _maxPerMedicine - 1);
+    _medicineBase +
+    medicineId * _maxPerMedicine +
+    index.clamp(0, _maxPerMedicine - 1);
 
 int appointmentNotificationId(int appointmentId, int index) =>
-    200000 + appointmentId * 10 + index.clamp(0, _maxPerAppointment - 1);
+    _appointmentBase +
+    appointmentId * _maxPerAppointment +
+    index.clamp(0, _maxPerAppointment - 1);
 
 /// Parses "HH:mm"; null when malformed.
 ({int hour, int minute})? parseTimeOfDay(String s) {
@@ -43,6 +63,161 @@ List<DateTime> nextDoseTimes(Medicine m, DateTime now, {int days = 7}) {
   }
   out.sort();
   return out.take(_maxPerMedicine).toList();
+}
+
+DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+String _hhmm(({int hour, int minute}) t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+const dosePayloadPrefix = 'dose|';
+
+/// Payload of a one-off dose notification: the exact scheduled instant.
+String dosePayload(int medicineId, DateTime scheduled) =>
+    '$dosePayloadPrefix$medicineId|${scheduled.millisecondsSinceEpoch}';
+
+/// Payload of a daily repeating dose notification: only the time of day, as
+/// the same notification fires every day.
+String dailyDosePayload(int medicineId, ({int hour, int minute}) time) =>
+    '$dosePayloadPrefix$medicineId|${_hhmm(time)}';
+
+/// Parses either payload form. For a daily payload the dose is the latest
+/// occurrence of its time of day at or before [now] (default: the clock).
+({int medicineId, DateTime scheduled})? parseDosePayload(
+  String? payload, {
+  DateTime? now,
+}) {
+  if (payload == null || !payload.startsWith(dosePayloadPrefix)) return null;
+  final p = payload.split('|');
+  if (p.length != 3) return null;
+  final id = int.tryParse(p[1]);
+  if (id == null) return null;
+  if (p[2].contains(':')) {
+    final t = parseTimeOfDay(p[2]);
+    if (t == null) return null;
+    final n = now ?? DateTime.now();
+    var at = DateTime(n.year, n.month, n.day, t.hour, t.minute);
+    if (at.isAfter(n)) {
+      at = DateTime(n.year, n.month, n.day - 1, t.hour, t.minute);
+    }
+    return (medicineId: id, scheduled: at);
+  }
+  final ms = int.tryParse(p[2]);
+  if (ms == null) return null;
+  return (medicineId: id, scheduled: DateTime.fromMillisecondsSinceEpoch(ms));
+}
+
+/// Pending-notification budgets. iOS keeps only 64 pending local
+/// notifications per app; Android caps an app at 500 alarms.
+const iosReminderBudget = 60;
+const androidReminderBudget = 400;
+
+/// How far ahead one-off doses are planned for courses with an end date.
+const oneOffHorizonDays = 30;
+
+/// One notification to hand to the OS.
+class PlannedReminder {
+  const PlannedReminder({
+    required this.id,
+    required this.at,
+    required this.payload,
+    this.daily = false,
+    this.medicine,
+    this.appointment,
+  });
+
+  final int id;
+
+  /// First (or only) time it fires.
+  final DateTime at;
+  final String payload;
+
+  /// Repeats every day at the time of [at].
+  final bool daily;
+  final Medicine? medicine;
+  final Appointment? appointment;
+}
+
+/// True when [m] should use daily repeating notifications: it has no end
+/// date and has already started (an iOS daily trigger ignores start dates).
+bool repeatsDaily(Medicine m, DateTime now) =>
+    m.active && m.endDate == null && !_day(m.startDate).isAfter(_day(now));
+
+/// Everything to schedule, within [budget] pending notifications.
+///
+/// Open-ended medicines get one daily repeating notification per time of
+/// day, so they keep firing if the app is never opened again. Appointments
+/// and courses with an end date get one-offs; one-offs fill what is left of
+/// the budget, earliest first, up to [horizonDays] ahead. Each resync (start,
+/// resume, save) tops them up again.
+List<PlannedReminder> planReminders({
+  required List<Medicine> medicines,
+  required List<Appointment> appointments,
+  required DateTime now,
+  required int budget,
+  int horizonDays = oneOffHorizonDays,
+}) {
+  final fixed = <PlannedReminder>[];
+  final oneOffs = <({Medicine m, DateTime at})>[];
+  for (final m in medicines) {
+    if (!m.active) continue;
+    if (repeatsDaily(m, now)) {
+      final times = {...m.timesOfDay.map(parseTimeOfDay).nonNulls}.toList()
+        ..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+      for (var i = 0; i < times.length && i < _maxPerMedicine; i++) {
+        final t = times[i];
+        var at = DateTime(now.year, now.month, now.day, t.hour, t.minute);
+        if (!at.isAfter(now)) {
+          at = DateTime(now.year, now.month, now.day + 1, t.hour, t.minute);
+        }
+        fixed.add(
+          PlannedReminder(
+            id: medicineNotificationId(m.id, i),
+            at: at,
+            payload: dailyDosePayload(m.id, t),
+            daily: true,
+            medicine: m,
+          ),
+        );
+      }
+    } else {
+      for (final at in nextDoseTimes(m, now, days: horizonDays)) {
+        oneOffs.add((m: m, at: at));
+      }
+    }
+  }
+  for (final a in appointments) {
+    final alerts = appointmentAlerts(a, now);
+    for (var i = 0; i < alerts.length; i++) {
+      fixed.add(
+        PlannedReminder(
+          id: appointmentNotificationId(a.id, i),
+          at: alerts[i],
+          payload: 'appointment|${a.id}',
+          appointment: a,
+        ),
+      );
+    }
+  }
+  if (fixed.length > budget) {
+    fixed.sort((a, b) => a.at.compareTo(b.at));
+    return fixed.take(budget).toList();
+  }
+  oneOffs.sort((a, b) => a.at.compareTo(b.at));
+  final index = <int, int>{};
+  final out = [...fixed];
+  for (final o in oneOffs.take(budget - fixed.length)) {
+    final i = index.update(o.m.id, (v) => v + 1, ifAbsent: () => 0);
+    out.add(
+      PlannedReminder(
+        id: medicineNotificationId(o.m.id, i),
+        at: o.at,
+        payload: dosePayload(o.m.id, o.at),
+        medicine: o.m,
+      ),
+    );
+  }
+  return out;
 }
 
 /// Alerts at (time - remindBefore) and (time - 1 day); only future ones.

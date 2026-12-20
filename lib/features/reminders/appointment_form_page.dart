@@ -148,7 +148,7 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
         ),
       );
     }
-    await ref.read(remindersSyncProvider).resyncAll(now);
+    await ref.read(remindersSyncProvider).afterReminderSaved(now);
     if (mounted) context.pop();
   }
 

@@ -1,3 +1,5 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show NotificationResponse;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -24,11 +26,16 @@ class _NoNotifications implements NotificationService {
     String body,
     DateTime at, {
     String? payload,
+    bool daily = false,
   }) async {}
   @override
   Future<void> cancel(int id) async {}
   @override
   Future<void> cancelAll() async {}
+  @override
+  Future<bool> refreshTimezone() async => false;
+  @override
+  Future<NotificationResponse?> launchResponse() async => null;
 }
 
 // Saturday 15 June 2024, noon.

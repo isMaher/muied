@@ -10,18 +10,28 @@ import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
+import 'package:mouid/core/notifications/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/app/router.dart' show routerProvider;
+import 'package:mouid/app/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
 class FakeService implements NotificationService {
-  final scheduled = <({int id, DateTime at, String? payload})>[];
+  final scheduled = <({int id, DateTime at, String? payload, bool daily})>[];
+  final titles = <String>[];
   int cancelAllCalls = 0;
   @override
   Future<void> init() async {}
+  int permissionRequests = 0;
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return true;
+  }
+
   @override
   Future<void> schedule(
     int id,
@@ -29,26 +39,74 @@ class FakeService implements NotificationService {
     String body,
     DateTime at, {
     String? payload,
+    bool daily = false,
   }) async {
-    scheduled.add((id: id, at: at, payload: payload));
+    scheduled.add((id: id, at: at, payload: payload, daily: daily));
+    titles.add(title);
   }
 
   @override
   Future<void> cancel(int id) async {}
+  int timezoneRefreshes = 0;
+  @override
+  Future<bool> refreshTimezone() async {
+    timezoneRefreshes++;
+    return false;
+  }
+
+  NotificationResponse? launch;
+  @override
+  Future<NotificationResponse?> launchResponse() async => launch;
   @override
   Future<void> cancelAll() async {
     cancelAllCalls++;
     scheduled.clear();
+    titles.clear();
   }
 }
 
 final now = DateTime(2024, 6, 15, 12);
+
+/// Yields between calls so overlapping resyncs would interleave.
+class SlowService extends FakeService {
+  int active = 0;
+  int maxActive = 0;
+  int runs = 0;
+
+  Future<void> _step() async {
+    active++;
+    if (active > maxActive) maxActive = active;
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    active--;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    runs++;
+    await _step();
+    await super.cancelAll();
+  }
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    String body,
+    DateTime at, {
+    String? payload,
+    bool daily = false,
+  }) async {
+    await _step();
+    await super.schedule(id, title, body, at, payload: payload, daily: daily);
+  }
+}
 
 void main() {
   late AppDatabase db;
   late FakeService fake;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     fake = FakeService();
   });
@@ -139,9 +197,112 @@ void main() {
         );
     await c.read(remindersSyncProvider).resyncAll(now);
     expect(fake.cancelAllCalls, 1);
-    expect(fake.scheduled.length, 13); // 7 days x2 minus 08:00 today
+    // No end date: one daily repeating notification per time of day.
+    expect(fake.scheduled.map((e) => e.daily), [true, true]);
+    expect(fake.scheduled.map((e) => e.at), [
+      DateTime(2024, 6, 16, 8),
+      DateTime(2024, 6, 15, 20),
+    ]);
+    expect(fake.scheduled.map((e) => e.payload), [
+      'dose|1|08:00',
+      'dose|1|20:00',
+    ]);
+  });
+
+  test('concurrent resyncs run one at a time and coalesce', () async {
+    final slow = SlowService();
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2024, 1, 1),
+            endDate: Value(DateTime(2024, 6, 20)),
+          ),
+        );
+    final sync = RemindersSync(
+      medicines: c.read(medicinesRepositoryProvider),
+      appointments: c.read(appointmentsRepositoryProvider),
+      service: slow,
+      languageCode: () => 'en',
+    );
+    await Future.wait([
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+    ]);
+    expect(slow.maxActive, 1);
+    // The first run, then one coalesced run for the three that waited.
+    expect(slow.runs, 2);
+    expect(slow.scheduled, hasLength(11)); // 15th 20:00 .. 20th 20:00
+    expect(slow.scheduled.map((e) => e.id).toSet(), hasLength(11));
+  });
+
+  test('course with an end date gets bounded one-offs', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2024, 1, 1),
+            endDate: Value(DateTime(2024, 12, 31)),
+          ),
+        );
+    final sync = RemindersSync(
+      medicines: c.read(medicinesRepositoryProvider),
+      appointments: c.read(appointmentsRepositoryProvider),
+      service: fake,
+      languageCode: () => 'en',
+      budget: 20,
+    );
+    await sync.resyncAll(now);
+    expect(fake.scheduled, hasLength(20));
+    expect(fake.scheduled.any((e) => e.daily), isFalse);
     expect(fake.scheduled.first.at, DateTime(2024, 6, 15, 20));
-    expect(fake.scheduled.first.payload, startsWith('dose|1|'));
+  });
+
+  test('Taken on a daily notification logs the latest occurrence', () async {
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    final repo = c.read(medicinesRepositoryProvider);
+    final id = await repo.add(
+      MedicinesCompanion.insert(
+        name: 'm',
+        timesOfDay: ['20:00'],
+        startDate: DateTime(2024, 1, 1),
+      ),
+    );
+    final r = NotificationResponse(
+      notificationResponseType:
+          NotificationResponseType.selectedNotificationAction,
+      actionId: takenActionId,
+      payload: 'dose|$id|20:00',
+    );
+    // Tapped just after midnight: the dose was yesterday at 20:00.
+    await handleNotificationResponse(
+      r,
+      repo,
+      clock: () => DateTime(2024, 6, 16, 0, 10),
+    );
+    final logs = await db.select(db.doseLogs).get();
+    expect(logs.single.scheduledAt, DateTime(2024, 6, 15, 20));
   });
 
   test(
@@ -376,6 +537,188 @@ void main() {
     });
   });
 
+  group('notification taps', () {
+    test('payload maps to a screen', () {
+      expect(routeForNotificationPayload('dose|3|20:00'), '/reminders');
+      expect(routeForNotificationPayload(dosePayload(3, now)), '/reminders');
+      expect(
+        routeForNotificationPayload('appointment|7'),
+        '/reminders/appointment/7',
+      );
+      expect(routeForNotificationPayload('appointment|x'), isNull);
+      expect(routeForNotificationPayload(null), isNull);
+    });
+
+    test('a tap navigates; Taken logs and stays put', () async {
+      final c = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(c.dispose);
+      final repo = c.read(medicinesRepositoryProvider);
+      final id = await repo.add(
+        MedicinesCompanion.insert(
+          name: 'm',
+          timesOfDay: ['08:00'],
+          startDate: DateTime(2024, 1, 1),
+        ),
+      );
+      final went = <String>[];
+      await dispatchNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: 'appointment|7',
+        ),
+        repo: repo,
+        go: went.add,
+      );
+      await dispatchNotificationResponse(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: takenActionId,
+          payload: 'dose|$id|08:00',
+        ),
+        repo: repo,
+        go: went.add,
+        clock: () => now,
+      );
+      expect(went, ['/reminders/appointment/7']);
+      expect(await db.select(db.doseLogs).get(), hasLength(1));
+    });
+
+    testWidgets('cold launch from a notification opens its screen', (t) async {
+      fake.launch = const NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: 'appointment|5',
+      );
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const Text('home')),
+          GoRoute(
+            path: '/reminders',
+            builder: (_, _) => const Text('reminders'),
+            routes: [
+              GoRoute(
+                path: 'appointment/:id',
+                builder: (_, s) => Text('appt ${s.pathParameters['id']}'),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(fake),
+          reminderClockProvider.overrideWithValue(() => now),
+          reminderLanguageProvider.overrideWithValue(() => 'en'),
+          routerProvider.overrideWithValue(router),
+        ],
+      );
+      addTearDown(container.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      expect(find.text('home'), findsOneWidget);
+      await t.runAsync(() => initReminders(container));
+      await t.pumpAndSettle();
+      expect(find.text('appt 5'), findsOneWidget);
+      expect(fake.permissionRequests, 0, reason: 'no prompt at launch');
+    });
+  });
+
+  test('saving a reminder asks for permission, then resyncs', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(appointmentsRepositoryProvider)
+        .add(
+          AppointmentsCompanion.insert(
+            title: 'new',
+            scheduledAt: DateTime(2024, 6, 20, 10),
+          ),
+        );
+    await c.read(remindersSyncProvider).afterReminderSaved(now);
+    expect(fake.permissionRequests, 1);
+    expect(fake.scheduled, hasLength(2));
+  });
+
+  test('notification text follows the app language and its changes', () async {
+    SharedPreferences.setMockInitialValues({'locale': 'ar'});
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderClockProvider.overrideWithValue(() => now),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['20:00'],
+            startDate: DateTime(2024, 1, 1),
+          ),
+        );
+    await initReminders(c);
+    addTearDown(resyncOnLocaleChange(c));
+    expect(fake.titles, ['حان وقت دوائك']);
+    await c.read(settingsProvider.notifier).setLocale(const Locale('en'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(fake.cancelAllCalls, 2);
+    expect(fake.titles, ['Time for your medicine']);
+  });
+
+  testWidgets('returning to the app refreshes the timezone and resyncs', (
+    t,
+  ) async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderClockProvider.overrideWithValue(() => now),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    final listener = resyncOnResume(c);
+    addTearDown(listener.dispose);
+    for (final st in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(st);
+    }
+    expect(fake.cancelAllCalls, 0);
+    await t.runAsync(() async {
+      for (final st in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        t.binding.handleAppLifecycleStateChanged(st);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(fake.timezoneRefreshes, 1);
+    expect(fake.cancelAllCalls, 1);
+  });
+
   testWidgets('a due dose can be skipped, and the skip undone', (t) async {
     await t.runAsync(
       () => db
@@ -440,5 +783,35 @@ void main() {
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pumpAndSettle();
     expect(await t.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
+  });
+
+  test('Taken from a notification replaces an earlier skip', () async {
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    final repo = c.read(medicinesRepositoryProvider);
+    final id = await repo.add(
+      MedicinesCompanion.insert(
+        name: 'm',
+        timesOfDay: ['08:00'],
+        startDate: DateTime(2024, 1, 1),
+      ),
+    );
+    await repo.markSkipped(id, DateTime(2024, 6, 15, 8), now);
+    await handleNotificationResponse(
+      NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
+        actionId: takenActionId,
+        payload: 'dose|$id|08:00',
+      ),
+      repo,
+      clock: () => now,
+    );
+    final logs = await db.select(db.doseLogs).get();
+    expect(logs, hasLength(1));
+    expect(logs.single.takenAt, now);
+    expect(logs.single.skippedAt, isNull);
   });
 }

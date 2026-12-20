@@ -17,4 +17,6 @@ Future<void> main() async {
     UncontrolledProviderScope(container: container, child: const MouidApp()),
   );
   unawaited(initReminders(container));
+  resyncOnLocaleChange(container);
+  resyncOnResume(container);
 }

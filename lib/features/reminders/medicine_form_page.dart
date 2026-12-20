@@ -151,7 +151,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         ),
       );
     }
-    await _resync();
+    await ref
+        .read(remindersSyncProvider)
+        .afterReminderSaved(ref.read(reminderClockProvider)());
     if (mounted) context.pop();
   }
 
