@@ -512,11 +512,11 @@ class _ChipField extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: MuiedType.label.copyWith(
-                                    color: c.primaryDeep,
+                                    color: c.onAccentSoft,
                                     fontWeight: FontWeight.w600)),
                           ),
                           const SizedBox(width: Space.xs),
-                          Icon(Icons.close, size: 14, color: c.primaryDeep),
+                          Icon(Icons.close, size: 14, color: c.onAccentSoft),
                         ],
                       ),
                     ),

@@ -16,6 +16,7 @@ class KitPage extends StatelessWidget {
     this.showBack = true,
     this.bottomBar,
     this.band,
+    this.onBand,
   });
 
   final String title;
@@ -26,10 +27,14 @@ class KitPage extends StatelessWidget {
   /// Replaces the band colour (SOS uses coral).
   final Color? band;
 
+  /// Text and icons on [band]. Defaults to the theme's on-band colour.
+  final Color? onBand;
+
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final bandColor = band ?? c.primary;
+    final bandColor = band ?? c.band;
+    final fg = onBand ?? c.onBand;
     return Scaffold(
       backgroundColor: bandColor,
       resizeToAvoidBottomInset: true,
@@ -52,8 +57,7 @@ class KitPage extends StatelessWidget {
                           tooltip: MaterialLocalizations.of(context)
                               .backButtonTooltip,
                           onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.arrow_back,
-                              color: Colors.white, size: 22),
+                          icon: Icon(Icons.arrow_back, color: fg, size: 22),
                         )
                       else
                         const SizedBox(width: Space.m),
@@ -62,7 +66,7 @@ class KitPage extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: MuiedType.title.copyWith(color: Colors.white),
+                          style: MuiedType.title.copyWith(color: fg),
                         ),
                       ),
                       const SizedBox(width: Space.l),
@@ -250,15 +254,14 @@ class KitRow extends StatelessWidget {
   }
 }
 
-/// Trailing chevron that mirrors in RTL.
+/// Trailing chevron. [Icons.chevron_right] already mirrors in RTL
+/// (matchTextDirection), so it must not be swapped by hand.
 class KitChevron extends StatelessWidget {
   const KitChevron({super.key});
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return Icon(Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right, color: c.inkMuted, size: 22);
+    return Icon(Icons.chevron_right, color: c.inkMuted, size: 22);
   }
 }
 
@@ -281,7 +284,7 @@ class KitPrimaryButton extends StatelessWidget {
           elevation: 0,
           minimumSize: const Size(64, 44),
           backgroundColor: c.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: c.onPrimary,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.control)),
           textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
