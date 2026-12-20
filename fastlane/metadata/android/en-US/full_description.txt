@@ -1,14 +1,18 @@
-Free. No ads. No account. Your health records stay on your phone.
+Free forever, no ads, no account, and open source. Your health records stay on your phone.
 
-Muied is a pill reminder and medical records app in Arabic and English. Keep your medicines, appointments, lab results and prescriptions from every hospital in one place, and share a summary with your doctor when you need to.
+Muied reminds you to take your medicines and go to your appointments, and keeps your medical records from every hospital in one place: visits, lab results, prescriptions and scans. When you need to, share a summary with your doctor or call emergency services with one tap.
 
-Medicine and appointment reminders
-- Reminders at the times you set for each medicine.
-- Press "Taken" on the notification to log a dose without opening the app.
+Medicine reminders
+- A reminder at the times you set for each medicine.
+- Press "Taken" on the notification to log a dose without opening the app, or skip it from the Home screen.
+- Dose history for the last 7, 30 or 90 days.
+- "Reminder check" shows the phone settings that can block reminders and sends a test reminder.
+
+Appointments
 - Appointment reminders with a countdown on the Home screen.
 
 Medical records
-- Save visits, lab results, prescriptions and scans with the date, hospital, doctor and notes.
+- Save visits, lab results, prescriptions, scans and vaccines with the date, hospital, doctor and notes.
 - Attach files, or take a photo of a report with the camera.
 - Search your records in Arabic or English, and filter by type.
 
@@ -19,18 +23,19 @@ Emergency
 - One-tap calls to Saudi emergency numbers: 997 ambulance, 998 civil defense, 999 police, 911 unified emergency.
 - An emergency card with your blood type, allergies, chronic conditions, current medicines and emergency contact.
 
-Privacy and security
+Privacy
 - No account, no cloud, no analytics, no ads and no crash reporting. The developer never receives your data.
-- Optional app lock with your fingerprint, face or device PIN.
+- Optional app lock with your fingerprint, face or phone PIN.
+- The data on your phone is not encrypted yet; encryption is being built. Until then, keep a screen lock on your phone and turn on the app lock.
 
 Doctor.AI (optional, off by default)
-Doctor.AI is a chat assistant for general health questions. It stays off until you add your own OpenRouter key or your own server, such as Ollama. When you use it, the questions you type and the recent chat go to the service you chose. Your profile and records are not sent, and chats are not saved. Doctor.AI is not a doctor and can be wrong.
+A chat assistant for general health questions. It stays off until you add your own OpenRouter key or your own server, such as Ollama, and it asks before it sends your first question to an outside service. It sends only what you type in the chat. Your profile and records are not sent, and chats are not saved. Doctor.AI is not a doctor and can be wrong.
 
-Arabic first
-Full Arabic and English, with right-to-left layout, and light and dark themes.
+Arabic and English
+Full Arabic with right-to-left layout, full English, and light and dark themes.
 
 Muied is not a medical device. It does not diagnose or treat anything. In an emergency, call 997.
 
-Open source under the MIT license.
+Source code (MIT license): https://github.com/isMaher/muied
 Privacy policy: https://ismaher.github.io/muied/privacy/
 Terms of use: https://ismaher.github.io/muied/terms/
