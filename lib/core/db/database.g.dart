@@ -748,6 +748,61 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _specialtyMeta = const VerificationMeta(
+    'specialty',
+  );
+  @override
+  late final GeneratedColumn<String> specialty = GeneratedColumn<String>(
+    'specialty',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _complaintMeta = const VerificationMeta(
+    'complaint',
+  );
+  @override
+  late final GeneratedColumn<String> complaint = GeneratedColumn<String>(
+    'complaint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _investigationsMeta = const VerificationMeta(
+    'investigations',
+  );
+  @override
+  late final GeneratedColumn<String> investigations = GeneratedColumn<String>(
+    'investigations',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _diagnosisMeta = const VerificationMeta(
+    'diagnosis',
+  );
+  @override
+  late final GeneratedColumn<String> diagnosis = GeneratedColumn<String>(
+    'diagnosis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _medicationMeta = const VerificationMeta(
+    'medication',
+  );
+  @override
+  late final GeneratedColumn<String> medication = GeneratedColumn<String>(
+    'medication',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -781,6 +836,11 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
     hospital,
     doctor,
     notes,
+    specialty,
+    complaint,
+    investigations,
+    diagnosis,
+    medication,
     createdAt,
     updatedAt,
   ];
@@ -831,6 +891,39 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('specialty')) {
+      context.handle(
+        _specialtyMeta,
+        specialty.isAcceptableOrUnknown(data['specialty']!, _specialtyMeta),
+      );
+    }
+    if (data.containsKey('complaint')) {
+      context.handle(
+        _complaintMeta,
+        complaint.isAcceptableOrUnknown(data['complaint']!, _complaintMeta),
+      );
+    }
+    if (data.containsKey('investigations')) {
+      context.handle(
+        _investigationsMeta,
+        investigations.isAcceptableOrUnknown(
+          data['investigations']!,
+          _investigationsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('diagnosis')) {
+      context.handle(
+        _diagnosisMeta,
+        diagnosis.isAcceptableOrUnknown(data['diagnosis']!, _diagnosisMeta),
+      );
+    }
+    if (data.containsKey('medication')) {
+      context.handle(
+        _medicationMeta,
+        medication.isAcceptableOrUnknown(data['medication']!, _medicationMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -884,6 +977,26 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      specialty: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}specialty'],
+      ),
+      complaint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}complaint'],
+      ),
+      investigations: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}investigations'],
+      ),
+      diagnosis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}diagnosis'],
+      ),
+      medication: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medication'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -912,6 +1025,11 @@ class Record extends DataClass implements Insertable<Record> {
   final String hospital;
   final String doctor;
   final String notes;
+  final String? specialty;
+  final String? complaint;
+  final String? investigations;
+  final String? diagnosis;
+  final String? medication;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Record({
@@ -922,6 +1040,11 @@ class Record extends DataClass implements Insertable<Record> {
     required this.hospital,
     required this.doctor,
     required this.notes,
+    this.specialty,
+    this.complaint,
+    this.investigations,
+    this.diagnosis,
+    this.medication,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -937,6 +1060,21 @@ class Record extends DataClass implements Insertable<Record> {
     map['hospital'] = Variable<String>(hospital);
     map['doctor'] = Variable<String>(doctor);
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || specialty != null) {
+      map['specialty'] = Variable<String>(specialty);
+    }
+    if (!nullToAbsent || complaint != null) {
+      map['complaint'] = Variable<String>(complaint);
+    }
+    if (!nullToAbsent || investigations != null) {
+      map['investigations'] = Variable<String>(investigations);
+    }
+    if (!nullToAbsent || diagnosis != null) {
+      map['diagnosis'] = Variable<String>(diagnosis);
+    }
+    if (!nullToAbsent || medication != null) {
+      map['medication'] = Variable<String>(medication);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -951,6 +1089,21 @@ class Record extends DataClass implements Insertable<Record> {
       hospital: Value(hospital),
       doctor: Value(doctor),
       notes: Value(notes),
+      specialty: specialty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(specialty),
+      complaint: complaint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(complaint),
+      investigations: investigations == null && nullToAbsent
+          ? const Value.absent()
+          : Value(investigations),
+      diagnosis: diagnosis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diagnosis),
+      medication: medication == null && nullToAbsent
+          ? const Value.absent()
+          : Value(medication),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -971,6 +1124,11 @@ class Record extends DataClass implements Insertable<Record> {
       hospital: serializer.fromJson<String>(json['hospital']),
       doctor: serializer.fromJson<String>(json['doctor']),
       notes: serializer.fromJson<String>(json['notes']),
+      specialty: serializer.fromJson<String?>(json['specialty']),
+      complaint: serializer.fromJson<String?>(json['complaint']),
+      investigations: serializer.fromJson<String?>(json['investigations']),
+      diagnosis: serializer.fromJson<String?>(json['diagnosis']),
+      medication: serializer.fromJson<String?>(json['medication']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -988,6 +1146,11 @@ class Record extends DataClass implements Insertable<Record> {
       'hospital': serializer.toJson<String>(hospital),
       'doctor': serializer.toJson<String>(doctor),
       'notes': serializer.toJson<String>(notes),
+      'specialty': serializer.toJson<String?>(specialty),
+      'complaint': serializer.toJson<String?>(complaint),
+      'investigations': serializer.toJson<String?>(investigations),
+      'diagnosis': serializer.toJson<String?>(diagnosis),
+      'medication': serializer.toJson<String?>(medication),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1001,6 +1164,11 @@ class Record extends DataClass implements Insertable<Record> {
     String? hospital,
     String? doctor,
     String? notes,
+    Value<String?> specialty = const Value.absent(),
+    Value<String?> complaint = const Value.absent(),
+    Value<String?> investigations = const Value.absent(),
+    Value<String?> diagnosis = const Value.absent(),
+    Value<String?> medication = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Record(
@@ -1011,6 +1179,13 @@ class Record extends DataClass implements Insertable<Record> {
     hospital: hospital ?? this.hospital,
     doctor: doctor ?? this.doctor,
     notes: notes ?? this.notes,
+    specialty: specialty.present ? specialty.value : this.specialty,
+    complaint: complaint.present ? complaint.value : this.complaint,
+    investigations: investigations.present
+        ? investigations.value
+        : this.investigations,
+    diagnosis: diagnosis.present ? diagnosis.value : this.diagnosis,
+    medication: medication.present ? medication.value : this.medication,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1023,6 +1198,15 @@ class Record extends DataClass implements Insertable<Record> {
       hospital: data.hospital.present ? data.hospital.value : this.hospital,
       doctor: data.doctor.present ? data.doctor.value : this.doctor,
       notes: data.notes.present ? data.notes.value : this.notes,
+      specialty: data.specialty.present ? data.specialty.value : this.specialty,
+      complaint: data.complaint.present ? data.complaint.value : this.complaint,
+      investigations: data.investigations.present
+          ? data.investigations.value
+          : this.investigations,
+      diagnosis: data.diagnosis.present ? data.diagnosis.value : this.diagnosis,
+      medication: data.medication.present
+          ? data.medication.value
+          : this.medication,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1038,6 +1222,11 @@ class Record extends DataClass implements Insertable<Record> {
           ..write('hospital: $hospital, ')
           ..write('doctor: $doctor, ')
           ..write('notes: $notes, ')
+          ..write('specialty: $specialty, ')
+          ..write('complaint: $complaint, ')
+          ..write('investigations: $investigations, ')
+          ..write('diagnosis: $diagnosis, ')
+          ..write('medication: $medication, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1053,6 +1242,11 @@ class Record extends DataClass implements Insertable<Record> {
     hospital,
     doctor,
     notes,
+    specialty,
+    complaint,
+    investigations,
+    diagnosis,
+    medication,
     createdAt,
     updatedAt,
   );
@@ -1067,6 +1261,11 @@ class Record extends DataClass implements Insertable<Record> {
           other.hospital == this.hospital &&
           other.doctor == this.doctor &&
           other.notes == this.notes &&
+          other.specialty == this.specialty &&
+          other.complaint == this.complaint &&
+          other.investigations == this.investigations &&
+          other.diagnosis == this.diagnosis &&
+          other.medication == this.medication &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1079,6 +1278,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
   final Value<String> hospital;
   final Value<String> doctor;
   final Value<String> notes;
+  final Value<String?> specialty;
+  final Value<String?> complaint;
+  final Value<String?> investigations;
+  final Value<String?> diagnosis;
+  final Value<String?> medication;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const RecordsCompanion({
@@ -1089,6 +1293,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     this.hospital = const Value.absent(),
     this.doctor = const Value.absent(),
     this.notes = const Value.absent(),
+    this.specialty = const Value.absent(),
+    this.complaint = const Value.absent(),
+    this.investigations = const Value.absent(),
+    this.diagnosis = const Value.absent(),
+    this.medication = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -1100,6 +1309,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     this.hospital = const Value.absent(),
     this.doctor = const Value.absent(),
     this.notes = const Value.absent(),
+    this.specialty = const Value.absent(),
+    this.complaint = const Value.absent(),
+    this.investigations = const Value.absent(),
+    this.diagnosis = const Value.absent(),
+    this.medication = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : type = Value(type),
@@ -1113,6 +1327,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     Expression<String>? hospital,
     Expression<String>? doctor,
     Expression<String>? notes,
+    Expression<String>? specialty,
+    Expression<String>? complaint,
+    Expression<String>? investigations,
+    Expression<String>? diagnosis,
+    Expression<String>? medication,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -1124,6 +1343,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
       if (hospital != null) 'hospital': hospital,
       if (doctor != null) 'doctor': doctor,
       if (notes != null) 'notes': notes,
+      if (specialty != null) 'specialty': specialty,
+      if (complaint != null) 'complaint': complaint,
+      if (investigations != null) 'investigations': investigations,
+      if (diagnosis != null) 'diagnosis': diagnosis,
+      if (medication != null) 'medication': medication,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -1137,6 +1361,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     Value<String>? hospital,
     Value<String>? doctor,
     Value<String>? notes,
+    Value<String?>? specialty,
+    Value<String?>? complaint,
+    Value<String?>? investigations,
+    Value<String?>? diagnosis,
+    Value<String?>? medication,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -1148,6 +1377,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
       hospital: hospital ?? this.hospital,
       doctor: doctor ?? this.doctor,
       notes: notes ?? this.notes,
+      specialty: specialty ?? this.specialty,
+      complaint: complaint ?? this.complaint,
+      investigations: investigations ?? this.investigations,
+      diagnosis: diagnosis ?? this.diagnosis,
+      medication: medication ?? this.medication,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -1179,6 +1413,21 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (specialty.present) {
+      map['specialty'] = Variable<String>(specialty.value);
+    }
+    if (complaint.present) {
+      map['complaint'] = Variable<String>(complaint.value);
+    }
+    if (investigations.present) {
+      map['investigations'] = Variable<String>(investigations.value);
+    }
+    if (diagnosis.present) {
+      map['diagnosis'] = Variable<String>(diagnosis.value);
+    }
+    if (medication.present) {
+      map['medication'] = Variable<String>(medication.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1198,6 +1447,11 @@ class RecordsCompanion extends UpdateCompanion<Record> {
           ..write('hospital: $hospital, ')
           ..write('doctor: $doctor, ')
           ..write('notes: $notes, ')
+          ..write('specialty: $specialty, ')
+          ..write('complaint: $complaint, ')
+          ..write('investigations: $investigations, ')
+          ..write('diagnosis: $diagnosis, ')
+          ..write('medication: $medication, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3228,6 +3482,11 @@ typedef $$RecordsTableCreateCompanionBuilder = RecordsCompanion Function({
   Value<String> hospital,
   Value<String> doctor,
   Value<String> notes,
+  Value<String?> specialty,
+  Value<String?> complaint,
+  Value<String?> investigations,
+  Value<String?> diagnosis,
+  Value<String?> medication,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -3239,6 +3498,11 @@ typedef $$RecordsTableUpdateCompanionBuilder = RecordsCompanion Function({
   Value<String> hospital,
   Value<String> doctor,
   Value<String> notes,
+  Value<String?> specialty,
+  Value<String?> complaint,
+  Value<String?> investigations,
+  Value<String?> diagnosis,
+  Value<String?> medication,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -3308,6 +3572,31 @@ class $$RecordsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get specialty => $composableBuilder(
+    column: $table.specialty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get complaint => $composableBuilder(
+    column: $table.complaint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get investigations => $composableBuilder(
+    column: $table.investigations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get diagnosis => $composableBuilder(
+    column: $table.diagnosis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medication => $composableBuilder(
+    column: $table.medication,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3391,6 +3680,31 @@ class $$RecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get specialty => $composableBuilder(
+    column: $table.specialty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get complaint => $composableBuilder(
+    column: $table.complaint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get investigations => $composableBuilder(
+    column: $table.investigations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get diagnosis => $composableBuilder(
+    column: $table.diagnosis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medication => $composableBuilder(
+    column: $table.medication,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3431,6 +3745,25 @@ class $$RecordsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get specialty =>
+      $composableBuilder(column: $table.specialty, builder: (column) => column);
+
+  GeneratedColumn<String> get complaint =>
+      $composableBuilder(column: $table.complaint, builder: (column) => column);
+
+  GeneratedColumn<String> get investigations => $composableBuilder(
+    column: $table.investigations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get diagnosis =>
+      $composableBuilder(column: $table.diagnosis, builder: (column) => column);
+
+  GeneratedColumn<String> get medication => $composableBuilder(
+    column: $table.medication,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3499,6 +3832,11 @@ class $$RecordsTableTableManager
                 Value<String> hospital = const Value.absent(),
                 Value<String> doctor = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> specialty = const Value.absent(),
+                Value<String?> complaint = const Value.absent(),
+                Value<String?> investigations = const Value.absent(),
+                Value<String?> diagnosis = const Value.absent(),
+                Value<String?> medication = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => RecordsCompanion(
@@ -3509,6 +3847,11 @@ class $$RecordsTableTableManager
                 hospital: hospital,
                 doctor: doctor,
                 notes: notes,
+                specialty: specialty,
+                complaint: complaint,
+                investigations: investigations,
+                diagnosis: diagnosis,
+                medication: medication,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -3521,6 +3864,11 @@ class $$RecordsTableTableManager
                 Value<String> hospital = const Value.absent(),
                 Value<String> doctor = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String?> specialty = const Value.absent(),
+                Value<String?> complaint = const Value.absent(),
+                Value<String?> investigations = const Value.absent(),
+                Value<String?> diagnosis = const Value.absent(),
+                Value<String?> medication = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => RecordsCompanion.insert(
@@ -3531,6 +3879,11 @@ class $$RecordsTableTableManager
                 hospital: hospital,
                 doctor: doctor,
                 notes: notes,
+                specialty: specialty,
+                complaint: complaint,
+                investigations: investigations,
+                diagnosis: diagnosis,
+                medication: medication,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
