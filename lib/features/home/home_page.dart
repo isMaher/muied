@@ -3,216 +3,639 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/db/database.dart';
+import '../../core/db/providers.dart';
+import '../../core/models/enums.dart';
+import '../../ui/tokens.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
-  void _addSheet(BuildContext context, HomeStrings s) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text(s.newRecord,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                context.go('/records/new');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.alarm_add_outlined),
-              title: Text(s.newReminder,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                context.go('/reminders');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = HomeStrings.of(context);
+    final c = MuiedColors.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final scheme = Theme.of(context).colorScheme;
     final profile = ref.watch(homeProfileProvider).value;
     final dose = ref.watch(nextDoseProvider).value;
     final appts = ref.watch(upcomingAppointmentsProvider).value ?? const [];
     final records = ref.watch(recentRecordsProvider).value ?? const [];
     final now = ref.watch(homeClockProvider)();
-    final timeFmt = DateFormat.jm(lang);
-    final dayTime = DateFormat.MMMd(lang).add_jm();
-    final dateFmt = DateFormat.yMMMd(lang);
     final name = (profile?.name ?? '').trim();
 
+    // The focus item: whichever comes first, dose or appointment.
+    final appt = appts.isEmpty ? null : appts.first;
+    final doseFirst = dose != null &&
+        (appt == null || !appt.scheduledAt.isBefore(dose.time));
+    final upcomingAfterFocus = [
+      if (dose != null && !doseFirst) dose,
+      ...appts.skip(doseFirst || appt == null ? 0 : 1),
+    ];
+
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          Container(
-            color: scheme.primaryContainer,
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 16),
-            child: SafeArea(
-              bottom: false,
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                    child: const Icon(Icons.person_outline),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(name.isEmpty ? s.fallbackName : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onPrimaryContainer)),
-                  ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: scheme.error),
-                    onPressed: () => context.go('/more/sos'),
-                    icon: const Icon(Icons.emergency_outlined, size: 20),
-                    label: Text(s.sos,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ),
-                ],
+      backgroundColor: c.primaryDeep,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _HomeHeaderBand(
+              greeting: s.greeting(now.hour, name.isNotEmpty),
+              name: name.isEmpty ? s.fallbackName : name,
+              date: DateFormat.MMMMEEEEd(lang).format(now),
+              sosLabel: s.sos,
+              onSos: () => context.go('/more/sos'),
+            ),
+            Expanded(
+              child: _HomeSheet(
+                child: ListView(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                      Space.screen, Space.xxl, Space.screen, Space.x4),
+                  children: [
+                    _SectionTitleRow(
+                      title: s.nextUp,
+                      trailing: _ThinButton(
+                        label: s.add,
+                        filled: true,
+                        onPressed: () => _showAddSheet(context, s),
+                      ),
+                    ),
+                    const SizedBox(height: Space.m),
+                    if (doseFirst)
+                      _NextUpCard(
+                        key: ValueKey('dose-${dose.medicine.id}-${dose.time}'),
+                        icon: Icons.medication_outlined,
+                        title: dose.medicine.name,
+                        subtitle: [
+                          if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
+                          DateFormat.jm(lang).format(dose.time),
+                        ].join(' · '),
+                        big: s.bigCountdown(dose.time.difference(now)),
+                        caption: s.untilDose,
+                        actionLabel: s.taken,
+                        doneLabel: s.takenDone,
+                        onAction: () => ref
+                            .read(medicinesRepositoryProvider)
+                            .markTaken(dose.medicine.id, dose.time, now),
+                      )
+                    else if (appt != null)
+                      _NextUpCard(
+                        icon: Icons.event_outlined,
+                        title: appt.title,
+                        subtitle:
+                            DateFormat.MMMd(lang).add_jm().format(appt.scheduledAt),
+                        big: s.bigCountdown(appt.scheduledAt.difference(now)),
+                        caption: s.untilAppointment,
+                        actionLabel: s.viewReminders,
+                        onAction: () => context.go('/reminders'),
+                        navigates: true,
+                      )
+                    else
+                      _QuietEmpty(
+                        title: s.allClear,
+                        body: s.allClearHint,
+                        icon: Icons.check_circle_outline,
+                      ),
+                    const SizedBox(height: Space.x3),
+                    _SectionTitleRow(
+                      title: s.myRecords,
+                      trailing: _TextLink(
+                          label: s.showAll,
+                          onPressed: () => context.go('/records')),
+                    ),
+                    const SizedBox(height: Space.s),
+                    if (records.isEmpty)
+                      _QuietEmpty(
+                        title: s.addFirstRecord,
+                        body: s.recordsEmpty,
+                        icon: Icons.description_outlined,
+                        onTap: () => context.go('/records/new'),
+                      )
+                    else
+                      for (var i = 0; i < records.length; i++) ...[
+                        if (i > 0) _Hairline(color: c.line),
+                        _HomeRow(
+                          icon: _recordIcon(records[i].type),
+                          title: records[i].title,
+                          subtitle: records[i].notes.trim().isEmpty
+                              ? records[i].hospital
+                              : records[i].notes,
+                          meta: DateFormat.yMMMd(lang).format(records[i].date),
+                          onTap: () => context.push('/records/${records[i].id}'),
+                        ),
+                      ],
+                    const SizedBox(height: Space.x3),
+                    _SectionTitleRow(
+                      title: s.myReminders,
+                      trailing: _TextLink(
+                          label: s.showAll,
+                          onPressed: () => context.go('/reminders')),
+                    ),
+                    const SizedBox(height: Space.s),
+                    if (dose == null && appts.isEmpty)
+                      _QuietEmpty(
+                        title: s.addFirstReminder,
+                        body: s.remindersEmpty,
+                        icon: Icons.notifications_none,
+                        onTap: () => context.go('/reminders'),
+                      )
+                    else ...[
+                      for (var i = 0; i < upcomingAfterFocus.length; i++) ...[
+                        if (i > 0) _Hairline(color: c.line),
+                        _reminderRow(upcomingAfterFocus[i], s, lang, now),
+                      ],
+                      if (upcomingAfterFocus.isEmpty)
+                        _TextLink(
+                            label: s.viewReminders,
+                            onPressed: () => context.go('/reminders')),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.all(16),
-            child: Column(
-              children: [
-                _SectionCard(
-                  title: s.myRecords,
-                  showAll: s.showAll,
-                  onShowAll: () => context.go('/records'),
-                  children: records.isEmpty
-                      ? [
-                          _EmptyTile(
-                              text: s.addFirstRecord,
-                              onTap: () => context.go('/records/new'))
-                        ]
-                      : [
-                          for (final r in records)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(r.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
-                              subtitle: Text(
-                                  r.notes.trim().isEmpty ? r.hospital : r.notes,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
-                              trailing: Text(dateFmt.format(r.date),
-                                  style: Theme.of(context).textTheme.labelSmall),
-                              onTap: () => context.push('/records/${r.id}'),
-                            ),
-                        ],
-                ),
-                const SizedBox(height: 16),
-                _SectionCard(
-                  title: s.myReminders,
-                  showAll: s.showAll,
-                  onShowAll: () => context.go('/reminders'),
-                  children: dose == null && appts.isEmpty
-                      ? [
-                          _EmptyTile(
-                              text: s.addFirstReminder,
-                              onTap: () => context.go('/reminders'))
-                        ]
-                      : [
-                          if (dose != null)
-                            _ReminderTile(
-                              icon: Icons.medication_outlined,
-                              title:
-                                  '${dose.medicine.name}${dose.medicine.dose.isEmpty ? '' : ' · ${dose.medicine.dose}'}',
-                              subtitle:
-                                  '${s.nextDose} · ${timeFmt.format(dose.time)}',
-                              chip: s.countdown(dose.time.difference(now)),
-                            ),
-                          for (final a in appts)
-                            _ReminderTile(
-                              icon: Icons.event_outlined,
-                              title: a.title,
-                              subtitle:
-                                  '${s.appointment} · ${dayTime.format(a.scheduledAt)}',
-                              chip: s.countdown(a.scheduledAt.difference(now)),
-                            ),
-                        ],
-                ),
-                const SizedBox(height: 72),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        elevation: 0,
-        focusElevation: 0,
-        hoverElevation: 0,
-        highlightElevation: 0,
-        onPressed: () => _addSheet(context, s),
-        icon: const Icon(Icons.add),
-        label: Text(s.add, style: const TextStyle(fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _reminderRow(Object item, HomeStrings s, String lang, DateTime now) {
+    if (item is NextDose) {
+      return _HomeRow(
+        icon: Icons.medication_outlined,
+        title: item.medicine.name,
+        subtitle: [
+          if (item.medicine.dose.isNotEmpty) item.medicine.dose,
+          DateFormat.jm(lang).format(item.time),
+        ].join(' · '),
+        meta: s.countdown(item.time.difference(now)),
+      );
+    }
+    final a = item as Appointment;
+    return _HomeRow(
+      icon: Icons.event_outlined,
+      title: a.title,
+      subtitle:
+          '${s.appointment} · ${DateFormat.MMMd(lang).add_jm().format(a.scheduledAt)}',
+      meta: s.countdown(a.scheduledAt.difference(now)),
+    );
+  }
+}
+
+IconData _recordIcon(RecordType t) => switch (t) {
+      RecordType.visit => Icons.local_hospital_outlined,
+      RecordType.lab => Icons.science_outlined,
+      RecordType.prescription => Icons.medication_liquid_outlined,
+      RecordType.imaging => Icons.image_outlined,
+      RecordType.vaccine => Icons.vaccines_outlined,
+      RecordType.other => Icons.description_outlined,
+    };
+
+void _showAddSheet(BuildContext context, HomeStrings s) {
+  final c = MuiedColors.of(context);
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: c.surface,
+    elevation: 0,
+    showDragHandle: false,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section))),
+    builder: (sheet) => _HomeAddSheet(
+      s: s,
+      onPick: (route) {
+        Navigator.of(sheet).pop();
+        context.go(route);
+      },
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Private visual pieces. Later swappable for shared lib/ui components.
+// ---------------------------------------------------------------------------
+
+/// Teal band with a faint document-line pattern, greeting, date and SOS pill.
+class _HomeHeaderBand extends StatelessWidget {
+  const _HomeHeaderBand({
+    required this.greeting,
+    required this.name,
+    required this.date,
+    required this.sosLabel,
+    required this.onSos,
+  });
+  final String greeting, name, date, sosLabel;
+  final VoidCallback onSos;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    const onBand = Color(0xFFFFFFFF);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+              painter: _DocumentLinesPainter(
+                  color: onBand.withValues(alpha: 0.07))),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.screen, Space.m, Space.screen, Space.x3 + Space.s),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    onTap: onSos,
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 32),
+                      padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: Space.m),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.danger,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(sosLabel,
+                          style: MuiedType.label.copyWith(
+                              color: onBand, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.l),
+              Text(greeting,
+                  style: MuiedType.label
+                      .copyWith(color: onBand.withValues(alpha: 0.8))),
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MuiedType.display.copyWith(color: onBand)),
+              const SizedBox(height: Space.xs),
+              Text(date,
+                  style: MuiedType.label
+                      .copyWith(color: onBand.withValues(alpha: 0.8))),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DocumentLinesPainter extends CustomPainter {
+  _DocumentLinesPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    // Paper outline bleeding off the top, with lines inside it.
+    final w = size.width;
+    final left = w * 0.52;
+    final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, -20, w * 0.62, size.height * 1.1),
+        const Radius.circular(Radii.section));
+    canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+    for (var i = 0; i < 4; i++) {
+      final y = size.height * (0.28 + i * 0.16);
+      final len = (i == 3 ? 0.22 : 0.4) * w;
+      canvas.drawLine(Offset(left + 24, y), Offset(left + 24 + len, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DocumentLinesPainter old) => old.color != color;
+}
+
+/// Overlapping content sheet with a 28 top radius.
+class _HomeSheet extends StatelessWidget {
+  const _HomeSheet({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: c.background,
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Radii.hero)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+class _SectionTitleRow extends StatelessWidget {
+  const _SectionTitleRow({required this.title, required this.trailing});
+  final String title;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(title,
+              style: MuiedType.headline.copyWith(color: c.ink)),
+        ),
+        trailing,
+      ],
+    );
+  }
+}
+
+class _ThinButton extends StatelessWidget {
+  const _ThinButton(
+      {required this.label, required this.onPressed, this.filled = false});
+  final String label;
+  final VoidCallback onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final fg = filled
+        ? (Theme.of(context).brightness == Brightness.dark
+            ? c.background
+            : Colors.white)
+        : c.primary;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: filled ? c.primary : Colors.transparent,
+            border: filled ? null : Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(Radii.control),
+          ),
+          child: Text(label,
+              style: MuiedType.label
+                  .copyWith(color: fg, fontWeight: FontWeight.w600)),
+        ),
       ),
     );
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard(
-      {required this.title,
-      required this.showAll,
-      required this.onShowAll,
-      required this.children});
-  final String title;
-  final String showAll;
-  final VoidCallback onShowAll;
-  final List<Widget> children;
+class _TextLink extends StatelessWidget {
+  const _TextLink({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    final c = MuiedColors.of(context);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            widthFactor: 1,
+            child: Text(label,
+                style: MuiedType.label
+                    .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+          ),
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
-                ),
-                TextButton(onPressed: onShowAll, child: Text(showAll)),
-              ],
+    );
+  }
+}
+
+class _Hairline extends StatelessWidget {
+  const _Hairline({required this.color});
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(height: 1, color: color);
+}
+
+/// Focus card: large countdown, one action.
+class _NextUpCard extends StatefulWidget {
+  const _NextUpCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.big,
+    required this.caption,
+    required this.actionLabel,
+    required this.onAction,
+    this.doneLabel,
+    this.navigates = false,
+  });
+  final IconData icon;
+  final String title, subtitle, big, caption, actionLabel;
+  final String? doneLabel;
+  final VoidCallback onAction;
+  final bool navigates;
+
+  @override
+  State<_NextUpCard> createState() => _NextUpCardState();
+}
+
+class _NextUpCardState extends State<_NextUpCard> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return AnimatedContainer(
+      duration: Motion.fast,
+      curve: Motion.curve,
+      padding: const EdgeInsetsDirectional.all(Space.xl),
+      decoration: BoxDecoration(
+        color: _done ? c.surfaceMuted : c.accentSoft,
+        borderRadius: BorderRadius.circular(Radii.section),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(widget.icon, size: 20, color: c.primary),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Text(widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MuiedType.headline.copyWith(color: c.ink)),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Text(widget.subtitle,
+              style: MuiedType.label.copyWith(color: c.inkMuted)),
+          const SizedBox(height: Space.l),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(widget.big,
+                style: MuiedType.number.copyWith(
+                    fontSize: 44,
+                    height: 52 / 44,
+                    color: _done ? c.inkMuted : c.primaryDeepOnSoft(context))),
+          ),
+          Text(widget.caption,
+              style: MuiedType.label.copyWith(color: c.inkMuted)),
+          const SizedBox(height: Space.l),
+          if (_done && widget.doneLabel != null)
+            Row(children: [
+              Icon(Icons.check, size: 18, color: c.success),
+              const SizedBox(width: Space.s),
+              Text(widget.doneLabel!,
+                  style: MuiedType.label
+                      .copyWith(color: c.success, fontWeight: FontWeight.w600)),
+            ])
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _ThinButton(
+                label: widget.actionLabel,
+                filled: true,
+                onPressed: () {
+                  widget.onAction();
+                  if (!widget.navigates) setState(() => _done = true);
+                },
+              ),
             ),
-            ...children,
+        ],
+      ),
+    );
+  }
+}
+
+extension on MuiedColors {
+  Color primaryDeepOnSoft(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? accent : primaryDeep;
+}
+
+/// Quiet per-section empty state: one sentence and one tap target.
+class _QuietEmpty extends StatelessWidget {
+  const _QuietEmpty(
+      {required this.title, required this.body, required this.icon, this.onTap});
+  final String title, body;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Semantics(
+      button: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsetsDirectional.all(Space.l),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(Radii.section),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 28, color: c.inkMuted),
+              const SizedBox(width: Space.l),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: MuiedType.label.copyWith(
+                            color: onTap != null ? c.primary : c.ink,
+                            fontWeight: FontWeight.w600)),
+                    Text(body,
+                        style:
+                            MuiedType.caption.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeRow extends StatelessWidget {
+  const _HomeRow(
+      {required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.meta,
+      this.onTap});
+  final IconData icon;
+  final String title, subtitle, meta;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration:
+                  BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+              child: Icon(icon, size: 20, color: c.primary),
+            ),
+            const SizedBox(width: Space.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MuiedType.body.copyWith(
+                          color: c.ink, fontWeight: FontWeight.w600)),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuiedType.label.copyWith(color: c.inkMuted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.s),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 104),
+              child: Text(meta,
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
+            ),
           ],
         ),
       ),
@@ -220,71 +643,70 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
-class _EmptyTile extends StatelessWidget {
-  const _EmptyTile({required this.text, required this.onTap});
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(Icons.add_circle_outline,
-            color: Theme.of(context).colorScheme.primary),
-        title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
-        onTap: onTap,
-      );
-}
-
-class _ReminderTile extends StatelessWidget {
-  const _ReminderTile(
-      {required this.icon,
-      required this.title,
-      required this.subtitle,
-      required this.chip});
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String chip;
+class _HomeAddSheet extends StatelessWidget {
+  const _HomeAddSheet({required this.s, required this.onPick});
+  final HomeStrings s;
+  final void Function(String route) onPick;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 8, end: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: scheme.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
+    final c = MuiedColors.of(context);
+    Widget choice(IconData icon, String title, String hint, String route) =>
+        GestureDetector(
+          onTap: () => onPick(route),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                    color: c.accentSoft,
+                    borderRadius: BorderRadius.circular(Radii.control)),
+                child: Icon(icon, color: c.primary),
+              ),
+              const SizedBox(width: Space.l),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: MuiedType.headline.copyWith(color: c.ink)),
+                    Text(hint,
+                        style: MuiedType.label.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+              ),
+            ]),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(999),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.screen, Space.m, Space.screen, Space.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: c.line, borderRadius: BorderRadius.circular(2))),
             ),
-            child: Text(chip,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSecondaryContainer)),
-          ),
-        ],
+            const SizedBox(height: Space.l),
+            choice(Icons.description_outlined, s.addRecord, s.addRecordHint,
+                '/records/new'),
+            _Hairline(color: c.line),
+            choice(Icons.medication_outlined, s.medicineReminder, s.medicineHint,
+                '/reminders/medicine/new'),
+            _Hairline(color: c.line),
+            choice(Icons.event_outlined, s.appointmentAdd, s.appointmentHint,
+                '/reminders/appointment/new'),
+          ],
+        ),
       ),
     );
   }

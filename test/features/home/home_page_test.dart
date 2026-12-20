@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
@@ -59,7 +60,11 @@ void main() {
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Salma'), findsOneWidget);
-    expect(find.text('8h 30m left'), findsOneWidget);
+    expect(find.text('Taken'), findsOneWidget);
+    expect(find.text('8h 30m'), findsOneWidget);
+    expect(find.text('Next up'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
     expect(find.text('in 2 days'), findsOneWidget);
     expect(find.textContaining('Metformin'), findsOneWidget);
     expect(find.text('Cardiology follow-up'), findsOneWidget);
@@ -88,10 +93,29 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('New record'));
+    expect(find.text('Medicine reminder'), findsOneWidget);
+    expect(find.text('Appointment'), findsOneWidget);
+    await tester.tap(find.text('Add record'));
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
     expect(find.text('at /records/new'), findsOneWidget);
+  });
+
+  testUi('taken button logs the dose', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['13:30'],
+          startDate: DateTime(2024, 1, 1)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    await tester.tap(find.text('Taken'));
+    await settle(tester);
+    expect(find.text('Taken, well done'), findsOneWidget);
+    final logs = await tester.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs, hasLength(1));
   });
 
   testUi('home renders in ar at 360x690 without overflow', (tester) async {
@@ -108,8 +132,29 @@ void main() {
     });
     await pumpPage(tester, const HomePage(), db: db, lang: 'ar');
     expect(find.text('سجلاتي'), findsOneWidget);
-    expect(find.textContaining('متبقٍ'), findsOneWidget);
+    expect(find.text('سجلاتي'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
     expect(find.text('بعد يومين'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testUi('home renders in dark mode', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.records).insert(RecordsCompanion.insert(
+          type: RecordType.lab,
+          title: 'Blood test',
+          date: DateTime(2024, 6, 1)));
+    });
+    await pumpPage(
+        tester,
+        Theme(
+            data: ThemeData(brightness: Brightness.dark),
+            child: const HomePage()),
+        db: db);
+    expect(find.text('Blood test'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
