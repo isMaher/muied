@@ -21,8 +21,13 @@ class FakeService implements NotificationService {
   int cancelAllCalls = 0;
   @override
   Future<void> init() async {}
+  int permissionRequests = 0;
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return true;
+  }
+
   @override
   Future<void> schedule(
     int id,
@@ -611,6 +616,29 @@ void main() {
       await t.runAsync(() => initReminders(container));
       await t.pumpAndSettle();
       expect(find.text('appt 5'), findsOneWidget);
+      expect(fake.permissionRequests, 0, reason: 'no prompt at launch');
     });
+  });
+
+  test('saving a reminder asks for permission, then resyncs', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(appointmentsRepositoryProvider)
+        .add(
+          AppointmentsCompanion.insert(
+            title: 'new',
+            scheduledAt: DateTime(2024, 6, 20, 10),
+          ),
+        );
+    await c.read(remindersSyncProvider).afterReminderSaved(now);
+    expect(fake.permissionRequests, 1);
+    expect(fake.scheduled, hasLength(2));
   });
 }

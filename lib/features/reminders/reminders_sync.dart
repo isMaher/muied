@@ -43,6 +43,15 @@ class RemindersSync {
     return (_queued ??= Completer<void>()).future;
   }
 
+  /// After the user saves a reminder: ask for notification (and, once,
+  /// exact-alarm) permission, then resync. Asking here instead of at launch
+  /// means the prompt comes with context; the OS shows the dialog only while
+  /// the choice is still open.
+  Future<void> afterReminderSaved(DateTime now) async {
+    await service.requestPermission();
+    await resyncAll(now);
+  }
+
   Future<void> _run(DateTime now) async {
     try {
       await _resync(now);
@@ -107,11 +116,11 @@ final remindersSyncProvider = Provider<RemindersSync>(
 );
 
 /// Startup hook: init notifications, reschedule everything, and open the
-/// screen of the notification that launched the app, if any.
-Future<bool> initReminders(ProviderContainer container) async {
+/// screen of the notification that launched the app, if any. Permission is
+/// not asked here; see [RemindersSync.afterReminderSaved].
+Future<void> initReminders(ProviderContainer container) async {
   final service = container.read(notificationServiceProvider);
   await service.init();
-  final granted = await service.requestPermission();
   final launch = await service.launchResponse();
   if (launch != null) {
     await container.read(notificationResponseHandlerProvider)(launch);
@@ -119,5 +128,4 @@ Future<bool> initReminders(ProviderContainer container) async {
   await container
       .read(remindersSyncProvider)
       .resyncAll(container.read(reminderClockProvider)());
-  return granted;
 }
