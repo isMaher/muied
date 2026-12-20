@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home-screen widget. Defaults until the app first saves its own texts,
+         which follow the app language. -->
+    <string name="widget_description">Next dose and a quick SOS button</string>
+    <string name="widget_header">Next dose</string>
+    <string name="widget_empty">No doses left today</string>
+    <string name="widget_stale">Open the app to update</string>
+    <string name="widget_sos">SOS</string>
+    <string name="widget_sos_description">SOS, open emergency numbers</string>
+</resources>
