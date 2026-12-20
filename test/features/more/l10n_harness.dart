@@ -6,8 +6,9 @@ import '../../support/harness.dart' show settle;
 import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
-import 'package:mouid/features/home/home_data.dart';
+import 'package:mouid/core/time/now.dart';
 import 'package:mouid/l10n/l10n.dart';
+import 'package:mouid/core/time/time_format.dart';
 
 final testNow = DateTime(2024, 6, 15, 12);
 
@@ -19,6 +20,7 @@ Future<void> pumpL10nPage(
   String lang = 'en',
   List<Override> overrides = const [],
 }) async {
+  useWesternDigits();
   tester.view.physicalSize = const Size(360, 690);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -34,7 +36,7 @@ Future<void> pumpL10nPage(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
-      homeClockProvider.overrideWithValue(() => testNow),
+      clockProvider.overrideWithValue(() => testNow),
       ...overrides,
     ],
     child: MaterialApp.router(

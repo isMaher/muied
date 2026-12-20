@@ -35,23 +35,29 @@ class MedicinesRepository {
     await (_db.delete(_db.medicines)..where((m) => m.id.equals(id))).go();
   }
 
-  /// Idempotent: one row per (medicine, scheduled time).
+  /// Idempotent: one row per (medicine, scheduled time). Taken and skipped
+  /// replace each other.
   Future<void> logDose(
     int medicineId,
     DateTime scheduled, {
     DateTime? takenAt,
+    DateTime? skippedAt,
   }) async {
     final row = DoseLogsCompanion.insert(
       medicineId: medicineId,
       scheduledAt: scheduled,
       takenAt: Value(takenAt),
+      skippedAt: Value(skippedAt),
     );
     await _db
         .into(_db.doseLogs)
         .insert(
           row,
           onConflict: DoUpdate(
-            (_) => DoseLogsCompanion(takenAt: Value(takenAt)),
+            (_) => DoseLogsCompanion(
+              takenAt: Value(takenAt),
+              skippedAt: Value(skippedAt),
+            ),
             target: [_db.doseLogs.medicineId, _db.doseLogs.scheduledAt],
           ),
         );
@@ -62,6 +68,21 @@ class MedicinesRepository {
     DateTime scheduled,
     DateTime takenAt,
   ) => logDose(medicineId, scheduled, takenAt: takenAt);
+
+  Future<void> markSkipped(
+    int medicineId,
+    DateTime scheduled,
+    DateTime skippedAt,
+  ) => logDose(medicineId, scheduled, skippedAt: skippedAt);
+
+  /// Undo: the dose goes back to not logged.
+  Future<void> clearDose(int medicineId, DateTime scheduled) async {
+    await (_db.delete(_db.doseLogs)..where(
+          (d) =>
+              d.medicineId.equals(medicineId) & d.scheduledAt.equals(scheduled),
+        ))
+        .go();
+  }
 
   Stream<List<DoseLog>> watchDosesForDay(DateTime day) {
     final start = DateTime(day.year, day.month, day.day);

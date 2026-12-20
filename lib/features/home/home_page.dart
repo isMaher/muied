@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
+import '../../core/time/now.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
@@ -22,7 +24,7 @@ class HomePage extends ConsumerWidget {
     final dose = ref.watch(nextDoseProvider).value;
     final appts = ref.watch(upcomingAppointmentsProvider).value ?? const [];
     final records = ref.watch(recentRecordsProvider).value ?? const [];
-    final now = ref.watch(homeClockProvider)();
+    final now = ref.watch(nowProvider);
     final name = (profile?.name ?? '').trim();
 
     // The focus item: whichever comes first, dose or appointment.
@@ -69,7 +71,7 @@ class HomePage extends ConsumerWidget {
                         title: dose.medicine.name,
                         subtitle: [
                           if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
-                          DateFormat.jm(lang).format(dose.time),
+                          formatTime(context, dose.time),
                         ].join(' · '),
                         big: s.bigCountdown(dose.time.difference(now)),
                         caption: s.untilDose,
@@ -77,14 +79,24 @@ class HomePage extends ConsumerWidget {
                         doneLabel: s.takenDone,
                         onAction: () => ref
                             .read(medicinesRepositoryProvider)
-                            .markTaken(dose.medicine.id, dose.time, now),
+                            .markTaken(dose.medicine.id, dose.time,
+                                ref.read(clockProvider)()),
+                        dose: _DoseLogActions(
+                          strings: s,
+                          onSkip: () => ref
+                              .read(medicinesRepositoryProvider)
+                              .markSkipped(dose.medicine.id, dose.time,
+                                  ref.read(clockProvider)()),
+                          onUndo: () => ref
+                              .read(medicinesRepositoryProvider)
+                              .clearDose(dose.medicine.id, dose.time),
+                        ),
                       )
                     else if (appt != null)
                       _NextUpCard(
                         icon: Icons.event_outlined,
                         title: appt.title,
-                        subtitle:
-                            DateFormat.MMMd(lang).add_jm().format(appt.scheduledAt),
+                        subtitle: formatDateTime(context, appt.scheduledAt),
                         big: s.bigCountdown(appt.scheduledAt.difference(now)),
                         caption: s.untilAppointment,
                         actionLabel: s.viewReminders,
@@ -143,7 +155,7 @@ class HomePage extends ConsumerWidget {
                     else ...[
                       for (var i = 0; i < upcomingAfterFocus.length; i++) ...[
                         if (i > 0) _Hairline(color: c.line),
-                        _reminderRow(upcomingAfterFocus[i], s, lang, now),
+                        _reminderRow(context, upcomingAfterFocus[i], s, now),
                       ],
                       if (upcomingAfterFocus.isEmpty)
                         _TextLink(
@@ -160,14 +172,15 @@ class HomePage extends ConsumerWidget {
     );
   }
 
-  Widget _reminderRow(Object item, HomeStrings s, String lang, DateTime now) {
+  Widget _reminderRow(
+      BuildContext context, Object item, HomeStrings s, DateTime now) {
     if (item is NextDose) {
       return _HomeRow(
         icon: Icons.medication_outlined,
         title: item.medicine.name,
         subtitle: [
           if (item.medicine.dose.isNotEmpty) item.medicine.dose,
-          DateFormat.jm(lang).format(item.time),
+          formatTime(context, item.time),
         ].join(' · '),
         meta: s.countdown(item.time.difference(now)),
       );
@@ -177,7 +190,7 @@ class HomePage extends ConsumerWidget {
       icon: Icons.event_outlined,
       title: a.title,
       subtitle:
-          '${s.appointment} · ${DateFormat.MMMd(lang).add_jm().format(a.scheduledAt)}',
+          '${s.appointment} · ${formatDateTime(context, a.scheduledAt)}',
       meta: s.countdown(a.scheduledAt.difference(now)),
     );
   }
@@ -433,7 +446,18 @@ class _Hairline extends StatelessWidget {
   Widget build(BuildContext context) => Container(height: 1, color: color);
 }
 
-/// Focus card: large countdown, one action.
+/// Skip and Undo for a dose card. Undo is offered in a snackbar and next to
+/// the done label.
+class _DoseLogActions {
+  const _DoseLogActions(
+      {required this.strings, required this.onSkip, required this.onUndo});
+  final HomeStrings strings;
+  final VoidCallback onSkip, onUndo;
+}
+
+enum _Logged { none, taken, skipped }
+
+/// Focus card: large countdown, one main action.
 class _NextUpCard extends StatefulWidget {
   const _NextUpCard({
     super.key,
@@ -445,12 +469,14 @@ class _NextUpCard extends StatefulWidget {
     required this.actionLabel,
     required this.onAction,
     this.doneLabel,
+    this.dose,
     this.navigates = false,
   });
   final IconData icon;
   final String title, subtitle, big, caption, actionLabel;
   final String? doneLabel;
   final VoidCallback onAction;
+  final _DoseLogActions? dose;
   final bool navigates;
 
   @override
@@ -458,17 +484,46 @@ class _NextUpCard extends StatefulWidget {
 }
 
 class _NextUpCardState extends State<_NextUpCard> {
-  bool _done = false;
+  _Logged _logged = _Logged.none;
+
+  void _log(_Logged kind) {
+    final dose = widget.dose;
+    if (kind == _Logged.skipped) {
+      dose!.onSkip();
+    } else {
+      widget.onAction();
+    }
+    if (widget.navigates) return;
+    setState(() => _logged = kind);
+    if (dose == null) return;
+    final s = dose.strings;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(
+            kind == _Logged.taken ? s.doseTakenSnack : s.doseSkippedSnack),
+        action: SnackBarAction(label: s.undo, onPressed: _undo),
+      ));
+  }
+
+  void _undo() {
+    widget.dose?.onUndo();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _logged = _Logged.none);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    final done = _logged != _Logged.none;
+    final dose = widget.dose;
     return AnimatedContainer(
       duration: Motion.fast,
       curve: Motion.curve,
       padding: const EdgeInsetsDirectional.all(Space.xl),
       decoration: BoxDecoration(
-        color: _done ? c.surfaceMuted : c.accentSoft,
+        color: done ? c.surfaceMuted : c.accentSoft,
         borderRadius: BorderRadius.circular(Radii.section),
       ),
       child: Column(
@@ -497,31 +552,46 @@ class _NextUpCardState extends State<_NextUpCard> {
                 style: MuiedType.number.copyWith(
                     fontSize: 44,
                     height: 52 / 44,
-                    color: _done ? c.inkMuted : c.primaryDeepOnSoft(context))),
+                    color: done ? c.inkMuted : c.primaryDeepOnSoft(context))),
           ),
           Text(widget.caption,
               style: MuiedType.label.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.l),
-          if (_done && widget.doneLabel != null)
+          if (done && widget.doneLabel != null)
             Row(children: [
-              Icon(Icons.check, size: 18, color: c.success),
+              Icon(_logged == _Logged.taken ? Icons.check : Icons.redo,
+                  size: 18,
+                  color: _logged == _Logged.taken ? c.success : c.inkMuted),
               const SizedBox(width: Space.s),
-              Text(widget.doneLabel!,
-                  style: MuiedType.label
-                      .copyWith(color: c.success, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Text(
+                    _logged == _Logged.taken || dose == null
+                        ? widget.doneLabel!
+                        : dose.strings.skippedDone,
+                    style: MuiedType.label.copyWith(
+                        color: _logged == _Logged.taken
+                            ? c.success
+                            : c.inkMuted,
+                        fontWeight: FontWeight.w600)),
+              ),
+              if (dose != null)
+                _TextLink(label: dose.strings.undo, onPressed: _undo),
             ])
           else
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _ThinButton(
+            Row(children: [
+              _ThinButton(
                 label: widget.actionLabel,
                 filled: true,
-                onPressed: () {
-                  widget.onAction();
-                  if (!widget.navigates) setState(() => _done = true);
-                },
+                onPressed: () => _log(_Logged.taken),
               ),
-            ),
+              if (dose != null) ...[
+                const SizedBox(width: Space.s),
+                _ThinButton(
+                  label: dose.strings.skip,
+                  onPressed: () => _log(_Logged.skipped),
+                ),
+              ],
+            ]),
         ],
       ),
     );

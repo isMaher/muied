@@ -1,22 +1,18 @@
 import '../../core/db/database.dart';
 import '../../core/notifications/schedule.dart';
+import '../../core/text/ar_plural.dart';
 
-String _digits(int n, bool ar) {
-  final s = n.toString();
-  if (!ar) return s;
-  const d = '٠١٢٣٤٥٦٧٨٩';
-  return s.split('').map((c) => d[int.parse(c)]).join();
-}
+// Arabic uses Western digits, the same as intl's `ar` dates and times.
 
-/// "2h 13m left" / "متبقٍ ٢س ١٣د".
+/// "2h 13m left" / "متبقٍ 2س 13د".
 String durationLeft(Duration d, bool ar) {
   final total = d.inMinutes < 0 ? 0 : d.inMinutes;
   final h = total ~/ 60;
   final m = total % 60;
   final parts = <String>[];
   if (ar) {
-    if (h > 0) parts.add('${_digits(h, ar)}س');
-    if (m > 0 || h == 0) parts.add('${_digits(m, ar)}د');
+    if (h > 0) parts.add('$hس');
+    if (m > 0 || h == 0) parts.add('$mد');
     return 'متبقٍ ${parts.join(' ')}';
   }
   if (h > 0) parts.add('${h}h');
@@ -24,13 +20,17 @@ String durationLeft(Duration d, bool ar) {
   return '${parts.join(' ')} left';
 }
 
-/// "3 times left" / "٣ مرات متبقية".
+/// "3 times left" / "3 مرات متبقية".
 String timesLeft(int n, bool ar) {
   if (!ar) return n == 1 ? '1 time left' : '$n times left';
-  if (n == 1) return 'مرة واحدة متبقية';
-  if (n == 2) return 'مرتان متبقيتان';
-  if (n <= 10) return '${_digits(n, ar)} مرات متبقية';
-  return '${_digits(n, ar)} مرة متبقية';
+  return arPlural(
+    n,
+    one: 'مرة واحدة متبقية',
+    two: 'مرتان متبقيتان',
+    few: '$n مرات متبقية',
+    many: '$n مرة متبقية',
+    other: '$n مرة متبقية',
+  );
 }
 
 /// "in 2 days" / "بعد يومين".
@@ -45,9 +45,14 @@ String inDays(int n, bool ar) {
   return switch (n) {
     0 => 'اليوم',
     1 => 'غداً',
-    2 => 'بعد يومين',
-    <= 10 => 'بعد ${_digits(n, ar)} أيام',
-    _ => 'بعد ${_digits(n, ar)} يوماً',
+    _ => arPlural(
+      n,
+      one: 'بعد يوم',
+      two: 'بعد يومين',
+      few: 'بعد $n أيام',
+      many: 'بعد $n يوماً',
+      other: 'بعد $n يوم',
+    ),
   };
 }
 

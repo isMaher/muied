@@ -34,10 +34,10 @@ void main() {
     expect(durationLeft(const Duration(minutes: 5), false), '5m left');
     expect(
       durationLeft(const Duration(hours: 2, minutes: 13), true),
-      'متبقٍ ٢س ١٣د',
+      'متبقٍ 2س 13د',
     );
     expect(timesLeft(3, false), '3 times left');
-    expect(timesLeft(3, true), '٣ مرات متبقية');
+    expect(timesLeft(3, true), '3 مرات متبقية');
     expect(inDays(2, false), 'in 2 days');
     expect(inDays(2, true), 'بعد يومين');
   });
@@ -62,7 +62,7 @@ void main() {
     );
     expect(
       appointmentChip(appt(DateTime(2024, 6, 15, 14, 13)), now, true),
-      'متبقٍ ٢س ١٣د',
+      'متبقٍ 2س 13د',
     );
     expect(appointmentChip(appt(DateTime(2024, 6, 1)), now, false), isNull);
   });

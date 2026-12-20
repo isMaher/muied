@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
@@ -15,7 +16,7 @@ final uriLauncherProvider = Provider<Future<bool> Function(Uri)>(
 
 final _sosMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
     .watch(medicinesRepositoryProvider)
-    .watchActive(ref.watch(homeClockProvider)()));
+    .watchActive(ref.watch(todayProvider)));
 
 class SosPage extends ConsumerWidget {
   const SosPage({super.key});

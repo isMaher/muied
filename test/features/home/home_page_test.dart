@@ -157,4 +157,61 @@ void main() {
     expect(find.text('Blood test'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  Future<AppDatabase> withDose(WidgetTester tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['13:30'],
+          startDate: DateTime(2024, 1, 1)));
+    });
+    return db;
+  }
+
+  final snackUndo =
+      find.descendant(of: find.byType(SnackBar), matching: find.text('Undo'));
+
+  testUi('taken can be undone from the snackbar', (tester) async {
+    final db = await withDose(tester);
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('1:30 PM'), findsWidgets);
+    await tester.tap(find.text('Taken'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1)); // snackbar slides in
+    expect(find.text('Dose marked as taken'), findsOneWidget);
+    expect(await tester.runAsync(() => db.select(db.doseLogs).get()),
+        hasLength(1));
+    await tester.tap(snackUndo);
+    await settle(tester);
+    expect(await tester.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
+    expect(find.text('Taken, well done'), findsNothing);
+    expect(find.text('Taken'), findsOneWidget);
+  });
+
+  testUi('skip logs a skipped dose and can be undone inline', (tester) async {
+    final db = await withDose(tester);
+    await pumpPage(tester, const HomePage(), db: db);
+    await tester.tap(find.text('Skip'));
+    await settle(tester);
+    expect(find.text('Skipped'), findsOneWidget);
+    final logs = await tester.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs!.single.skippedAt, isNotNull);
+    expect(logs.single.takenAt, isNull);
+    await tester.tap(find
+        .descendant(of: find.byType(ListView), matching: find.text('Undo'))
+        .first);
+    await settle(tester);
+    expect(await tester.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
+    expect(find.text('Skip'), findsOneWidget);
+  });
+
+  testUi('Arabic card shows one digit system', (tester) async {
+    final db = await withDose(tester);
+    await pumpPage(tester, const HomePage(), db: db, lang: 'ar');
+    expect(find.textContaining('1:30 م'), findsWidgets);
+    expect(find.text('1س 30د'), findsOneWidget);
+    expect(find.textContaining(RegExp('[٠-٩]')), findsNothing);
+  });
 }

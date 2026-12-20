@@ -2510,8 +2510,25 @@ class $DoseLogsTable extends DoseLogs with TableInfo<$DoseLogsTable, DoseLog> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _skippedAtMeta = const VerificationMeta(
+    'skippedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, medicineId, scheduledAt, takenAt];
+  late final GeneratedColumn<DateTime> skippedAt = GeneratedColumn<DateTime>(
+    'skipped_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    medicineId,
+    scheduledAt,
+    takenAt,
+    skippedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2552,6 +2569,12 @@ class $DoseLogsTable extends DoseLogs with TableInfo<$DoseLogsTable, DoseLog> {
         takenAt.isAcceptableOrUnknown(data['taken_at']!, _takenAtMeta),
       );
     }
+    if (data.containsKey('skipped_at')) {
+      context.handle(
+        _skippedAtMeta,
+        skippedAt.isAcceptableOrUnknown(data['skipped_at']!, _skippedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2581,6 +2604,10 @@ class $DoseLogsTable extends DoseLogs with TableInfo<$DoseLogsTable, DoseLog> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}taken_at'],
       ),
+      skippedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}skipped_at'],
+      ),
     );
   }
 
@@ -2595,11 +2622,15 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
   final int medicineId;
   final DateTime scheduledAt;
   final DateTime? takenAt;
+
+  /// Set when the user chose Skip; a row has at most one of taken/skipped.
+  final DateTime? skippedAt;
   const DoseLog({
     required this.id,
     required this.medicineId,
     required this.scheduledAt,
     this.takenAt,
+    this.skippedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2609,6 +2640,9 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
     map['scheduled_at'] = Variable<DateTime>(scheduledAt);
     if (!nullToAbsent || takenAt != null) {
       map['taken_at'] = Variable<DateTime>(takenAt);
+    }
+    if (!nullToAbsent || skippedAt != null) {
+      map['skipped_at'] = Variable<DateTime>(skippedAt);
     }
     return map;
   }
@@ -2621,6 +2655,9 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
       takenAt: takenAt == null && nullToAbsent
           ? const Value.absent()
           : Value(takenAt),
+      skippedAt: skippedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(skippedAt),
     );
   }
 
@@ -2634,6 +2671,7 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
       medicineId: serializer.fromJson<int>(json['medicineId']),
       scheduledAt: serializer.fromJson<DateTime>(json['scheduledAt']),
       takenAt: serializer.fromJson<DateTime?>(json['takenAt']),
+      skippedAt: serializer.fromJson<DateTime?>(json['skippedAt']),
     );
   }
   @override
@@ -2644,6 +2682,7 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
       'medicineId': serializer.toJson<int>(medicineId),
       'scheduledAt': serializer.toJson<DateTime>(scheduledAt),
       'takenAt': serializer.toJson<DateTime?>(takenAt),
+      'skippedAt': serializer.toJson<DateTime?>(skippedAt),
     };
   }
 
@@ -2652,11 +2691,13 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
     int? medicineId,
     DateTime? scheduledAt,
     Value<DateTime?> takenAt = const Value.absent(),
+    Value<DateTime?> skippedAt = const Value.absent(),
   }) => DoseLog(
     id: id ?? this.id,
     medicineId: medicineId ?? this.medicineId,
     scheduledAt: scheduledAt ?? this.scheduledAt,
     takenAt: takenAt.present ? takenAt.value : this.takenAt,
+    skippedAt: skippedAt.present ? skippedAt.value : this.skippedAt,
   );
   DoseLog copyWithCompanion(DoseLogsCompanion data) {
     return DoseLog(
@@ -2668,6 +2709,7 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
           ? data.scheduledAt.value
           : this.scheduledAt,
       takenAt: data.takenAt.present ? data.takenAt.value : this.takenAt,
+      skippedAt: data.skippedAt.present ? data.skippedAt.value : this.skippedAt,
     );
   }
 
@@ -2677,13 +2719,15 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
           ..write('id: $id, ')
           ..write('medicineId: $medicineId, ')
           ..write('scheduledAt: $scheduledAt, ')
-          ..write('takenAt: $takenAt')
+          ..write('takenAt: $takenAt, ')
+          ..write('skippedAt: $skippedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, medicineId, scheduledAt, takenAt);
+  int get hashCode =>
+      Object.hash(id, medicineId, scheduledAt, takenAt, skippedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2691,7 +2735,8 @@ class DoseLog extends DataClass implements Insertable<DoseLog> {
           other.id == this.id &&
           other.medicineId == this.medicineId &&
           other.scheduledAt == this.scheduledAt &&
-          other.takenAt == this.takenAt);
+          other.takenAt == this.takenAt &&
+          other.skippedAt == this.skippedAt);
 }
 
 class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
@@ -2699,17 +2744,20 @@ class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
   final Value<int> medicineId;
   final Value<DateTime> scheduledAt;
   final Value<DateTime?> takenAt;
+  final Value<DateTime?> skippedAt;
   const DoseLogsCompanion({
     this.id = const Value.absent(),
     this.medicineId = const Value.absent(),
     this.scheduledAt = const Value.absent(),
     this.takenAt = const Value.absent(),
+    this.skippedAt = const Value.absent(),
   });
   DoseLogsCompanion.insert({
     this.id = const Value.absent(),
     required int medicineId,
     required DateTime scheduledAt,
     this.takenAt = const Value.absent(),
+    this.skippedAt = const Value.absent(),
   }) : medicineId = Value(medicineId),
        scheduledAt = Value(scheduledAt);
   static Insertable<DoseLog> custom({
@@ -2717,12 +2765,14 @@ class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
     Expression<int>? medicineId,
     Expression<DateTime>? scheduledAt,
     Expression<DateTime>? takenAt,
+    Expression<DateTime>? skippedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (medicineId != null) 'medicine_id': medicineId,
       if (scheduledAt != null) 'scheduled_at': scheduledAt,
       if (takenAt != null) 'taken_at': takenAt,
+      if (skippedAt != null) 'skipped_at': skippedAt,
     });
   }
 
@@ -2731,12 +2781,14 @@ class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
     Value<int>? medicineId,
     Value<DateTime>? scheduledAt,
     Value<DateTime?>? takenAt,
+    Value<DateTime?>? skippedAt,
   }) {
     return DoseLogsCompanion(
       id: id ?? this.id,
       medicineId: medicineId ?? this.medicineId,
       scheduledAt: scheduledAt ?? this.scheduledAt,
       takenAt: takenAt ?? this.takenAt,
+      skippedAt: skippedAt ?? this.skippedAt,
     );
   }
 
@@ -2755,6 +2807,9 @@ class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
     if (takenAt.present) {
       map['taken_at'] = Variable<DateTime>(takenAt.value);
     }
+    if (skippedAt.present) {
+      map['skipped_at'] = Variable<DateTime>(skippedAt.value);
+    }
     return map;
   }
 
@@ -2764,7 +2819,8 @@ class DoseLogsCompanion extends UpdateCompanion<DoseLog> {
           ..write('id: $id, ')
           ..write('medicineId: $medicineId, ')
           ..write('scheduledAt: $scheduledAt, ')
-          ..write('takenAt: $takenAt')
+          ..write('takenAt: $takenAt, ')
+          ..write('skippedAt: $skippedAt')
           ..write(')'))
         .toString();
   }
@@ -5139,12 +5195,14 @@ typedef $$DoseLogsTableCreateCompanionBuilder = DoseLogsCompanion Function({
   required int medicineId,
   required DateTime scheduledAt,
   Value<DateTime?> takenAt,
+  Value<DateTime?> skippedAt,
 });
 typedef $$DoseLogsTableUpdateCompanionBuilder = DoseLogsCompanion Function({
   Value<int> id,
   Value<int> medicineId,
   Value<DateTime> scheduledAt,
   Value<DateTime?> takenAt,
+  Value<DateTime?> skippedAt,
 });
 
 final class $$DoseLogsTableReferences
@@ -5190,6 +5248,11 @@ class $$DoseLogsTableFilterComposer
 
   ColumnFilters<DateTime> get takenAt => $composableBuilder(
     column: $table.takenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get skippedAt => $composableBuilder(
+    column: $table.skippedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5241,6 +5304,11 @@ class $$DoseLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get skippedAt => $composableBuilder(
+    column: $table.skippedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$MedicinesTableOrderingComposer get medicineId {
     final $$MedicinesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5284,6 +5352,9 @@ class $$DoseLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get takenAt =>
       $composableBuilder(column: $table.takenAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get skippedAt =>
+      $composableBuilder(column: $table.skippedAt, builder: (column) => column);
 
   $$MedicinesTableAnnotationComposer get medicineId {
     final $$MedicinesTableAnnotationComposer composer = $composerBuilder(
@@ -5341,11 +5412,13 @@ class $$DoseLogsTableTableManager
                 Value<int> medicineId = const Value.absent(),
                 Value<DateTime> scheduledAt = const Value.absent(),
                 Value<DateTime?> takenAt = const Value.absent(),
+                Value<DateTime?> skippedAt = const Value.absent(),
               }) => DoseLogsCompanion(
                 id: id,
                 medicineId: medicineId,
                 scheduledAt: scheduledAt,
                 takenAt: takenAt,
+                skippedAt: skippedAt,
               ),
           createCompanionCallback:
               ({
@@ -5353,11 +5426,13 @@ class $$DoseLogsTableTableManager
                 required int medicineId,
                 required DateTime scheduledAt,
                 Value<DateTime?> takenAt = const Value.absent(),
+                Value<DateTime?> skippedAt = const Value.absent(),
               }) => DoseLogsCompanion.insert(
                 id: id,
                 medicineId: medicineId,
                 scheduledAt: scheduledAt,
                 takenAt: takenAt,
+                skippedAt: skippedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

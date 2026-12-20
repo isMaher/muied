@@ -11,6 +11,7 @@ import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
@@ -63,6 +64,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         notificationServiceProvider.overrideWithValue(fake),
         reminderClockProvider.overrideWithValue(() => now),
+        clockProvider.overrideWithValue(() => now),
         reminderLanguageProvider.overrideWithValue(() => lang),
       ],
     );
@@ -317,21 +319,25 @@ void main() {
     testWidgets('page with doses, appointments and medicines', (t) async {
       phone(t);
       await t.runAsync(() async {
-        await db.into(db.medicines).insert(
-          MedicinesCompanion.insert(
-            name: 'باراسيتامول طويل الاسم جداً للاختبار',
-            timesOfDay: ['08:00', '12:30', '21:00'],
-            startDate: DateTime(2024, 1, 1),
-            dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
-          ),
-        );
-        await db.into(db.appointments).insert(
-          AppointmentsCompanion.insert(
-            title: 'موعد متابعة مع طبيب القلب في المستشفى',
-            scheduledAt: DateTime(2024, 6, 17, 10),
-            hospital: const Value('مستشفى الملك فهد التخصصي'),
-          ),
-        );
+        await db
+            .into(db.medicines)
+            .insert(
+              MedicinesCompanion.insert(
+                name: 'باراسيتامول طويل الاسم جداً للاختبار',
+                timesOfDay: ['08:00', '12:30', '21:00'],
+                startDate: DateTime(2024, 1, 1),
+                dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
+              ),
+            );
+        await db
+            .into(db.appointments)
+            .insert(
+              AppointmentsCompanion.insert(
+                title: 'موعد متابعة مع طبيب القلب في المستشفى',
+                scheduledAt: DateTime(2024, 6, 17, 10),
+                hospital: const Value('مستشفى الملك فهد التخصصي'),
+              ),
+            );
       });
       await pump(t, lang: 'ar');
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
@@ -368,5 +374,71 @@ void main() {
       expect(find.text('ذكّرني قبل'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+  });
+
+  testWidgets('a due dose can be skipped, and the skip undone', (t) async {
+    await t.runAsync(
+      () => db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Panadol',
+              timesOfDay: ['08:00'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          ),
+    );
+    await pump(t);
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Skip'));
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(find.text('Skipped'), findsOneWidget);
+    expect(find.text('Dose skipped'), findsOneWidget);
+    var logs = await t.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs!.single.skippedAt, now);
+    expect(logs.single.takenAt, isNull);
+
+    await t.tap(
+      find.descendant(of: find.byType(SnackBar), matching: find.text('Undo')),
+    );
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    logs = await t.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs, isEmpty);
+    expect(find.text('Skipped'), findsNothing);
+    expect(find.text('Taken'), findsOneWidget);
+  });
+
+  testWidgets('taken is undone from the row', (t) async {
+    await t.runAsync(
+      () => db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Panadol',
+              timesOfDay: ['11:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          ),
+    );
+    await pump(t);
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    // 12-hour, as the test device is set; one formatter for every time.
+    expect(find.text('11:30 AM'), findsWidgets);
+    await t.tap(find.text('Taken'));
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(find.text('Dose marked as taken'), findsOneWidget);
+    await t.tap(
+      find
+          .descendant(of: find.byType(ListView), matching: find.text('Undo'))
+          .first,
+    );
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+    expect(await t.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
   });
 }
