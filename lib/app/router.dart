@@ -7,7 +7,13 @@ import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
 import '../features/profile/profile_page.dart';
 import '../l10n/l10n.dart';
-import 'placeholder_page.dart';
+import '../features/doctor_ai/doctor_ai_page.dart';
+import '../features/doctor_ai/ai_settings_section.dart';
+import '../features/home/home_page.dart';
+import '../features/records/records_routes.dart';
+import '../features/reminders/reminders_routes.dart';
+import '../features/share/share_page.dart';
+import '../features/sos/sos_page.dart';
 import 'settings.dart';
 import 'shell.dart';
 
@@ -18,57 +24,37 @@ final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 // replaces only the lines of its own block.
 //
 // Placeholder helper for routes whose real page lands in a later task.
-Widget _soon(BuildContext c, String title) => PlaceholderPage(title: title);
 
 // ---- home route (task 6) ----
-Widget _homeBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabHome);
+Widget _homeBuilder(BuildContext c, GoRouterState s) => const HomePage();
 
 // ---- records routes (task 3) ----
-Widget _recordsBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabRecords);
-Widget _recordNewBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabRecords);
-Widget _recordDetailBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabRecords);
-Widget _recordEditBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabRecords);
+Widget _recordsBuilder(BuildContext c, GoRouterState s) => const RecordsPage();
 final _recordsSubRoutes = <RouteBase>[
-  GoRoute(path: 'new', parentNavigatorKey: rootNavigatorKey, builder: _recordNewBuilder),
-  GoRoute(path: ':id', parentNavigatorKey: rootNavigatorKey, builder: _recordDetailBuilder, routes: [
-    GoRoute(path: 'edit', parentNavigatorKey: rootNavigatorKey, builder: _recordEditBuilder),
-  ]),
+  for (final r in recordsSubRoutes())
+    GoRoute(path: r.path, parentNavigatorKey: rootNavigatorKey, builder: r.builder, routes: [
+      for (final c in r.routes.cast<GoRoute>())
+        GoRoute(path: c.path, parentNavigatorKey: rootNavigatorKey, builder: c.builder),
+    ]),
 ];
 
 // ---- reminders routes (task 4) ----
-Widget _remindersBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabReminders);
-Widget _medicineNewBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabReminders);
-Widget _medicineEditBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabReminders);
-Widget _appointmentNewBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabReminders);
-Widget _appointmentEditBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabReminders);
+Widget _remindersBuilder(BuildContext c, GoRouterState s) => const RemindersPage();
 final _remindersSubRoutes = <RouteBase>[
-  GoRoute(path: 'medicine/new', parentNavigatorKey: rootNavigatorKey, builder: _medicineNewBuilder),
-  GoRoute(path: 'medicine/:id', parentNavigatorKey: rootNavigatorKey, builder: _medicineEditBuilder),
-  GoRoute(path: 'appointment/new', parentNavigatorKey: rootNavigatorKey, builder: _appointmentNewBuilder),
-  GoRoute(path: 'appointment/:id', parentNavigatorKey: rootNavigatorKey, builder: _appointmentEditBuilder),
+  for (final r in remindersSubRoutes())
+    GoRoute(path: r.path, parentNavigatorKey: rootNavigatorKey, builder: r.builder),
 ];
 
 // ---- doctor route (task 5) ----
-Widget _doctorBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.tabDoctor);
+Widget _doctorBuilder(BuildContext c, GoRouterState s) => const DoctorAiPage();
 
 // ---- more routes owned by task 6: sos, share, settings ----
-Widget _sosBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.moreSos);
-Widget _shareBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.moreShare);
-Widget _settingsBuilder(BuildContext c, GoRouterState s) =>
-    _soon(c, c.l10n.moreSettings);
+Widget _sosBuilder(BuildContext c, GoRouterState s) => const SosPage();
+Widget _shareBuilder(BuildContext c, GoRouterState s) => const SharePage();
+Widget _settingsBuilder(BuildContext c, GoRouterState s) => Scaffold(
+      appBar: AppBar(title: Text(c.l10n.moreSettings)),
+      body: ListView(padding: const EdgeInsets.all(16), children: const [AiSettingsSection()]),
+    );
 
 // ---- more routes owned by task 2 (do not edit): profile, about ----
 Widget _profileBuilder(BuildContext c, GoRouterState s) => const ProfilePage();
