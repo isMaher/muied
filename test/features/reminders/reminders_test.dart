@@ -46,8 +46,13 @@ class FakeService implements NotificationService {
 
   @override
   Future<void> cancel(int id) async {}
+  int timezoneRefreshes = 0;
   @override
-  Future<bool> refreshTimezone() async => false;
+  Future<bool> refreshTimezone() async {
+    timezoneRefreshes++;
+    return false;
+  }
+
   NotificationResponse? launch;
   @override
   Future<NotificationResponse?> launchResponse() async => launch;
@@ -674,5 +679,41 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(fake.cancelAllCalls, 2);
     expect(fake.titles, ['Time for your medicine']);
+  });
+
+  testWidgets('returning to the app refreshes the timezone and resyncs', (
+    t,
+  ) async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderClockProvider.overrideWithValue(() => now),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    final listener = resyncOnResume(c);
+    addTearDown(listener.dispose);
+    for (final st in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(st);
+    }
+    expect(fake.cancelAllCalls, 0);
+    await t.runAsync(() async {
+      for (final st in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        t.binding.handleAppLifecycleStateChanged(st);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(fake.timezoneRefreshes, 1);
+    expect(fake.cancelAllCalls, 1);
   });
 }

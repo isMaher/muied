@@ -87,11 +87,12 @@ class LocalNotificationService implements NotificationService {
   final Future<void> Function(NotificationResponse response)? onResponse;
 
   final _plugin = FlutterLocalNotificationsPlugin();
-  bool _ready = false;
+  Future<void>? _init;
 
   @override
-  Future<void> init() async {
-    if (_ready) return;
+  Future<void> init() => _init ??= _initialize();
+
+  Future<void> _initialize() async {
     tzdata.initializeTimeZones();
     await refreshTimezone();
     await _plugin.initialize(
@@ -106,7 +107,6 @@ class LocalNotificationService implements NotificationService {
       onDidReceiveNotificationResponse: (r) => onResponse?.call(r),
       onDidReceiveBackgroundNotificationResponse: notificationBackgroundHandler,
     );
-    _ready = true;
   }
 
   /// Points tz.local at the device zone. When the zone name cannot be read

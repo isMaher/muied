@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show Locale;
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -149,3 +150,18 @@ void Function() resyncOnLocaleChange(ProviderContainer container) {
   );
   return sub.close;
 }
+
+/// Resyncs each time the app returns to the foreground: tops up one-off
+/// doses, follows a timezone change (travel) and uses an exact-alarm
+/// permission granted in settings meanwhile. Dispose to stop.
+AppLifecycleListener resyncOnResume(ProviderContainer container) =>
+    AppLifecycleListener(
+      onResume: () async {
+        final service = container.read(notificationServiceProvider);
+        await service.init();
+        await service.refreshTimezone();
+        await container
+            .read(remindersSyncProvider)
+            .resyncAll(container.read(reminderClockProvider)());
+      },
+    );
