@@ -278,6 +278,35 @@ void main() {
       expect(await msg(500), 'HTTP 500');
     });
 
+    test('falls back to reasoning, errors when both empty', () async {
+      Future<String> run(Map<String, dynamic> m) async {
+        final c = MockClient((r) async {
+          expect(jsonDecode(r.body)['max_tokens'], 1200);
+          return http.Response(
+            jsonEncode({
+              'choices': [
+                {'message': m},
+              ],
+            }),
+            200,
+          );
+        });
+        try {
+          return await OpenAiCompatibleClient(
+            'http://h',
+            'm',
+            c,
+          ).chat(const [ChatMessage('user', 'hi')]).join();
+        } on AiException catch (e) {
+          return 'ERR ${e.message}';
+        }
+      }
+
+      expect(await run({'content': null, 'reasoning': 'thought'}), 'thought');
+      expect(await run({'content': '', 'reasoning': 'r'}), 'r');
+      expect(await run({'content': ''}), 'ERR Bad response');
+    });
+
     test('configured logic', () {
       expect(const AiConfig().isConfigured, isFalse);
       expect(const AiConfig(apiKey: 'k').isConfigured, isTrue);

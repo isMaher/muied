@@ -59,6 +59,7 @@ class OpenAiCompatibleClient implements AiClient {
               'model': model,
               'messages': history.map((m) => m.toJson()).toList(),
               'stream': false,
+              'max_tokens': 1200,
             }),
           )
           .timeout(const Duration(seconds: 60));
@@ -72,9 +73,17 @@ class OpenAiCompatibleClient implements AiClient {
         throw AiException('HTTP ${res.statusCode}');
       }
       final data = jsonDecode(utf8.decode(res.bodyBytes));
-      final content = data['choices'][0]['message']['content'];
-      if (content is! String) throw AiException('Bad response');
-      yield content;
+      final msg = data['choices'][0]['message'];
+      String? text;
+      for (final k in ['content', 'reasoning']) {
+        final v = msg[k];
+        if (v is String && v.trim().isNotEmpty) {
+          text = v;
+          break;
+        }
+      }
+      if (text == null) throw AiException('Bad response');
+      yield text;
     } on AiException {
       rethrow;
     } catch (e) {

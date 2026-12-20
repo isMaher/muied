@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const defaultAiEndpoint = 'https://openrouter.ai/api';
-const defaultAiModel = 'meta-llama/llama-3.3-70b-instruct:free';
+const defaultAiModel = 'openrouter/free';
 
 bool isOpenRouter(String endpoint) {
   final host = Uri.tryParse(endpoint.trim())?.host.toLowerCase() ?? '';
