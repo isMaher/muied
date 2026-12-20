@@ -237,6 +237,9 @@ class RemReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // With large text the trailing pill moves under the subtitle so the
+    // title keeps its width and can wrap.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.control),
@@ -260,7 +263,7 @@ class RemReminderTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: stacked ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.body.copyWith(
                       fontWeight: _semibold,
@@ -270,14 +273,18 @@ class RemReminderTile extends StatelessWidget {
                   if (subtitle.isNotEmpty)
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: stacked ? 3 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: MuiedType.label.copyWith(color: c.inkMuted),
                     ),
+                  if (stacked && trailing != null) ...[
+                    const SizedBox(height: Space.xs),
+                    trailing!,
+                  ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
+            if (!stacked && trailing != null) ...[
               const SizedBox(width: Space.s),
               trailing!,
             ],
