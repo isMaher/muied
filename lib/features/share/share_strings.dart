@@ -51,6 +51,10 @@ class ShareStrings {
   String get notes => _t('Notes', 'ملاحظات');
   String get times => _t('Times', 'الأوقات');
   String get generated => _t('Created with Muied', 'أُنشئ بواسطة مُعِدّ');
+  String createdOn(String date) => _t('Created on $date', 'تاريخ الإنشاء: $date');
+  String get enteredByPatient => _t(
+      'Entered by the patient. Not reviewed by a clinician.',
+      'أدخل المريض هذه البيانات، ولم يراجعها طبيب.');
 
   String sexLabel(Sex s) => switch (s) {
         Sex.male => _t('Male', 'ذكر'),
