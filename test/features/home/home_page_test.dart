@@ -134,6 +134,49 @@ void main() {
     expect(logs, hasLength(1));
   });
 
+  testUi('a dose logged before a restart shows as done', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['13:30'],
+          startDate: DateTime(2024, 1, 1)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    await tester.tap(find.text('Taken'));
+    await settle(tester);
+    // Restart: a fresh ProviderScope (new container) on the same database.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Taken, well done'), findsOneWidget);
+    expect(find.text('Taken'), findsNothing);
+  });
+
+  testUi('a skipped dose in the database shows as skipped', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      final id = await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['13:30'],
+          startDate: DateTime(2024, 1, 1)));
+      await db.into(db.doseLogs).insert(DoseLogsCompanion.insert(
+          medicineId: id,
+          scheduledAt: DateTime(2024, 6, 15, 13, 30),
+          skippedAt: Value(DateTime(2024, 6, 15, 11))));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Skipped'), findsOneWidget);
+    expect(find.text('Taken'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(find.text('Taken'), findsOneWidget);
+    final logs = await tester.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs, isEmpty);
+  });
+
   testUi('home renders in ar at 360x690 without overflow', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);

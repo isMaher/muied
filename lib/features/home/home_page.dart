@@ -22,6 +22,7 @@ class HomePage extends ConsumerWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final profile = ref.watch(homeProfileProvider).value;
     final dose = ref.watch(nextDoseProvider).value;
+    final doseLogged = ref.watch(nextDoseLogStateProvider);
     final appts = ref.watch(upcomingAppointmentsProvider).value ?? const [];
     final records = ref.watch(recentRecordsProvider).value ?? const [];
     final now = ref.watch(nowProvider);
@@ -77,6 +78,7 @@ class HomePage extends ConsumerWidget {
                         caption: s.untilDose,
                         actionLabel: s.taken,
                         doneLabel: s.takenDone,
+                        logged: doseLogged,
                         onAction: () => ref
                             .read(medicinesRepositoryProvider)
                             .markTaken(dose.medicine.id, dose.time,
@@ -455,8 +457,6 @@ class _DoseLogActions {
   final VoidCallback onSkip, onUndo;
 }
 
-enum _Logged { none, taken, skipped }
-
 /// Focus card: large countdown, one main action.
 class _NextUpCard extends StatefulWidget {
   const _NextUpCard({
@@ -471,6 +471,7 @@ class _NextUpCard extends StatefulWidget {
     this.doneLabel,
     this.dose,
     this.navigates = false,
+    this.logged = DoseLogState.none,
   });
   final IconData icon;
   final String title, subtitle, big, caption, actionLabel;
@@ -479,16 +480,25 @@ class _NextUpCard extends StatefulWidget {
   final _DoseLogActions? dose;
   final bool navigates;
 
+  /// Stored log state, so a dose logged before a restart shows as done.
+  final DoseLogState logged;
+
   @override
   State<_NextUpCard> createState() => _NextUpCardState();
 }
 
 class _NextUpCardState extends State<_NextUpCard> {
-  _Logged _logged = _Logged.none;
+  late DoseLogState _logged = widget.logged;
 
-  void _log(_Logged kind) {
+  @override
+  void didUpdateWidget(_NextUpCard old) {
+    super.didUpdateWidget(old);
+    if (widget.logged != old.logged) _logged = widget.logged;
+  }
+
+  void _log(DoseLogState kind) {
     final dose = widget.dose;
-    if (kind == _Logged.skipped) {
+    if (kind == DoseLogState.skipped) {
       dose!.onSkip();
     } else {
       widget.onAction();
@@ -501,7 +511,7 @@ class _NextUpCardState extends State<_NextUpCard> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(
-            kind == _Logged.taken ? s.doseTakenSnack : s.doseSkippedSnack),
+            kind == DoseLogState.taken ? s.doseTakenSnack : s.doseSkippedSnack),
         action: SnackBarAction(label: s.undo, onPressed: _undo),
       ));
   }
@@ -510,13 +520,13 @@ class _NextUpCardState extends State<_NextUpCard> {
     widget.dose?.onUndo();
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    setState(() => _logged = _Logged.none);
+    setState(() => _logged = DoseLogState.none);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final done = _logged != _Logged.none;
+    final done = _logged != DoseLogState.none;
     final dose = widget.dose;
     return AnimatedContainer(
       duration: Motion.fast,
@@ -559,17 +569,17 @@ class _NextUpCardState extends State<_NextUpCard> {
           const SizedBox(height: Space.l),
           if (done && widget.doneLabel != null)
             Row(children: [
-              Icon(_logged == _Logged.taken ? Icons.check : Icons.redo,
+              Icon(_logged == DoseLogState.taken ? Icons.check : Icons.redo,
                   size: 18,
-                  color: _logged == _Logged.taken ? c.success : c.inkMuted),
+                  color: _logged == DoseLogState.taken ? c.success : c.inkMuted),
               const SizedBox(width: Space.s),
               Expanded(
                 child: Text(
-                    _logged == _Logged.taken || dose == null
+                    _logged == DoseLogState.taken || dose == null
                         ? widget.doneLabel!
                         : dose.strings.skippedDone,
                     style: MuiedType.label.copyWith(
-                        color: _logged == _Logged.taken
+                        color: _logged == DoseLogState.taken
                             ? c.success
                             : c.inkMuted,
                         fontWeight: FontWeight.w600)),
@@ -582,13 +592,13 @@ class _NextUpCardState extends State<_NextUpCard> {
               _ThinButton(
                 label: widget.actionLabel,
                 filled: true,
-                onPressed: () => _log(_Logged.taken),
+                onPressed: () => _log(DoseLogState.taken),
               ),
               if (dose != null) ...[
                 const SizedBox(width: Space.s),
                 _ThinButton(
                   label: dose.strings.skip,
-                  onPressed: () => _log(_Logged.skipped),
+                  onPressed: () => _log(DoseLogState.skipped),
                 ),
               ],
             ]),
