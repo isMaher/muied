@@ -10,6 +10,7 @@ import '../../core/db/providers.dart';
 import '../../core/notifications/notification_service.dart'
     show reminderLanguageProvider;
 import '../../core/time/now.dart';
+import '../reminders/data/medicines_repository.dart';
 import 'widget_data.dart';
 
 /// Android provider class of the next-dose widget.
@@ -56,12 +57,21 @@ class WidgetSync {
       (prev, next) => _refreshNow(),
     );
     // Taken, skipped or undone from any screen or a notification action.
+    // Follows the repository so the watch survives a restore or a delete
+    // all, which reopen the database.
     final clock = c.read(clockProvider);
-    c
-        .read(medicinesRepositoryProvider)
-        .watchDosesForDay(clock())
-        .skip(1)
-        .listen((_) => _refreshNow());
+    StreamSubscription<Object?>? doses;
+    c.listen<MedicinesRepository>(
+      medicinesRepositoryProvider,
+      (_, repo) {
+        unawaited(doses?.cancel());
+        doses = repo
+            .watchDosesForDay(clock())
+            .skip(1)
+            .listen((_) => _refreshNow(), onError: (Object _) {});
+      },
+      fireImmediately: true,
+    );
     HomeWidget.launches(routeForWidgetUri).listen(
       (route) => c.read(routerProvider).go(route),
       onError: (Object _) {},
