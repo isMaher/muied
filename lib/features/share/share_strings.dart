@@ -29,6 +29,14 @@ class ShareStrings {
   String medicinesCount(int n) => _t(n == 0 ? 'None active' : '$n active', n == 0 ? 'لا يوجد أدوية فعّالة' : '$n فعّالة');
   String get recordsSection => _t('Records', 'السجلات');
   String selectedCount(int a, int b) => _t('$a of $b selected', 'تم تحديد $a من $b');
+  String get optional => _t('Optional', 'اختياري');
+  String get includePhotos => _t('Include photos', 'تضمين الصور');
+  String get includePhotosHint => _t('Photos attached to the selected records. PDF files are listed by name.',
+      'الصور المرفقة بالسجلات المحددة. ملفات PDF تُذكر بأسمائها.');
+  String get includeAdherence =>
+      _t('Include medicine adherence (last 30 days)', 'تضمين الالتزام بالأدوية (آخر 30 يوماً)');
+  String get includeAdherenceHint => _t('Doses taken out of doses due, per medicine',
+      'الجرعات المأخوذة من الجرعات المستحقة لكل دواء');
   String get failed => _t('Could not create the PDF', 'تعذر إنشاء ملف PDF');
 
   // PDF content
@@ -50,6 +58,14 @@ class ShareStrings {
   String get doctor => _t('Doctor', 'الطبيب');
   String get notes => _t('Notes', 'ملاحظات');
   String get times => _t('Times', 'الأوقات');
+  String get attachedFiles => _t('Attached files', 'ملفات مرفقة');
+  String adherenceTitle(int days) =>
+      _t('Medicine adherence (last $days days)', 'الالتزام بالأدوية (آخر $days يوماً)');
+  String get medicine => _t('Medicine', 'الدواء');
+  String get takenOfDue => _t('Taken / due', 'المأخوذة / المستحقة');
+  String get percent => _t('%', 'النسبة');
+  String get noDosesDue => _t('No doses were due in this period', 'لم تكن هناك جرعات مستحقة في هذه الفترة');
+  String get scanForApp => _t('Muied app', 'تطبيق مُعِدّ');
   String get generated => _t('Created with Muied', 'أُنشئ بواسطة مُعِدّ');
   String createdOn(String date) => _t('Created on $date', 'تاريخ الإنشاء: $date');
   String get enteredByPatient => _t(
