@@ -19,13 +19,30 @@ class RemindersStrings {
   String get title => _t('Reminders', 'التذكيرات');
   String get medicines => _t('Medicines', 'الأدوية');
   String get appointments => _t('Appointments', 'المواعيد');
-  String get todayDoses => _t("Today's doses", 'جرعات اليوم');
+  String get todayDoses => _t('Today', 'اليوم');
   String get noDosesToday =>
       _t('No doses scheduled today.', 'لا توجد جرعات اليوم.');
   String get taken => _t('Taken', 'تم أخذها');
   String get takenDone => _t('Taken', 'تم');
-  String get addMedicine => _t('Add medicine', 'إضافة دواء');
-  String get addAppointment => _t('Add appointment', 'إضافة موعد');
+  String get addMedicine => _t('Medicine reminder', 'تذكير دواء');
+  String get addAppointment => _t('Appointment', 'موعد');
+  String get addMedicineHint =>
+      _t('Doses at set times each day', 'جرعات في أوقات محددة كل يوم');
+  String get addAppointmentHint =>
+      _t('A visit with a date and time', 'زيارة بتاريخ ووقت محددين');
+  String get today => _t('Today', 'اليوم');
+  String get missed => _t('Missed', 'فاتت');
+  String get later => _t('Later', 'لاحقاً');
+  String get upcomingAppointments => _t('Upcoming appointments', 'المواعيد القادمة');
+  String get myMedicines => _t('Medicines', 'الأدوية');
+  String get formLabel => _t('Form', 'الشكل');
+  String get formHint => _t('Pill, syrup, injection', 'حبوب، شراب، حقنة');
+  String get appointmentTitle => _t('Title', 'العنوان');
+  String get inactive => _t('Paused', 'متوقف');
+  String get noAppointmentsUpcoming =>
+      _t('No appointments coming up.', 'لا توجد مواعيد قادمة.');
+  String get noMedicinesSchedule =>
+      _t('No medicines scheduled.', 'لا توجد أدوية مجدولة.');
   String get noMedicines => _t('No medicines yet.', 'لا توجد أدوية بعد.');
   String get noAppointments =>
       _t('No appointments yet.', 'لا توجد مواعيد بعد.');
@@ -37,12 +54,12 @@ class RemindersStrings {
   String get dose => _t('Dose', 'الجرعة');
   String get form => _t('Form (pill, syrup...)', 'الشكل (حبوب، شراب...)');
   String get notes => _t('Notes', 'ملاحظات');
-  String get newReminder => _t('New reminder', 'تذكير جديد');
+  String get newReminder => _t('Add reminder', 'إضافة تذكير');
   String get chooseType => _t('What do you want to add?', 'ماذا تريد أن تضيف؟');
   String get all => _t('All', 'الكل');
   String get noReminders => _t('No reminders yet.', 'لا توجد تذكيرات بعد.');
   String get frequency =>
-      _t('Frequency (times of day)', 'التكرار (أوقات الجرعات)');
+      _t('Times of day', 'أوقات الجرعات');
   String get remarks => _t('Remarks', 'ملاحظات');
   String get pastAppointment => _t('Past', 'انتهى');
   String fromRecord(String title) =>

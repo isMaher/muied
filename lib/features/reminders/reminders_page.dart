@@ -5,49 +5,67 @@ import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../ui/tokens.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
 
-class _Item {
-  _Item.medicine(Medicine this.medicine, this.due) : appointment = null;
-  _Item.appointment(Appointment this.appointment)
-    : medicine = null,
-      due = appointment.scheduledAt;
-
-  final Medicine? medicine;
-  final Appointment? appointment;
-  final DateTime? due;
-}
+/// A dose later than this after its time counts as missed.
+const _missedAfter = Duration(minutes: 60);
 
 class RemindersPage extends ConsumerWidget {
   const RemindersPage({super.key});
 
   Future<void> _add(BuildContext context) async {
     final s = RemindersStrings.of(context);
+    final c = MuiedColors.of(context);
     final choice = await showModalBottomSheet<String>(
       context: context,
-      builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.all(16),
-              child: Text(s.chooseType, style: bold),
-            ),
-            ListTile(
-              leading: const Icon(Icons.medication_outlined),
-              title: Text(s.addMedicine),
-              onTap: () => c.pop('medicine'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.event_outlined),
-              title: Text(s.addAppointment),
-              onTap: () => c.pop('appointment'),
-            ),
-          ],
+      backgroundColor: c.surface,
+      elevation: 0,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section)),
+      ),
+      sheetAnimationStyle: AnimationStyle(
+        duration: Motion.sheet,
+        curve: Motion.curve,
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            0,
+            Space.screen,
+            Space.l,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: Space.l),
+                child: Text(
+                  s.chooseType,
+                  style: MuiedType.headline.copyWith(color: c.ink),
+                ),
+              ),
+              RemSheetChoice(
+                icon: Icons.medication_outlined,
+                title: s.addMedicine,
+                subtitle: s.addMedicineHint,
+                onTap: () => sheet.pop('medicine'),
+              ),
+              RemSheetChoice(
+                icon: Icons.event_outlined,
+                title: s.addAppointment,
+                subtitle: s.addAppointmentHint,
+                onTap: () => sheet.pop('appointment'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -59,204 +77,301 @@ class RemindersPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = RemindersStrings.of(context);
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final c = MuiedColors.of(context);
+    final locale = Localizations.localeOf(context);
+    final ar = locale.languageCode == 'ar';
     final filter = ref.watch(reminderFilterProvider);
     final now = ref.watch(reminderClockProvider)();
     final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
     final appts =
         ref.watch(appointmentsStreamProvider).value ?? const <Appointment>[];
     final doses = ref.watch(todayDosesProvider).value ?? const <DoseSlot>[];
-    final theme = Theme.of(context);
-    final fmt = DateFormat.yMMMd(Localizations.localeOf(context).toString())
-        .add_Hm();
+    final dateFmt = DateFormat.MMMd(locale.toString()).add_Hm();
 
-    final items =
-        <_Item>[
-          if (filter != ReminderFilter.appointments)
-            for (final m in meds) _Item.medicine(m, nextDue(m, now)),
-          if (filter != ReminderFilter.medicines)
-            for (final a in appts) _Item.appointment(a),
-        ]..sort((a, b) {
-          // Upcoming first (soonest), then items with nothing upcoming.
-          DateTime? key(_Item i) =>
-              (i.due != null && i.due!.isAfter(now)) ? i.due : null;
-          final ka = key(a), kb = key(b);
-          if (ka == null && kb == null) return 0;
-          if (ka == null) return 1;
-          if (kb == null) return -1;
-          return ka.compareTo(kb);
-        });
+    final showMeds = filter != ReminderFilter.appointments;
+    final showAppts = filter != ReminderFilter.medicines;
+    final upcoming = appts.where((a) => a.scheduledAt.isAfter(now)).toList()
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    final past = appts.where((a) => !a.scheduledAt.isAfter(now)).toList()
+      ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+    final sortedMeds = [...meds]
+      ..sort((a, b) {
+        final da = nextDue(a, now), db = nextDue(b, now);
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      });
+
+    Widget apptTile(Appointment a, {required bool isPast}) => Column(
+      children: [
+        RemReminderTile(
+          icon: Icons.event_outlined,
+          title: a.title,
+          subtitle: [
+            dateFmt.format(a.scheduledAt),
+            a.hospital,
+          ].where((e) => e.isNotEmpty).join(' · '),
+          trailing: RemCountdownPill(
+            isPast ? s.pastAppointment : appointmentChip(a, now, ar) ?? '',
+            muted: isPast,
+          ),
+          onTap: () => context.push('/reminders/appointment/${a.id}'),
+        ),
+        const RemDivider(),
+      ],
+    );
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.title, style: bold)),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.all(16),
-        children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton(
-              style: thinFilled(context),
-              onPressed: () => _add(context),
-              child: Text(s.newReminder),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final f in ReminderFilter.values)
-                ChoiceChip(
-                  label: Text(switch (f) {
-                    ReminderFilter.all => s.all,
-                    ReminderFilter.medicines => s.medicines,
-                    ReminderFilter.appointments => s.appointments,
-                  }),
-                  selected: filter == f,
-                  onSelected: (_) =>
-                      ref.read(reminderFilterProvider.notifier).set(f),
+      backgroundColor: c.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  Space.screen,
+                  Space.xl,
+                  Space.screen,
+                  Space.xl,
                 ),
-            ],
-          ),
-          if (filter != ReminderFilter.appointments) ...[
-            const SizedBox(height: 16),
-            Text(s.todayDoses, style: theme.textTheme.titleMedium?.merge(bold)),
-            const SizedBox(height: 8),
-            if (doses.isEmpty)
-              Text(s.noDosesToday)
-            else
-              for (final d in doses) _DoseTile(slot: d),
-          ],
-          const SizedBox(height: 16),
-          if (items.isEmpty)
-            Text(s.noReminders)
-          else
-            for (final i in items)
-              if (i.medicine != null)
-                _ReminderCard(
-                  icon: Icons.medication_outlined,
-                  title: i.medicine!.name,
-                  subtitle: [
-                    if (i.medicine!.dose.isNotEmpty) i.medicine!.dose,
-                    i.medicine!.timesOfDay.join('  '),
-                  ].join(' - '),
-                  chips: medicineChips(i.medicine!, now, ar),
-                  onTap: () =>
-                      context.push('/reminders/medicine/${i.medicine!.id}'),
-                )
-              else
-                _ReminderCard(
-                  icon: Icons.event_outlined,
-                  title: i.appointment!.title,
-                  subtitle: [
-                    fmt.format(i.appointment!.scheduledAt),
-                    i.appointment!.hospital,
-                  ].where((e) => e.isNotEmpty).join(' - '),
-                  chips: [
-                    appointmentChip(i.appointment!, now, ar) ??
-                        s.pastAppointment,
-                  ],
-                  onTap: () => context.push(
-                    '/reminders/appointment/${i.appointment!.id}',
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      s.title,
+                      style: MuiedType.display.copyWith(color: c.ink),
+                    ),
                   ),
-                ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReminderCard extends StatelessWidget {
-  const _ReminderCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.chips,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final List<String> chips;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card.outlined(
-      margin: const EdgeInsetsDirectional.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: bold),
-                    if (subtitle.isNotEmpty) Text(subtitle),
-                    if (chips.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
+                  const SizedBox(height: Space.l),
+                  RemSegmentedFilter(
+                    labels: [s.all, s.medicines, s.appointments],
+                    selected: ReminderFilter.values.indexOf(filter),
+                    onChanged: (i) => ref
+                        .read(reminderFilterProvider.notifier)
+                        .set(ReminderFilter.values[i]),
+                  ),
+                  if (showMeds) ...[
+                    RemSectionHeader(s.today),
+                    if (doses.isEmpty)
+                      RemEmptyState(message: s.noDosesToday)
+                    else
+                      for (var i = 0; i < doses.length; i++)
+                        _DoseRow(
+                          slot: doses[i],
+                          now: now,
+                          first: i == 0,
+                          last: i == doses.length - 1,
+                        ),
+                  ],
+                  if (showAppts) ...[
+                    RemSectionHeader(s.upcomingAppointments),
+                    if (upcoming.isEmpty && past.isEmpty)
+                      RemEmptyState(
+                        message: s.noAppointments,
+                        icon: Icons.event_outlined,
+                      )
+                    else if (upcoming.isEmpty)
+                      RemEmptyState(
+                        message: s.noAppointmentsUpcoming,
+                        icon: Icons.event_outlined,
+                      ),
+                    for (final a in upcoming) apptTile(a, isPast: false),
+                    for (final a in past) apptTile(a, isPast: true),
+                  ],
+                  if (showMeds) ...[
+                    RemSectionHeader(s.myMedicines),
+                    if (sortedMeds.isEmpty)
+                      RemEmptyState(
+                        message: s.noMedicines,
+                        icon: Icons.medication_outlined,
+                      ),
+                    for (final m in sortedMeds)
+                      Column(
                         children: [
-                          for (final c in chips)
-                            Chip(
-                              label: Text(c),
-                              visualDensity: VisualDensity.compact,
-                            ),
+                          RemReminderTile(
+                            icon: Icons.medication_outlined,
+                            title: m.name,
+                            subtitle: [
+                              if (m.dose.isNotEmpty) m.dose,
+                              m.timesOfDay.join(' · '),
+                            ].join(' · '),
+                            trailing: m.active
+                                ? null
+                                : RemCountdownPill(s.inactive, muted: true),
+                            onTap: () =>
+                                context.push('/reminders/medicine/${m.id}'),
+                          ),
+                          const RemDivider(),
                         ],
                       ),
-                    ],
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            RemBottomActionBar(
+              children: [
+                RemButton(
+                  label: s.newReminder,
+                  primary: true,
+                  onPressed: () => _add(context),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _DoseTile extends ConsumerWidget {
-  const _DoseTile({required this.slot});
+/// One row of the Today timeline: time, rail, medicine and dose, status.
+class _DoseRow extends ConsumerWidget {
+  const _DoseRow({
+    required this.slot,
+    required this.now,
+    required this.first,
+    required this.last,
+  });
   final DoseSlot slot;
+  final DateTime now;
+  final bool first, last;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = RemindersStrings.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Text(hhmm(slot.scheduledAt), style: bold),
-      title: Text(
-        [
-          slot.medicine.name,
-          slot.medicine.dose,
-        ].where((e) => e.isNotEmpty).join(' - '),
-      ),
-      trailing: slot.taken
-          ? Chip(
-              avatar: const Icon(Icons.check, size: 18),
-              label: Text(s.takenDone),
-              visualDensity: VisualDensity.compact,
-            )
-          : OutlinedButton(
-              style: thinOutlined(context),
-              onPressed: () => ref
-                  .read(medicinesRepositoryProvider)
-                  .markTaken(
-                    slot.medicine.id,
-                    slot.scheduledAt,
-                    ref.read(reminderClockProvider)(),
-                  ),
-              child: Text(s.taken),
+    final c = MuiedColors.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final at = slot.scheduledAt;
+    final missed = !slot.taken && now.isAfter(at.add(_missedAfter));
+    final later = !slot.taken && at.isAfter(now.add(_missedAfter));
+    final dot = slot.taken
+        ? c.success
+        : missed
+        ? c.danger
+        : later
+        ? c.line
+        : c.primary;
+
+    Widget status;
+    if (slot.taken) {
+      status = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check, size: 18, color: c.success),
+          const SizedBox(width: Space.xs),
+          Text(
+            s.takenDone,
+            style: MuiedType.label.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.success,
             ),
+          ),
+        ],
+      );
+    } else if (later) {
+      status = RemCountdownPill(
+        durationLeft(at.difference(now), ar),
+        muted: true,
+      );
+    } else {
+      status = RemTextAction(
+        label: s.taken,
+        onPressed: () => ref
+            .read(medicinesRepositoryProvider)
+            .markTaken(
+              slot.medicine.id,
+              slot.scheduledAt,
+              ref.read(reminderClockProvider)(),
+            ),
+      );
+    }
+
+    final subtitle = [
+      if (slot.medicine.dose.isNotEmpty) slot.medicine.dose,
+    ].join(' · ');
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 52,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                hhmm(at),
+                style: MuiedType.number.copyWith(
+                  fontSize: 16,
+                  color: later ? c.inkMuted : c.ink,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 20,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Container(
+                    width: 1,
+                    color: first ? Colors.transparent : c.line,
+                  ),
+                ),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 1,
+                    color: last ? Colors.transparent : c.line,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.m),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    slot.medicine.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MuiedType.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: slot.taken ? c.inkMuted : c.ink,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MuiedType.label.copyWith(color: c.inkMuted),
+                    ),
+                  if (missed)
+                    Text(
+                      s.missed,
+                      style: MuiedType.caption.copyWith(
+                        color: c.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Align(alignment: AlignmentDirectional.centerEnd, child: status),
+        ],
+      ),
     );
   }
 }

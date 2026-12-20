@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
+import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
@@ -175,105 +176,126 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
   @override
   Widget build(BuildContext context) {
     final s = RemindersStrings.of(context);
+    final c = MuiedColors.of(context);
     final fmt = DateFormat.yMMMd(Localizations.localeOf(context).toString())
         .add_Hm();
-    final err = Theme.of(context).colorScheme.error;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.appointmentId == null ? s.newAppointment : s.editAppointment,
-          style: bold,
-        ),
-      ),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _form,
-              child: ListView(
-                padding: const EdgeInsetsDirectional.all(16),
-                children: [
-                  if (_recordTitle != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(bottom: 12),
-                      child: Text(
-                        s.fromRecord(_recordTitle!),
-                        style: Theme.of(context).textTheme.bodySmall,
+      backgroundColor: c.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            RemFormHeader(
+              widget.appointmentId == null
+                  ? s.newAppointment
+                  : s.editAppointment,
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: !_loaded
+                  ? const Center(child: CircularProgressIndicator())
+                  : Form(
+                      key: _form,
+                      child: ListView(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.screen,
+                          Space.l,
+                          Space.screen,
+                          Space.xl,
+                        ),
+                        children: [
+                          if (_recordTitle != null)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                bottom: Space.l,
+                              ),
+                              child: Text(
+                                s.fromRecord(_recordTitle!),
+                                style: MuiedType.label.copyWith(
+                                  color: c.inkMuted,
+                                ),
+                              ),
+                            ),
+                          RemLabeledField(
+                            label: s.appointmentTitle,
+                            controller: _title,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? s.required
+                                : null,
+                          ),
+                          RemPickerField(
+                            key: const Key('appointment-date'),
+                            label: s.dateTime,
+                            value: _at == null ? null : fmt.format(_at!),
+                            placeholder: s.chooseDateTime,
+                            error: _dateError
+                                ? (_dateMessage ?? s.required)
+                                : null,
+                            icon: Icons.event_outlined,
+                            onTap: _pickDateTime,
+                          ),
+                          RemLabeledField(
+                            label: s.hospital,
+                            controller: _hospital,
+                          ),
+                          RemLabeledField(
+                            label: s.doctor,
+                            controller: _doctor,
+                          ),
+                          RemDropdownField<int>(
+                            label: s.remindBefore,
+                            value: _remindOptions.contains(_remind)
+                                ? _remind
+                                : _remindOptions[2],
+                            items: [
+                              for (final m in _remindOptions)
+                                DropdownMenuItem(
+                                  value: m,
+                                  child: Text(s.remindOption(m)),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setState(() => _remind = v ?? 60),
+                          ),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              bottom: Space.l,
+                              top: Space.xs,
+                            ),
+                            child: Text(
+                              s.dayBeforeNote,
+                              style: MuiedType.caption.copyWith(
+                                color: c.inkMuted,
+                              ),
+                            ),
+                          ),
+                          RemLabeledField(
+                            label: s.notes,
+                            controller: _notes,
+                            maxLines: 3,
+                          ),
+                          if (widget.appointmentId != null)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: RemTextAction(
+                                label: s.delete,
+                                danger: true,
+                                onPressed: _delete,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  TextFormField(
-                    controller: _title,
-                    decoration: InputDecoration(labelText: s.name),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? s.required : null,
-                  ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    key: const Key('appointment-date'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.dateTime),
-                    subtitle: Text(
-                      _at == null ? s.chooseDateTime : fmt.format(_at!),
-                    ),
-                    trailing: const Icon(Icons.event, size: 20),
-                    onTap: _pickDateTime,
-                  ),
-                  if (_dateError)
-                    Text(
-                      _dateMessage ?? s.required,
-                      style: TextStyle(color: err),
-                    ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _hospital,
-                    decoration: InputDecoration(labelText: s.hospital),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _doctor,
-                    decoration: InputDecoration(labelText: s.doctor),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: _remindOptions.contains(_remind)
-                        ? _remind
-                        : _remindOptions[2],
-                    decoration: InputDecoration(labelText: s.remindBefore),
-                    items: [
-                      for (final m in _remindOptions)
-                        DropdownMenuItem(
-                          value: m,
-                          child: Text(s.remindOption(m)),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => _remind = v ?? 60),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    s.dayBeforeNote,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _notes,
-                    decoration: InputDecoration(labelText: s.notes),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    style: thinFilled(context),
-                    onPressed: _save,
-                    child: Text(s.save),
-                  ),
-                  if (widget.appointmentId != null) ...[
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _delete,
-                      child: Text(s.delete, style: TextStyle(color: err)),
-                    ),
-                  ],
-                ],
-              ),
             ),
+            RemBottomActionBar(
+              children: [
+                RemButton(label: s.cancel, onPressed: () => context.pop()),
+                RemButton(label: s.save, primary: true, onPressed: _save),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
