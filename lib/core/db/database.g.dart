@@ -1664,6 +1664,31 @@ class $MedicinesTable extends Medicines
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _remarksMeta = const VerificationMeta(
+    'remarks',
+  );
+  @override
+  late final GeneratedColumn<String> remarks = GeneratedColumn<String>(
+    'remarks',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<int> recordId = GeneratedColumn<int>(
+    'record_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES records (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1675,6 +1700,8 @@ class $MedicinesTable extends Medicines
     endDate,
     notes,
     active,
+    remarks,
+    recordId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1737,6 +1764,18 @@ class $MedicinesTable extends Medicines
         active.isAcceptableOrUnknown(data['active']!, _activeMeta),
       );
     }
+    if (data.containsKey('remarks')) {
+      context.handle(
+        _remarksMeta,
+        remarks.isAcceptableOrUnknown(data['remarks']!, _remarksMeta),
+      );
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    }
     return context;
   }
 
@@ -1784,6 +1823,14 @@ class $MedicinesTable extends Medicines
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
       )!,
+      remarks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remarks'],
+      ),
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_id'],
+      ),
     );
   }
 
@@ -1806,6 +1853,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
   final DateTime? endDate;
   final String notes;
   final bool active;
+  final String? remarks;
+  final int? recordId;
   const Medicine({
     required this.id,
     required this.name,
@@ -1816,6 +1865,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     this.endDate,
     required this.notes,
     required this.active,
+    this.remarks,
+    this.recordId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1835,6 +1886,12 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     }
     map['notes'] = Variable<String>(notes);
     map['active'] = Variable<bool>(active);
+    if (!nullToAbsent || remarks != null) {
+      map['remarks'] = Variable<String>(remarks);
+    }
+    if (!nullToAbsent || recordId != null) {
+      map['record_id'] = Variable<int>(recordId);
+    }
     return map;
   }
 
@@ -1851,6 +1908,12 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           : Value(endDate),
       notes: Value(notes),
       active: Value(active),
+      remarks: remarks == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remarks),
+      recordId: recordId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordId),
     );
   }
 
@@ -1869,6 +1932,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       endDate: serializer.fromJson<DateTime?>(json['endDate']),
       notes: serializer.fromJson<String>(json['notes']),
       active: serializer.fromJson<bool>(json['active']),
+      remarks: serializer.fromJson<String?>(json['remarks']),
+      recordId: serializer.fromJson<int?>(json['recordId']),
     );
   }
   @override
@@ -1884,6 +1949,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       'endDate': serializer.toJson<DateTime?>(endDate),
       'notes': serializer.toJson<String>(notes),
       'active': serializer.toJson<bool>(active),
+      'remarks': serializer.toJson<String?>(remarks),
+      'recordId': serializer.toJson<int?>(recordId),
     };
   }
 
@@ -1897,6 +1964,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     Value<DateTime?> endDate = const Value.absent(),
     String? notes,
     bool? active,
+    Value<String?> remarks = const Value.absent(),
+    Value<int?> recordId = const Value.absent(),
   }) => Medicine(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1907,6 +1976,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     endDate: endDate.present ? endDate.value : this.endDate,
     notes: notes ?? this.notes,
     active: active ?? this.active,
+    remarks: remarks.present ? remarks.value : this.remarks,
+    recordId: recordId.present ? recordId.value : this.recordId,
   );
   Medicine copyWithCompanion(MedicinesCompanion data) {
     return Medicine(
@@ -1921,6 +1992,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       notes: data.notes.present ? data.notes.value : this.notes,
       active: data.active.present ? data.active.value : this.active,
+      remarks: data.remarks.present ? data.remarks.value : this.remarks,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
     );
   }
 
@@ -1935,7 +2008,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('notes: $notes, ')
-          ..write('active: $active')
+          ..write('active: $active, ')
+          ..write('remarks: $remarks, ')
+          ..write('recordId: $recordId')
           ..write(')'))
         .toString();
   }
@@ -1951,6 +2026,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     endDate,
     notes,
     active,
+    remarks,
+    recordId,
   );
   @override
   bool operator ==(Object other) =>
@@ -1964,7 +2041,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
           other.notes == this.notes &&
-          other.active == this.active);
+          other.active == this.active &&
+          other.remarks == this.remarks &&
+          other.recordId == this.recordId);
 }
 
 class MedicinesCompanion extends UpdateCompanion<Medicine> {
@@ -1977,6 +2056,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
   final Value<DateTime?> endDate;
   final Value<String> notes;
   final Value<bool> active;
+  final Value<String?> remarks;
+  final Value<int?> recordId;
   const MedicinesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1987,6 +2068,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.endDate = const Value.absent(),
     this.notes = const Value.absent(),
     this.active = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.recordId = const Value.absent(),
   });
   MedicinesCompanion.insert({
     this.id = const Value.absent(),
@@ -1998,6 +2081,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.endDate = const Value.absent(),
     this.notes = const Value.absent(),
     this.active = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.recordId = const Value.absent(),
   }) : name = Value(name),
        timesOfDay = Value(timesOfDay),
        startDate = Value(startDate);
@@ -2011,6 +2096,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Expression<DateTime>? endDate,
     Expression<String>? notes,
     Expression<bool>? active,
+    Expression<String>? remarks,
+    Expression<int>? recordId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2022,6 +2109,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       if (endDate != null) 'end_date': endDate,
       if (notes != null) 'notes': notes,
       if (active != null) 'active': active,
+      if (remarks != null) 'remarks': remarks,
+      if (recordId != null) 'record_id': recordId,
     });
   }
 
@@ -2035,6 +2124,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Value<DateTime?>? endDate,
     Value<String>? notes,
     Value<bool>? active,
+    Value<String?>? remarks,
+    Value<int?>? recordId,
   }) {
     return MedicinesCompanion(
       id: id ?? this.id,
@@ -2046,6 +2137,8 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       endDate: endDate ?? this.endDate,
       notes: notes ?? this.notes,
       active: active ?? this.active,
+      remarks: remarks ?? this.remarks,
+      recordId: recordId ?? this.recordId,
     );
   }
 
@@ -2081,6 +2174,12 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
     }
+    if (remarks.present) {
+      map['remarks'] = Variable<String>(remarks.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<int>(recordId.value);
+    }
     return map;
   }
 
@@ -2095,7 +2194,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('notes: $notes, ')
-          ..write('active: $active')
+          ..write('active: $active, ')
+          ..write('remarks: $remarks, ')
+          ..write('recordId: $recordId')
           ..write(')'))
         .toString();
   }
@@ -2202,6 +2303,10 @@ class $DoseLogsTable extends DoseLogs with TableInfo<$DoseLogsTable, DoseLog> {
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {medicineId, scheduledAt},
+  ];
   @override
   DoseLog map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -2493,6 +2598,20 @@ class $AppointmentsTable extends Appointments
     requiredDuringInsert: false,
     defaultValue: const Constant(60),
   );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<int> recordId = GeneratedColumn<int>(
+    'record_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES records (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2502,6 +2621,7 @@ class $AppointmentsTable extends Appointments
     doctor,
     notes,
     remindBeforeMinutes,
+    recordId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2564,6 +2684,12 @@ class $AppointmentsTable extends Appointments
         ),
       );
     }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2601,6 +2727,10 @@ class $AppointmentsTable extends Appointments
         DriftSqlType.int,
         data['${effectivePrefix}remind_before_minutes'],
       )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_id'],
+      ),
     );
   }
 
@@ -2618,6 +2748,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
   final String doctor;
   final String notes;
   final int remindBeforeMinutes;
+  final int? recordId;
   const Appointment({
     required this.id,
     required this.title,
@@ -2626,6 +2757,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     required this.doctor,
     required this.notes,
     required this.remindBeforeMinutes,
+    this.recordId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2637,6 +2769,9 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     map['doctor'] = Variable<String>(doctor);
     map['notes'] = Variable<String>(notes);
     map['remind_before_minutes'] = Variable<int>(remindBeforeMinutes);
+    if (!nullToAbsent || recordId != null) {
+      map['record_id'] = Variable<int>(recordId);
+    }
     return map;
   }
 
@@ -2649,6 +2784,9 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       doctor: Value(doctor),
       notes: Value(notes),
       remindBeforeMinutes: Value(remindBeforeMinutes),
+      recordId: recordId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordId),
     );
   }
 
@@ -2667,6 +2805,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       remindBeforeMinutes: serializer.fromJson<int>(
         json['remindBeforeMinutes'],
       ),
+      recordId: serializer.fromJson<int?>(json['recordId']),
     );
   }
   @override
@@ -2680,6 +2819,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       'doctor': serializer.toJson<String>(doctor),
       'notes': serializer.toJson<String>(notes),
       'remindBeforeMinutes': serializer.toJson<int>(remindBeforeMinutes),
+      'recordId': serializer.toJson<int?>(recordId),
     };
   }
 
@@ -2691,6 +2831,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     String? doctor,
     String? notes,
     int? remindBeforeMinutes,
+    Value<int?> recordId = const Value.absent(),
   }) => Appointment(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -2699,6 +2840,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     doctor: doctor ?? this.doctor,
     notes: notes ?? this.notes,
     remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
+    recordId: recordId.present ? recordId.value : this.recordId,
   );
   Appointment copyWithCompanion(AppointmentsCompanion data) {
     return Appointment(
@@ -2713,6 +2855,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       remindBeforeMinutes: data.remindBeforeMinutes.present
           ? data.remindBeforeMinutes.value
           : this.remindBeforeMinutes,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
     );
   }
 
@@ -2725,7 +2868,8 @@ class Appointment extends DataClass implements Insertable<Appointment> {
           ..write('hospital: $hospital, ')
           ..write('doctor: $doctor, ')
           ..write('notes: $notes, ')
-          ..write('remindBeforeMinutes: $remindBeforeMinutes')
+          ..write('remindBeforeMinutes: $remindBeforeMinutes, ')
+          ..write('recordId: $recordId')
           ..write(')'))
         .toString();
   }
@@ -2739,6 +2883,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     doctor,
     notes,
     remindBeforeMinutes,
+    recordId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2750,7 +2895,8 @@ class Appointment extends DataClass implements Insertable<Appointment> {
           other.hospital == this.hospital &&
           other.doctor == this.doctor &&
           other.notes == this.notes &&
-          other.remindBeforeMinutes == this.remindBeforeMinutes);
+          other.remindBeforeMinutes == this.remindBeforeMinutes &&
+          other.recordId == this.recordId);
 }
 
 class AppointmentsCompanion extends UpdateCompanion<Appointment> {
@@ -2761,6 +2907,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
   final Value<String> doctor;
   final Value<String> notes;
   final Value<int> remindBeforeMinutes;
+  final Value<int?> recordId;
   const AppointmentsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -2769,6 +2916,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     this.doctor = const Value.absent(),
     this.notes = const Value.absent(),
     this.remindBeforeMinutes = const Value.absent(),
+    this.recordId = const Value.absent(),
   });
   AppointmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -2778,6 +2926,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     this.doctor = const Value.absent(),
     this.notes = const Value.absent(),
     this.remindBeforeMinutes = const Value.absent(),
+    this.recordId = const Value.absent(),
   }) : title = Value(title),
        scheduledAt = Value(scheduledAt);
   static Insertable<Appointment> custom({
@@ -2788,6 +2937,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     Expression<String>? doctor,
     Expression<String>? notes,
     Expression<int>? remindBeforeMinutes,
+    Expression<int>? recordId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2798,6 +2948,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
       if (notes != null) 'notes': notes,
       if (remindBeforeMinutes != null)
         'remind_before_minutes': remindBeforeMinutes,
+      if (recordId != null) 'record_id': recordId,
     });
   }
 
@@ -2809,6 +2960,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     Value<String>? doctor,
     Value<String>? notes,
     Value<int>? remindBeforeMinutes,
+    Value<int?>? recordId,
   }) {
     return AppointmentsCompanion(
       id: id ?? this.id,
@@ -2818,6 +2970,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
       doctor: doctor ?? this.doctor,
       notes: notes ?? this.notes,
       remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
+      recordId: recordId ?? this.recordId,
     );
   }
 
@@ -2845,6 +2998,9 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     if (remindBeforeMinutes.present) {
       map['remind_before_minutes'] = Variable<int>(remindBeforeMinutes.value);
     }
+    if (recordId.present) {
+      map['record_id'] = Variable<int>(recordId.value);
+    }
     return map;
   }
 
@@ -2857,7 +3013,8 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
           ..write('hospital: $hospital, ')
           ..write('doctor: $doctor, ')
           ..write('notes: $notes, ')
-          ..write('remindBeforeMinutes: $remindBeforeMinutes')
+          ..write('remindBeforeMinutes: $remindBeforeMinutes, ')
+          ..write('recordId: $recordId')
           ..write(')'))
         .toString();
   }
@@ -2895,10 +3052,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'records',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('medicines', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'medicines',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('dose_logs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'records',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('appointments', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -3264,6 +3435,42 @@ final class $$RecordsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$MedicinesTable, List<Medicine>>
+  _medicinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.medicines,
+    aliasName: 'records__id__medicines__record_id',
+  );
+
+  $$MedicinesTableProcessedTableManager get medicinesRefs {
+    final manager = $$MedicinesTableTableManager(
+      $_db,
+      $_db.medicines,
+    ).filter((f) => f.recordId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_medicinesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AppointmentsTable, List<Appointment>>
+  _appointmentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.appointments,
+    aliasName: 'records__id__appointments__record_id',
+  );
+
+  $$AppointmentsTableProcessedTableManager get appointmentsRefs {
+    final manager = $$AppointmentsTableTableManager(
+      $_db,
+      $_db.appointments,
+    ).filter((f) => f.recordId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_appointmentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$RecordsTableFilterComposer
@@ -3337,6 +3544,56 @@ class $$RecordsTableFilterComposer
           }) => $$AttachmentsTableFilterComposer(
             $db: $db,
             $table: $db.attachments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> medicinesRefs(
+    Expression<bool> Function($$MedicinesTableFilterComposer f) f,
+  ) {
+    final $$MedicinesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.medicines,
+      getReferencedColumn: (t) => t.recordId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedicinesTableFilterComposer(
+            $db: $db,
+            $table: $db.medicines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> appointmentsRefs(
+    Expression<bool> Function($$AppointmentsTableFilterComposer f) f,
+  ) {
+    final $$AppointmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.recordId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.appointments,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3462,6 +3719,56 @@ class $$RecordsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> medicinesRefs<T extends Object>(
+    Expression<T> Function($$MedicinesTableAnnotationComposer a) f,
+  ) {
+    final $$MedicinesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.medicines,
+      getReferencedColumn: (t) => t.recordId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MedicinesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.medicines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> appointmentsRefs<T extends Object>(
+    Expression<T> Function($$AppointmentsTableAnnotationComposer a) f,
+  ) {
+    final $$AppointmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.recordId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$RecordsTableTableManager
@@ -3477,7 +3784,11 @@ class $$RecordsTableTableManager
           $$RecordsTableUpdateCompanionBuilder,
           (Record, $$RecordsTableReferences),
           Record,
-          PrefetchHooks Function({bool attachmentsRefs})
+          PrefetchHooks Function({
+            bool attachmentsRefs,
+            bool medicinesRefs,
+            bool appointmentsRefs,
+          })
         > {
   $$RecordsTableTableManager(_$AppDatabase db, $RecordsTable table)
     : super(
@@ -3542,36 +3853,86 @@ class $$RecordsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({attachmentsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (attachmentsRefs) db.attachments],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (attachmentsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Record,
-                      $RecordsTable,
-                      Attachment,
-                      $AttachmentsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$RecordsTableReferences
-                          ._attachmentsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$RecordsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).attachmentsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'record_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                attachmentsRefs = false,
+                medicinesRefs = false,
+                appointmentsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (attachmentsRefs) db.attachments,
+                    if (medicinesRefs) db.medicines,
+                    if (appointmentsRefs) db.appointments,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (attachmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Record,
+                          $RecordsTable,
+                          Attachment,
+                          $AttachmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecordsTableReferences
+                              ._attachmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).attachmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
+                          typedResults: items,
+                        ),
+                      if (medicinesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Record,
+                          $RecordsTable,
+                          Medicine,
+                          $MedicinesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecordsTableReferences
+                              ._medicinesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).medicinesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
+                          typedResults: items,
+                        ),
+                      if (appointmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Record,
+                          $RecordsTable,
+                          Appointment,
+                          $AppointmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecordsTableReferences
+                              ._appointmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).appointmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3588,7 +3949,11 @@ typedef $$RecordsTableProcessedTableManager =
       $$RecordsTableUpdateCompanionBuilder,
       (Record, $$RecordsTableReferences),
       Record,
-      PrefetchHooks Function({bool attachmentsRefs})
+      PrefetchHooks Function({
+        bool attachmentsRefs,
+        bool medicinesRefs,
+        bool appointmentsRefs,
+      })
     >;
 typedef $$AttachmentsTableCreateCompanionBuilder =
     AttachmentsCompanion Function({
@@ -3911,6 +4276,8 @@ typedef $$MedicinesTableCreateCompanionBuilder = MedicinesCompanion Function({
   Value<DateTime?> endDate,
   Value<String> notes,
   Value<bool> active,
+  Value<String?> remarks,
+  Value<int?> recordId,
 });
 typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
   Value<int> id,
@@ -3922,11 +4289,30 @@ typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
   Value<DateTime?> endDate,
   Value<String> notes,
   Value<bool> active,
+  Value<String?> remarks,
+  Value<int?> recordId,
 });
 
 final class $$MedicinesTableReferences
     extends BaseReferences<_$AppDatabase, $MedicinesTable, Medicine> {
   $$MedicinesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RecordsTable _recordIdTable(_$AppDatabase db) =>
+      db.records.createAlias('medicines__record_id__records__id');
+
+  $$RecordsTableProcessedTableManager? get recordId {
+    final $_column = $_itemColumn<int>('record_id');
+    if ($_column == null) return null;
+    final manager = $$RecordsTableTableManager(
+      $_db,
+      $_db.records,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recordIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$DoseLogsTable, List<DoseLog>> _doseLogsRefsTable(
     _$AppDatabase db,
@@ -4002,6 +4388,34 @@ class $$MedicinesTableFilterComposer
     column: $table.active,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecordsTableFilterComposer get recordId {
+    final $$RecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> doseLogsRefs(
     Expression<bool> Function($$DoseLogsTableFilterComposer f) f,
@@ -4082,6 +4496,34 @@ class $$MedicinesTableOrderingComposer
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecordsTableOrderingComposer get recordId {
+    final $$RecordsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableOrderingComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MedicinesTableAnnotationComposer
@@ -4123,6 +4565,32 @@ class $$MedicinesTableAnnotationComposer
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
 
+  GeneratedColumn<String> get remarks =>
+      $composableBuilder(column: $table.remarks, builder: (column) => column);
+
+  $$RecordsTableAnnotationComposer get recordId {
+    final $$RecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> doseLogsRefs<T extends Object>(
     Expression<T> Function($$DoseLogsTableAnnotationComposer a) f,
   ) {
@@ -4162,7 +4630,7 @@ class $$MedicinesTableTableManager
           $$MedicinesTableUpdateCompanionBuilder,
           (Medicine, $$MedicinesTableReferences),
           Medicine,
-          PrefetchHooks Function({bool doseLogsRefs})
+          PrefetchHooks Function({bool recordId, bool doseLogsRefs})
         > {
   $$MedicinesTableTableManager(_$AppDatabase db, $MedicinesTable table)
     : super(
@@ -4186,6 +4654,8 @@ class $$MedicinesTableTableManager
                 Value<DateTime?> endDate = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<bool> active = const Value.absent(),
+                Value<String?> remarks = const Value.absent(),
+                Value<int?> recordId = const Value.absent(),
               }) => MedicinesCompanion(
                 id: id,
                 name: name,
@@ -4196,6 +4666,8 @@ class $$MedicinesTableTableManager
                 endDate: endDate,
                 notes: notes,
                 active: active,
+                remarks: remarks,
+                recordId: recordId,
               ),
           createCompanionCallback:
               ({
@@ -4208,6 +4680,8 @@ class $$MedicinesTableTableManager
                 Value<DateTime?> endDate = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<bool> active = const Value.absent(),
+                Value<String?> remarks = const Value.absent(),
+                Value<int?> recordId = const Value.absent(),
               }) => MedicinesCompanion.insert(
                 id: id,
                 name: name,
@@ -4218,6 +4692,8 @@ class $$MedicinesTableTableManager
                 endDate: endDate,
                 notes: notes,
                 active: active,
+                remarks: remarks,
+                recordId: recordId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4227,11 +4703,40 @@ class $$MedicinesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({doseLogsRefs = false}) {
+          prefetchHooksCallback: ({recordId = false, doseLogsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (doseLogsRefs) db.doseLogs],
-              addJoins: null,
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recordId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recordId,
+                        referencedTable: $$MedicinesTableReferences
+                            ._recordIdTable(db),
+                        referencedColumn: $$MedicinesTableReferences
+                            ._recordIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (doseLogsRefs)
@@ -4274,7 +4779,7 @@ typedef $$MedicinesTableProcessedTableManager =
       $$MedicinesTableUpdateCompanionBuilder,
       (Medicine, $$MedicinesTableReferences),
       Medicine,
-      PrefetchHooks Function({bool doseLogsRefs})
+      PrefetchHooks Function({bool recordId, bool doseLogsRefs})
     >;
 typedef $$DoseLogsTableCreateCompanionBuilder = DoseLogsCompanion Function({
   Value<int> id,
@@ -4575,6 +5080,7 @@ typedef $$AppointmentsTableCreateCompanionBuilder =
       Value<String> doctor,
       Value<String> notes,
       Value<int> remindBeforeMinutes,
+      Value<int?> recordId,
     });
 typedef $$AppointmentsTableUpdateCompanionBuilder =
     AppointmentsCompanion Function({
@@ -4585,7 +5091,30 @@ typedef $$AppointmentsTableUpdateCompanionBuilder =
       Value<String> doctor,
       Value<String> notes,
       Value<int> remindBeforeMinutes,
+      Value<int?> recordId,
     });
+
+final class $$AppointmentsTableReferences
+    extends BaseReferences<_$AppDatabase, $AppointmentsTable, Appointment> {
+  $$AppointmentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RecordsTable _recordIdTable(_$AppDatabase db) =>
+      db.records.createAlias('appointments__record_id__records__id');
+
+  $$RecordsTableProcessedTableManager? get recordId {
+    final $_column = $_itemColumn<int>('record_id');
+    if ($_column == null) return null;
+    final manager = $$RecordsTableTableManager(
+      $_db,
+      $_db.records,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recordIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
 
 class $$AppointmentsTableFilterComposer
     extends Composer<_$AppDatabase, $AppointmentsTable> {
@@ -4630,6 +5159,29 @@ class $$AppointmentsTableFilterComposer
     column: $table.remindBeforeMinutes,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$RecordsTableFilterComposer get recordId {
+    final $$RecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$AppointmentsTableOrderingComposer
@@ -4675,6 +5227,29 @@ class $$AppointmentsTableOrderingComposer
     column: $table.remindBeforeMinutes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$RecordsTableOrderingComposer get recordId {
+    final $$RecordsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableOrderingComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$AppointmentsTableAnnotationComposer
@@ -4710,6 +5285,29 @@ class $$AppointmentsTableAnnotationComposer
     column: $table.remindBeforeMinutes,
     builder: (column) => column,
   );
+
+  $$RecordsTableAnnotationComposer get recordId {
+    final $$RecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.records,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.records,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$AppointmentsTableTableManager
@@ -4723,12 +5321,9 @@ class $$AppointmentsTableTableManager
           $$AppointmentsTableAnnotationComposer,
           $$AppointmentsTableCreateCompanionBuilder,
           $$AppointmentsTableUpdateCompanionBuilder,
-          (
-            Appointment,
-            BaseReferences<_$AppDatabase, $AppointmentsTable, Appointment>,
-          ),
+          (Appointment, $$AppointmentsTableReferences),
           Appointment,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool recordId})
         > {
   $$AppointmentsTableTableManager(_$AppDatabase db, $AppointmentsTable table)
     : super(
@@ -4750,6 +5345,7 @@ class $$AppointmentsTableTableManager
                 Value<String> doctor = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<int> remindBeforeMinutes = const Value.absent(),
+                Value<int?> recordId = const Value.absent(),
               }) => AppointmentsCompanion(
                 id: id,
                 title: title,
@@ -4758,6 +5354,7 @@ class $$AppointmentsTableTableManager
                 doctor: doctor,
                 notes: notes,
                 remindBeforeMinutes: remindBeforeMinutes,
+                recordId: recordId,
               ),
           createCompanionCallback:
               ({
@@ -4768,6 +5365,7 @@ class $$AppointmentsTableTableManager
                 Value<String> doctor = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<int> remindBeforeMinutes = const Value.absent(),
+                Value<int?> recordId = const Value.absent(),
               }) => AppointmentsCompanion.insert(
                 id: id,
                 title: title,
@@ -4776,20 +5374,55 @@ class $$AppointmentsTableTableManager
                 doctor: doctor,
                 notes: notes,
                 remindBeforeMinutes: remindBeforeMinutes,
+                recordId: recordId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<$AppointmentsTable, Appointment>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AppointmentsTable,
-                    Appointment
-                  >(db, table, e),
+                  $$AppointmentsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({recordId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recordId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recordId,
+                        referencedTable: $$AppointmentsTableReferences
+                            ._recordIdTable(db),
+                        referencedColumn: $$AppointmentsTableReferences
+                            ._recordIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
         ),
       );
 }
@@ -4804,12 +5437,9 @@ typedef $$AppointmentsTableProcessedTableManager =
       $$AppointmentsTableAnnotationComposer,
       $$AppointmentsTableCreateCompanionBuilder,
       $$AppointmentsTableUpdateCompanionBuilder,
-      (
-        Appointment,
-        BaseReferences<_$AppDatabase, $AppointmentsTable, Appointment>,
-      ),
+      (Appointment, $$AppointmentsTableReferences),
       Appointment,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool recordId})
     >;
 
 class $AppDatabaseManager {

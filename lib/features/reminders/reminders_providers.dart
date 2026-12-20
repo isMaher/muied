@@ -1,0 +1,57 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/db/database.dart';
+import '../../core/db/providers.dart';
+import '../../core/notifications/schedule.dart';
+import 'reminders_sync.dart';
+
+final medicinesStreamProvider = StreamProvider<List<Medicine>>(
+  (ref) => ref.watch(medicinesRepositoryProvider).watchAll(),
+);
+
+final appointmentsStreamProvider = StreamProvider<List<Appointment>>(
+  (ref) => ref.watch(appointmentsRepositoryProvider).watchAll(),
+);
+
+class DoseSlot {
+  const DoseSlot(this.medicine, this.scheduledAt, this.takenAt);
+  final Medicine medicine;
+  final DateTime scheduledAt;
+  final DateTime? takenAt;
+  bool get taken => takenAt != null;
+}
+
+final todayDosesProvider = StreamProvider<List<DoseSlot>>((ref) async* {
+  final now = ref.watch(reminderClockProvider)();
+  final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
+  final logsStream = ref
+      .watch(medicinesRepositoryProvider)
+      .watchDosesForDay(now);
+  await for (final logs in logsStream) {
+    final slots = <DoseSlot>[];
+    for (final m in meds) {
+      for (final at in dosesOnDay(m, now)) {
+        final log = logs
+            .where((l) => l.medicineId == m.id && l.scheduledAt == at)
+            .firstOrNull;
+        slots.add(DoseSlot(m, at, log?.takenAt));
+      }
+    }
+    slots.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    yield slots;
+  }
+});
+
+enum ReminderFilter { all, medicines, appointments }
+
+class ReminderFilterNotifier extends Notifier<ReminderFilter> {
+  @override
+  ReminderFilter build() => ReminderFilter.all;
+
+  void set(ReminderFilter f) => state = f;
+}
+
+final reminderFilterProvider =
+    NotifierProvider<ReminderFilterNotifier, ReminderFilter>(
+      ReminderFilterNotifier.new,
+    );

@@ -1,13 +1,13 @@
-# Mouid (مُعين) remake: design
+# Muied (مُعِدّ) remake: design
 
 ## Why
 
-Mouid ("Digital Patient Assistant") was our CSC496/497 graduation project at King Saud University (2023). The original
+Muied ("Digital Patient Assistant") was our CSC496/497 graduation project at King Saud University (2023). The original
 code is gone, so this is a fresh build from the Part 1 report and the team chat. It should be a clean public
 portfolio piece, and a base Issam can later adapt as a charity project (for example in Syria).
 
 The original problem: patients who see several hospitals forget their history, which leads to repeated or wrong
-diagnoses. Mouid keeps the patient's own medical history in one place, reminds them of medicines and appointments,
+diagnoses. Muied keeps the patient's own medical history in one place, reminds them of medicines and appointments,
 and lets them show it to any doctor.
 
 ## Goals

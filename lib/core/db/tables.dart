@@ -71,6 +71,10 @@ class Medicines extends Table {
   DateTimeColumn get endDate => dateTime().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
+  TextColumn get remarks => text().nullable()();
+  IntColumn get recordId => integer()
+      .nullable()
+      .references(Records, #id, onDelete: KeyAction.setNull)();
 }
 
 class DoseLogs extends Table {
@@ -79,6 +83,11 @@ class DoseLogs extends Table {
       integer().references(Medicines, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get scheduledAt => dateTime()();
   DateTimeColumn get takenAt => dateTime().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {medicineId, scheduledAt},
+      ];
 }
 
 class Appointments extends Table {
@@ -90,4 +99,7 @@ class Appointments extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   IntColumn get remindBeforeMinutes =>
       integer().withDefault(const Constant(60))();
+  IntColumn get recordId => integer()
+      .nullable()
+      .references(Records, #id, onDelete: KeyAction.setNull)();
 }
