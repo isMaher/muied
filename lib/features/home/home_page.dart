@@ -275,7 +275,7 @@ class _HomeHeaderBand extends StatelessWidget {
                       ),
                       child: Text(sosLabel,
                           style: MuiedType.label.copyWith(
-                              color: onBand, fontWeight: FontWeight.w600)),
+                              color: c.onDanger, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ),
