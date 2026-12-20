@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,15 @@ DELETE FROM dose_logs WHERE id NOT IN (
           }
           if (from == 2) {
             await m.addColumn(doseLogs, doseLogs.skippedAt);
+          }
+          if (from < 4) {
+            // Existing medicines keep their daily schedule (column default).
+            await m.addColumn(medicines, medicines.scheduleType);
+            await m.addColumn(medicines, medicines.intervalDays);
+            await m.addColumn(medicines, medicines.weekdays);
+            await m.addColumn(medicines, medicines.intervalHours);
+            await m.addColumn(medicines, medicines.hoursFrom);
+            await m.addColumn(medicines, medicines.hoursUntil);
           }
         },
         beforeOpen: (details) async {

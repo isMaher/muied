@@ -80,6 +80,25 @@ class Medicines extends Table {
   IntColumn get recordId => integer()
       .nullable()
       .references(Records, #id, onDelete: KeyAction.setNull)();
+
+  // Schema v4: flexible schedules. See ScheduleType for which fields apply.
+  TextColumn get scheduleType => textEnum<ScheduleType>()
+      .withDefault(Constant(ScheduleType.daily.name))();
+
+  /// everyNDays: repeat every N days (N >= 2), counted from startDate.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// weekdays: bit (DateTime.weekday - 1) set for each day, Monday = bit 0.
+  IntColumn get weekdays => integer().nullable()();
+
+  /// everyNHours: repeat every N hours between [hoursFrom] and [hoursUntil].
+  IntColumn get intervalHours => integer().nullable()();
+
+  /// everyNHours: first dose of the day, "HH:mm".
+  TextColumn get hoursFrom => text().nullable()();
+
+  /// everyNHours: no dose after this time of day, "HH:mm".
+  TextColumn get hoursUntil => text().nullable()();
 }
 
 class DoseLogs extends Table {
