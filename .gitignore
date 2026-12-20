@@ -58,3 +58,4 @@ lib/l10n/app_localizations*.dart
 key.properties
 *.jks
 *.keystore
+**/failures/
