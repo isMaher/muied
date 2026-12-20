@@ -1,6 +1,8 @@
 # Muied (مُعِدّ)
 
-A private health companion for your phone: keep your medical records, medicine and appointment reminders, and emergency numbers in one place, with nothing leaving the device.
+**Free. No ads. No account. Your health records stay on your phone.**
+
+A private health companion for your phone: keep your medical records, medicine and appointment reminders, and emergency numbers in one place.
 
 ## Screenshots
 
@@ -24,7 +26,12 @@ A private health companion for your phone: keep your medical records, medicine a
 
 ## Privacy
 
-There is no account and no cloud. Your records stay on the device in a local database. Doctor.AI, if you turn it on, sends the questions you type (and the recent chat) to the AI service you choose, which is OpenRouter by default. Your records are not sent. The API key is sent only to OpenRouter over HTTPS.
+There is no account, no cloud, no analytics, no ads and no crash reporting. Your records, attachments and reminders stay on the phone in a local database. The developer never receives them.
+
+The one exception is Doctor.AI, which is off until you set it up. When you use it, it sends the questions you type (and the recent chat) to the AI service you choose: OpenRouter (US) with your own key by default, or your own server such as Ollama. Your profile and records are not sent. Chats are not saved.
+
+- Privacy policy: [English](https://ismaher.github.io/muied/privacy/) · [العربية](https://ismaher.github.io/muied/privacy/ar/)
+- Terms of use: [English](https://ismaher.github.io/muied/terms/) · [العربية](https://ismaher.github.io/muied/terms/ar/)
 
 ## Getting started
 
@@ -72,7 +79,11 @@ A remake of our 2023 CSC496/497 graduation project "Digital Patient Assistant" a
 
 ## Disclaimer
 
-Doctor.AI is not a doctor and can be wrong. For emergencies, call 997.
+Muied is not a medical device and Doctor.AI is not a doctor; it can be wrong. For emergencies, call 997. See the [terms of use](https://ismaher.github.io/muied/terms/).
+
+## Releases
+
+Signed APKs are on [GitHub Releases](https://github.com/isMaher/muied/releases). How releases are made: [docs/release.md](docs/release.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
@@ -80,4 +91,6 @@ MIT. See [LICENSE](LICENSE).
 
 ## ملخص بالعربية
 
-مُعِدّ تطبيق صحي خاص بك: سجلاتك الطبية، وتذكيرات الأدوية والمواعيد، وأرقام الطوارئ السعودية في مكان واحد. لا حساب ولا سحابة، وتبقى بياناتك على جهازك. يدعم مساعد Doctor.AI نموذجًا مفتوحًا عبر Ollama، ولا يُرسل شيئًا خارج الجهاز إلا إذا حددت عنوانًا بنفسك. المساعد ليس طبيبًا؛ في الحالات الطارئة اتصل على 997.
+مُعِدّ تطبيق صحي خاص بك: سجلاتك الطبية، وتذكيرات الأدوية والمواعيد، وأرقام الطوارئ السعودية في مكان واحد. مجاني، بلا إعلانات، وبلا حساب، وسجلاتك الصحية تبقى على جوالك. مساعد Doctor.AI اختياري ومتوقف حتى تُعدّه، وعند استخدامه يرسل الأسئلة التي تكتبها فقط إلى خدمة الذكاء الاصطناعي التي تختارها. المساعد ليس طبيبًا؛ في الحالات الطارئة اتصل على 997.
+
+[سياسة الخصوصية](https://ismaher.github.io/muied/privacy/ar/) · [شروط الاستخدام](https://ismaher.github.io/muied/terms/ar/)
