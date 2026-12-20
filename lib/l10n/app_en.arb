@@ -63,5 +63,171 @@
   "settingsDiagnostics": "Diagnostics",
   "settingsExportLog": "Export error log",
   "settingsExportLogHint": "Errors only, no health data. It stays on this phone until you share it.",
-  "settingsExportLogEmpty": "No errors recorded"
+  "settingsExportLogEmpty": "No errors recorded",
+  "historyTitle": "History",
+  "historyDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@historyDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyYourWeek": "Your week",
+  "historyLastDays": "{count, plural, =1{Last day} other{Last {count} days}}",
+  "@historyLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyPercent": "{value}%",
+  "@historyPercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTakenOf": "{due, plural, =1{{taken} of 1 dose taken} other{{taken} of {due} doses taken}}",
+  "@historyTakenOf": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "historyEmpty": "Your doses will show here once a medicine reminder is due.",
+  "historyMedicines": "Medicines",
+  "historyLoadError": "Could not load your history.",
+  "historyStatusTaken": "taken",
+  "historyStatusPartial": "{taken} of {due} taken",
+  "@historyStatusPartial": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStatusMissed": "missed",
+  "historyStatusUpcoming": "due later",
+  "historyStatusNone": "no doses",
+  "historyLegendTaken": "All taken",
+  "historyLegendPartial": "Some taken",
+  "historyLegendMissed": "Missed",
+  "historyLegendUpcoming": "Due later",
+  "historyLegendNone": "No doses",
+  "helpTitle": "Help",
+  "helpMoreRow": "Help and questions",
+  "helpMoreRowHint": "Answers to common questions",
+  "helpOpenCheck": "Open reminder check",
+  "helpRemindersQ": "My reminders don't arrive",
+  "helpRemindersA": "Open the reminder check. It shows which phone setting blocks reminders and takes you to it. Some phones stop apps to save battery, so set Muied to Unrestricted.",
+  "helpDataQ": "Where is my data?",
+  "helpDataA": "On this phone. Muied has no account and no server of its own. Your records, attachments, medicines and appointments stay in the app's private storage.",
+  "helpBackupQ": "How do I back up?",
+  "helpBackupA": "In More, open Your data and tap Back up now. Choose a passphrase, then keep the file somewhere off the phone. Without the passphrase nobody can open the file, you included. Restore it from the same place.",
+  "helpAiQ": "What does Doctor.AI send?",
+  "helpAiA": "Only the questions you type. They go to the provider you set up with your own key. Your records are not sent. Don't type names or ID numbers. Doctor.AI does not replace a doctor.",
+  "helpEmergencyQ": "Who do I call in an emergency?",
+  "helpEmergencyA": "In Saudi Arabia call 997 for an ambulance or 911 for the unified emergency number. In More, the SOS page has call buttons and your emergency card.",
+  "helpLockQ": "How do I lock the app?",
+  "helpLockA": "In More, turn on App lock. Muied then asks for your fingerprint, face or phone PIN when it opens. There is no separate password to forget.",
+  "helpDeleteQ": "How do I delete my data?",
+  "helpDeleteA": "In More, open Your data and tap Delete all my data. This removes everything from this phone and can't be undone, so back up first if you may need it.",
+  "helpShareQ": "How do I share a PDF with my doctor?",
+  "helpShareA": "In More, tap Share with a doctor. Pick the records, then share or print the PDF. It also lists your profile and current medicines.",
+  "reminderHealthTitle": "Reminder check",
+  "reminderHealthIntro": "Phone settings can stop reminders. Fix anything marked ✗, then send a test.",
+  "reminderHealthAllGood": "Reminders are set up",
+  "reminderHealthProblems": "{count, plural, =1{1 thing to fix} other{{count} things to fix}}",
+  "@reminderHealthProblems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHealthNotifications": "Notifications",
+  "reminderHealthAllowed": "Allowed",
+  "reminderHealthNotificationsBad": "Off. Tap to allow them.",
+  "reminderHealthExactAlarms": "Alarms on time",
+  "reminderHealthExactAlarmsBad": "Off, so reminders can come late. Tap to allow.",
+  "reminderHealthBattery": "Battery saving",
+  "reminderHealthBatteryOk": "Not limited",
+  "reminderHealthBatteryBad": "Your phone may stop reminders to save battery. Tap, open Battery, and choose Unrestricted.",
+  "reminderHealthNext": "Next reminder",
+  "reminderHealthNoneScheduled": "No reminders scheduled",
+  "reminderHealthScheduledCount": "{count} scheduled",
+  "@reminderHealthScheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHealthToday": "Today, {time}",
+  "@reminderHealthToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthTomorrow": "Tomorrow, {time}",
+  "@reminderHealthTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthDateTime": "{date}, {time}",
+  "@reminderHealthDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthOk": "OK",
+  "reminderHealthNeedsFix": "Needs fixing",
+  "reminderHealthSendTest": "Send test reminder",
+  "reminderHealthTestSent": "A test reminder will arrive in about 10 seconds. You can lock the screen.",
+  "reminderHealthTestFailed": "Could not send the test reminder",
+  "reminderHealthTestTitle": "Muied test reminder",
+  "reminderHealthTestBody": "Reminders work on this phone.",
+  "onboardingNext": "Next",
+  "onboardingBack": "Back",
+  "onboardingStep1Title": "Your health, in order",
+  "onboardingStep1Body": "Keep records, medicine reminders and emergency details together, and be ready for every visit.",
+  "onboardingStep2Title": "Your records stay on this phone",
+  "onboardingStep2Body": "Your records are not sent to any server. If you turn on Doctor.AI, the questions you type go to the AI service you choose (OpenRouter by default).",
+  "onboardingStep3Title": "One last thing",
+  "onboardingStep3Body": "Please confirm to continue.",
+  "onboardingFirstMedicineTitle": "Never miss a dose",
+  "onboardingFirstMedicineBody": "Add a medicine and get a reminder when it is time to take it.",
+  "onboardingAddFirstMedicine": "Add your first medicine",
+  "onboardingLater": "Later",
+  "onboardingProgress": "Step {step} of {total}",
+  "@onboardingProgress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

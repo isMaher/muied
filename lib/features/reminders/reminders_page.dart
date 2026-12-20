@@ -8,7 +8,7 @@ import '../../core/notifications/schedule.dart' show parseTimeOfDay;
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
-import '../history/history_strings.dart';
+import '../../l10n/l10n.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
@@ -154,7 +154,7 @@ class RemindersPage extends ConsumerWidget {
                       TextButton.icon(
                         onPressed: () => context.push('/history'),
                         icon: const Icon(Icons.insights_outlined, size: 20),
-                        label: Text(HistoryStrings.of(context).open),
+                        label: Text(context.l10n.historyTitle),
                       ),
                     ],
                   ),

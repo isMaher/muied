@@ -3,7 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:mouid/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -144,7 +144,7 @@ void main() {
           routerConfig: router,
           locale: Locale(lang),
           supportedLocales: const [Locale('en'), Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
         ),
       ),
     );

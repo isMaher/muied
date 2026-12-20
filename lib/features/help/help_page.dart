@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
-import 'help_strings.dart';
+import '../../l10n/l10n.dart';
+
+/// One question and its answer.
+typedef Faq = ({String q, String a});
 
 /// Help / FAQ (M-42): eight short answers in Arabic and English.
 class HelpPage extends StatelessWidget {
@@ -11,10 +14,19 @@ class HelpPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = HelpStrings.of(context);
-    final first = s.reminders;
+    final s = context.l10n;
+    final first = (q: s.helpRemindersQ, a: s.helpRemindersA);
+    final rest = <Faq>[
+      (q: s.helpDataQ, a: s.helpDataA),
+      (q: s.helpBackupQ, a: s.helpBackupA),
+      (q: s.helpAiQ, a: s.helpAiA),
+      (q: s.helpEmergencyQ, a: s.helpEmergencyA),
+      (q: s.helpLockQ, a: s.helpLockA),
+      (q: s.helpDeleteQ, a: s.helpDeleteA),
+      (q: s.helpShareQ, a: s.helpShareA),
+    ];
     return KitPage(
-      title: s.title,
+      title: s.helpTitle,
       child: KitList(
         children: [
           KitGroup(children: [
@@ -24,12 +36,12 @@ class HelpPage extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: KitSecondaryButton(
                   key: const Key('helpOpenCheck'),
-                  label: s.openCheck,
+                  label: s.helpOpenCheck,
                   onPressed: () => context.push('/more/reminder-check'),
                 ),
               ),
             ),
-            for (final f in s.rest) _FaqTile(faq: f),
+            for (final f in rest) _FaqTile(faq: f),
           ]),
         ],
       ),

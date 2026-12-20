@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
 import '../reminders/reminders_strings.dart';
 import 'reminder_health_platform.dart';
-import 'reminder_health_strings.dart';
 
 /// Reminder check (M-27): shows the phone settings that stop reminders,
 /// the next scheduled reminder, and sends a test reminder.
@@ -54,7 +55,7 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
   }
 
   Future<void> _sendTest() async {
-    final s = ReminderHealthStrings.of(context);
+    final s = context.l10n;
     final lang = Localizations.localeOf(context).languageCode;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
@@ -62,29 +63,29 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
     try {
       await _platform.sendTest(
         channelName: RemindersStrings.byCode(lang).channelDoses,
-        title: s.testTitle,
-        body: s.testBody,
+        title: s.reminderHealthTestTitle,
+        body: s.reminderHealthTestBody,
       );
     } catch (_) {
       ok = false;
     }
     if (!mounted) return;
     setState(() => _sending = false);
-    messenger.showSnackBar(SnackBar(content: Text(ok ? s.testSent : s.testFailed)));
+    messenger.showSnackBar(SnackBar(content: Text(ok ? s.reminderHealthTestSent : s.reminderHealthTestFailed)));
     _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = ReminderHealthStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final snap = _snap;
     return KitPage(
-      title: s.title,
+      title: s.reminderHealthTitle,
       bottomBar: KitBottomBar(children: [
         KitPrimaryButton(
           key: const Key('sendTestReminder'),
-          label: s.sendTest,
+          label: s.reminderHealthSendTest,
           icon: Icons.notifications_active_outlined,
           onPressed: _sending ? null : _sendTest,
         ),
@@ -93,13 +94,13 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
           ? const Center(child: CircularProgressIndicator())
           : KitList(
               children: [
-                Text(s.intro,
+                Text(s.reminderHealthIntro,
                     style: MuiedType.body.copyWith(color: c.inkMuted)),
                 const SizedBox(height: Space.l),
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    snap.problems == 0 ? s.allGood : s.problems(snap.problems),
+                    snap.problems == 0 ? s.reminderHealthAllGood : s.reminderHealthProblems(snap.problems),
                     style: MuiedType.headline.copyWith(
                         color: snap.problems == 0 ? c.primary : c.danger),
                   ),
@@ -110,49 +111,49 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
                     _CheckRow(
                       key: const Key('check-notifications'),
                       icon: Icons.notifications_outlined,
-                      title: s.notifications,
+                      title: s.reminderHealthNotifications,
                       ok: snap.notifications!,
-                      okText: s.notificationsOk,
-                      badText: s.notificationsBad,
+                      okText: s.reminderHealthAllowed,
+                      badText: s.reminderHealthNotificationsBad,
                       onFix: () => _open(SettingTarget.notifications),
                     ),
                   if (snap.exactAlarms != null)
                     _CheckRow(
                       key: const Key('check-exactAlarms'),
                       icon: Icons.alarm,
-                      title: s.exactAlarms,
+                      title: s.reminderHealthExactAlarms,
                       ok: snap.exactAlarms!,
-                      okText: s.exactAlarmsOk,
-                      badText: s.exactAlarmsBad,
+                      okText: s.reminderHealthAllowed,
+                      badText: s.reminderHealthExactAlarmsBad,
                       onFix: () => _open(SettingTarget.exactAlarms),
                     ),
                   if (snap.battery != null)
                     _CheckRow(
                       key: const Key('check-battery'),
                       icon: Icons.battery_alert_outlined,
-                      title: s.battery,
+                      title: s.reminderHealthBattery,
                       ok: snap.battery!,
-                      okText: s.batteryOk,
-                      badText: s.batteryBad,
+                      okText: s.reminderHealthBatteryOk,
+                      badText: s.reminderHealthBatteryBad,
                       onFix: () => _open(SettingTarget.battery),
                     ),
                   KitRow(
                     key: const Key('check-next'),
                     icon: Icons.schedule,
-                    title: s.nextReminder,
+                    title: s.reminderHealthNext,
                     subtitle: snap.nextAlarm != null
-                        ? s.nextAt(snap.nextAlarm!, DateTime.now())
+                        ? _nextAt(context, snap.nextAlarm!, DateTime.now())
                         : snap.pendingCount > 0
-                            ? s.scheduledCount(snap.pendingCount)
-                            : s.noneScheduled,
+                            ? s.reminderHealthScheduledCount(snap.pendingCount)
+                            : s.reminderHealthNoneScheduled,
                   ),
                 ]),
                 KitGroup(children: [
                   KitRow(
                     key: const Key('openHelp'),
                     icon: Icons.help_outline,
-                    title: s.help,
-                    subtitle: s.helpHint,
+                    title: s.helpMoreRow,
+                    subtitle: s.helpMoreRowHint,
                     trailing: const KitChevron(),
                     onTap: () => context.push('/more/help'),
                   ),
@@ -184,7 +185,7 @@ class _CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final s = ReminderHealthStrings.of(context);
+    final s = context.l10n;
     return KitRow(
       icon: icon,
       title: title,
@@ -192,7 +193,7 @@ class _CheckRow extends StatelessWidget {
       danger: !ok,
       onTap: ok ? null : onFix,
       trailing: Semantics(
-        label: ok ? s.ok : s.needsFix,
+        label: ok ? s.reminderHealthOk : s.reminderHealthNeedsFix,
         child: ExcludeSemantics(
           child: Text(
             ok ? '✓' : '✗',
@@ -203,4 +204,18 @@ class _CheckRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Today, 8:00 PM", "Tomorrow, …" or the short date and time.
+String _nextAt(BuildContext context, DateTime at, DateTime now) {
+  final s = context.l10n;
+  final locale = Localizations.localeOf(context).languageCode;
+  final time = DateFormat.jm(locale).format(at);
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(at.year, at.month, at.day);
+  return switch (day.difference(today).inDays) {
+    0 => s.reminderHealthToday(time),
+    1 => s.reminderHealthTomorrow(time),
+    _ => s.reminderHealthDateTime(DateFormat.MMMEd(locale).format(at), time),
+  };
 }
