@@ -26,6 +26,11 @@ class RemindersStrings {
       _t('No doses scheduled today.', 'لا توجد جرعات اليوم.');
   String get taken => _t('Taken', 'تم أخذها');
   String get takenDone => _t('Taken', 'تم');
+  String get skip => _t('Skip', 'تخطي');
+  String get skipped => _t('Skipped', 'تم التخطي');
+  String get undo => _t('Undo', 'تراجع');
+  String get doseTakenSnack => _t('Dose marked as taken', 'سُجّلت الجرعة');
+  String get doseSkippedSnack => _t('Dose skipped', 'تم تخطي الجرعة');
   String get addMedicine => _t('Medicine reminder', 'تذكير دواء');
   String get addAppointment => _t('Appointment', 'موعد');
   String get addMedicineHint =>

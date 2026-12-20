@@ -26,6 +26,11 @@ class HomeStrings {
   String get nextUp => _t('Next up', 'التالي');
   String get taken => _t('Taken', 'تم أخذها');
   String get takenDone => _t('Taken, well done', 'تم، أحسنت');
+  String get skip => _t('Skip', 'تخطي');
+  String get skippedDone => _t('Skipped', 'تم التخطي');
+  String get undo => _t('Undo', 'تراجع');
+  String get doseTakenSnack => _t('Dose marked as taken', 'سُجّلت الجرعة');
+  String get doseSkippedSnack => _t('Dose skipped', 'تم تخطي الجرعة');
   String get viewReminders => _t('Open reminders', 'فتح التذكيرات');
   String get allClear => _t('Nothing coming up', 'لا شيء قادم');
   String get allClearHint => _t(

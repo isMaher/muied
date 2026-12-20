@@ -11,7 +11,6 @@ import '../../ui/tokens.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
-import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
 
 /// A dose later than this after its time counts as missed.
@@ -249,30 +248,50 @@ class _DoseRow extends ConsumerWidget {
     final c = MuiedColors.of(context);
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final at = slot.scheduledAt;
-    final missed = !slot.taken && now.isAfter(at.add(_missedAfter));
-    final later = !slot.taken && at.isAfter(now.add(_missedAfter));
+    final missed = !slot.logged && now.isAfter(at.add(_missedAfter));
+    final later = !slot.logged && at.isAfter(now.add(_missedAfter));
     final dot = slot.taken
         ? c.success
+        : slot.skipped
+        ? c.inkMuted
         : missed
         ? c.danger
         : later
         ? c.line
         : c.primary;
+    final repo = ref.read(medicinesRepositoryProvider);
+    final id = slot.medicine.id;
+
+    void logged(String message) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: s.undo,
+              onPressed: () => repo.clearDose(id, at),
+            ),
+          ),
+        );
+    }
 
     Widget status;
-    if (slot.taken) {
+    if (slot.logged) {
+      final color = slot.taken ? c.success : c.inkMuted;
       status = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 18, color: c.success),
+          Icon(slot.taken ? Icons.check : Icons.redo, size: 18, color: color),
           const SizedBox(width: Space.xs),
           Text(
-            s.takenDone,
+            slot.taken ? s.takenDone : s.skipped,
             style: MuiedType.label.copyWith(
               fontWeight: FontWeight.w600,
-              color: c.success,
+              color: color,
             ),
           ),
+          RemTextAction(label: s.undo, onPressed: () => repo.clearDose(id, at)),
         ],
       );
     } else if (later) {
@@ -281,15 +300,24 @@ class _DoseRow extends ConsumerWidget {
         muted: true,
       );
     } else {
-      status = RemTextAction(
-        label: s.taken,
-        onPressed: () => ref
-            .read(medicinesRepositoryProvider)
-            .markTaken(
-              slot.medicine.id,
-              slot.scheduledAt,
-              ref.read(reminderClockProvider)(),
-            ),
+      status = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RemTextAction(
+            label: s.skip,
+            onPressed: () {
+              repo.markSkipped(id, at, ref.read(clockProvider)());
+              logged(s.doseSkippedSnack);
+            },
+          ),
+          RemTextAction(
+            label: s.taken,
+            onPressed: () {
+              repo.markTaken(id, at, ref.read(clockProvider)());
+              logged(s.doseTakenSnack);
+            },
+          ),
+        ],
       );
     }
 
@@ -354,7 +382,7 @@ class _DoseRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.body.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: slot.taken ? c.inkMuted : c.ink,
+                      color: slot.logged ? c.inkMuted : c.ink,
                     ),
                   ),
                   if (subtitle.isNotEmpty)

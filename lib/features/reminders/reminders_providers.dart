@@ -14,11 +14,19 @@ final appointmentsStreamProvider = StreamProvider<List<Appointment>>(
 );
 
 class DoseSlot {
-  const DoseSlot(this.medicine, this.scheduledAt, this.takenAt);
+  const DoseSlot(
+    this.medicine,
+    this.scheduledAt,
+    this.takenAt, [
+    this.skippedAt,
+  ]);
   final Medicine medicine;
   final DateTime scheduledAt;
   final DateTime? takenAt;
+  final DateTime? skippedAt;
   bool get taken => takenAt != null;
+  bool get skipped => !taken && skippedAt != null;
+  bool get logged => taken || skipped;
 }
 
 final todayDosesProvider = StreamProvider<List<DoseSlot>>((ref) async* {
@@ -35,7 +43,7 @@ final todayDosesProvider = StreamProvider<List<DoseSlot>>((ref) async* {
         final log = logs
             .where((l) => l.medicineId == m.id && l.scheduledAt == at)
             .firstOrNull;
-        slots.add(DoseSlot(m, at, log?.takenAt));
+        slots.add(DoseSlot(m, at, log?.takenAt, log?.skippedAt));
       }
     }
     slots.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
