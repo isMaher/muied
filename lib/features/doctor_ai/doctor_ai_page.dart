@@ -6,6 +6,8 @@ import '../../ui/tokens.dart';
 import '../sos/sos_page.dart' show uriLauncherProvider;
 import 'ai_client.dart';
 import 'ai_config.dart';
+import 'ai_consent.dart';
+import 'ai_consent_sheet.dart';
 import 'ai_settings_section.dart';
 import 'chat_controller.dart';
 import 'doctor_ai_strings.dart';
@@ -33,9 +35,22 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     super.dispose();
   }
 
-  void _send([String? preset]) {
+  bool _asking = false;
+
+  Future<void> _send([String? preset]) async {
     final text = preset ?? _input.text;
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty || _asking) return;
+    final cfg = ref.read(aiConfigProvider);
+    if (cfg.isConfigured && needsAiConsent(cfg.endpoint)) {
+      final given = await ref.read(aiConsentProvider.notifier).current();
+      if (!mounted) return;
+      if (given == null) {
+        _asking = true;
+        final ok = await showAiConsentSheet(context, ref, cfg.endpoint);
+        _asking = false;
+        if (!ok || !mounted) return;
+      }
+    }
     if (preset == null) _input.clear();
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     ref.read(chatControllerProvider.notifier).send(text, arabic: arabic);
@@ -181,7 +196,19 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.title, style: MuiedType.title.copyWith(color: onHeader)),
+                Text(
+                  s.headerTitle,
+                  style: MuiedType.title.copyWith(color: onHeader),
+                ),
+                if (s.headerSubtitle case final sub?)
+                  Text(
+                    sub,
+                    textDirection: TextDirection.ltr,
+                    style: MuiedType.label.copyWith(
+                      color: onHeader,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 const SizedBox(height: Space.xs),
                 Text(
                   s.disclaimer,
