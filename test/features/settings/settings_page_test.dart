@@ -124,4 +124,48 @@ void main() {
     expect(shared, isEmpty);
     expect(find.text('No errors recorded'), findsOneWidget);
   });
+
+  Future<void> scrollToHijri(WidgetTester tester) async {
+    await tester.scrollUntilVisible(find.byKey(const Key('hijriSwitch')), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const Key('hijriSwitch')));
+    await settle(tester);
+  }
+
+  bool hijriSwitchValue(WidgetTester tester) => tester
+      .widget<Switch>(find.descendant(
+          of: find.byKey(const Key('hijriSwitch')),
+          matching: find.byType(Switch)))
+      .value;
+
+  testUi('Hijri switch is on by default in Arabic and persists off',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await pumpL10nPage(tester, const SettingsPage(), db: db, lang: 'ar');
+    await scrollToHijri(tester);
+    expect(find.text('عرض التاريخ الهجري'), findsOneWidget);
+    expect(hijriSwitchValue(tester), isTrue);
+    await tester.tap(find.byKey(const Key('hijriSwitch')));
+    await settle(tester);
+    expect(hijriSwitchValue(tester), isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('showHijri'), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testUi('Hijri switch is off by default in English and turns on',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await pumpL10nPage(tester, const SettingsPage(), db: db);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+    await scrollToHijri(tester);
+    expect(hijriSwitchValue(tester), isFalse);
+    await tester.tap(find.byKey(const Key('hijriSwitch')));
+    await settle(tester);
+    expect(container.read(settingsProvider).value!.showHijri, isTrue);
+    expect(hijriSwitchValue(tester), isTrue);
+  });
 }

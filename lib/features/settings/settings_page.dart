@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/settings.dart';
 import '../../core/diagnostics/error_log.dart';
 import '../../core/lock/lock_service.dart';
+import '../../core/time/hijri.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../doctor_ai/ai_settings_section.dart';
@@ -141,6 +142,24 @@ class SettingsPage extends ConsumerWidget {
               child: AiSettingsSection(),
             ),
           ),
+          const SizedBox(height: Space.xxl),
+          Builder(builder: (context) {
+            final hijri = hijriOn(settings.showHijri,
+                Localizations.localeOf(context).languageCode);
+            return KitGroup(title: s.dates, children: [
+              KitRow(
+                icon: Icons.calendar_month_outlined,
+                title: s.showHijri,
+                subtitle: s.showHijriHint,
+                onTap: () => notifier.setShowHijri(!hijri),
+                trailing: KitSwitch(
+                  key: const Key('hijriSwitch'),
+                  value: hijri,
+                  onChanged: notifier.setShowHijri,
+                ),
+              ),
+            ]);
+          }),
         ],
       ),
     );
