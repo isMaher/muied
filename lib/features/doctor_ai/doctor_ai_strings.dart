@@ -23,6 +23,14 @@ class DoctorAiStrings {
     'This may be an emergency. Call 997 now.',
     'قد تكون حالة طارئة. اتصل على 997 الآن.',
   );
+  // TODO(owner): confirm a verified Saudi mental-health support line before
+  // adding a number here. Until then, point only to 997.
+  String get selfHarmBanner => _t(
+    "You don't have to go through this alone. Talk to someone you trust now. "
+        'If you might hurt yourself, call 997.',
+    'لست وحدك في هذا. تحدّث الآن مع شخص تثق به. '
+        'وإن كنت قد تؤذي نفسك فاتصل على 997.',
+  );
   String get openSos => _t('Open SOS', 'فتح الطوارئ');
   String get call997 => _t('Call 997', 'اتصل 997');
   String get callFailed => _t('Could not start the call', 'تعذر بدء الاتصال');

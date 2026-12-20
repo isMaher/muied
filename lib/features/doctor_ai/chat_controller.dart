@@ -9,7 +9,7 @@ class ChatState {
     this.loading = false,
     this.error = false,
     this.errorDetail,
-    this.emergency = false,
+    this.emergency = EmergencyKind.none,
     this.notConfigured = false,
   });
   final List<ChatMessage> messages;
@@ -18,7 +18,9 @@ class ChatState {
 
   /// Friendly [AiException] text (bad key, rate limit), else null.
   final String? errorDetail;
-  final bool emergency;
+
+  /// Sticky for the conversation; only ever escalates.
+  final EmergencyKind emergency;
   final bool notConfigured;
 }
 
@@ -33,7 +35,10 @@ class ChatController extends Notifier<ChatState> {
     final t = text.trim();
     if (t.isEmpty || state.loading) return;
     _arabic = arabic;
-    final emergency = state.emergency || looksLikeEmergency(t);
+    final found = detectEmergency(t);
+    final emergency = found.index > state.emergency.index
+        ? found
+        : state.emergency;
     final client = ref.read(aiClientProvider);
     final messages = [...state.messages, ChatMessage('user', t)];
     if (client == null) {

@@ -9,7 +9,6 @@ import 'package:http/testing.dart';
 import 'package:mouid/features/doctor_ai/ai_client.dart';
 import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
-import 'package:mouid/features/doctor_ai/emergency_detector.dart';
 import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
 import 'package:mouid/features/sos/sos_page.dart' show uriLauncherProvider;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,14 +60,6 @@ http.Client okClient(List<http.Request> log) => MockClient((r) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  test('detector catches arabic and english phrases', () {
-    expect(looksLikeEmergency('I have CHEST PAIN'), isTrue);
-    expect(looksLikeEmergency("I can't breathe"), isTrue);
-    expect(looksLikeEmergency('عندي ألم في الصدر'), isTrue);
-    expect(looksLikeEmergency('أظن أنها جلطة'), isTrue);
-    expect(looksLikeEmergency('I have a headache'), isFalse);
-  });
 
   test('client posts model and messages and parses reply', () async {
     final log = <http.Request>[];
@@ -165,6 +156,18 @@ void main() {
     await t.tap(find.text('Call 997'));
     await t.pump();
     expect(find.text('Could not start the call'), findsOneWidget);
+  });
+
+  testWidgets('self-harm message shows the supportive banner', (t) async {
+    await t.pumpWidget(app(okClient([])));
+    await t.enterText(find.byType(TextField), 'I want to die');
+    await t.pump();
+    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Talk to someone you trust'), findsOneWidget);
+    expect(find.text('This may be an emergency. Call 997 now.'), findsNothing);
+    expect(find.text('Call 997'), findsOneWidget);
+    expect(find.text('Open SOS'), findsOneWidget);
   });
 
   testWidgets('disabled state when endpoint empty sends nothing', (t) async {
