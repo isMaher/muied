@@ -19,4 +19,5 @@ Future<void> main() async {
   unawaited(initReminders(container));
   resyncOnLocaleChange(container);
   resyncOnResume(container);
+  resyncOnDoseLog(container);
 }

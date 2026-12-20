@@ -1,5 +1,8 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show NotificationResponse, NotificationResponseType;
+    show
+        NotificationResponse,
+        NotificationResponseType,
+        PendingNotificationRequest;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +15,7 @@ import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/core/notifications/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/core/notifications/schedule.dart';
 import 'package:mouid/app/router.dart' show routerProvider;
 import 'package:mouid/app/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,10 +23,27 @@ import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
+typedef FakeEntry = ({
+  int id,
+  String title,
+  DateTime at,
+  String? payload,
+  bool daily,
+});
+
+/// Models the OS: one pending notification per id.
 class FakeService implements NotificationService {
-  final scheduled = <({int id, DateTime at, String? payload, bool daily})>[];
-  final titles = <String>[];
-  int cancelAllCalls = 0;
+  final _pending = <int, FakeEntry>{};
+  List<FakeEntry> get scheduled => _pending.values.toList();
+  List<String> get titles => scheduled.map((e) => e.title).toList();
+
+  /// Reminders other than follow-ups.
+  List<FakeEntry> get main =>
+      scheduled.where((e) => !isFollowUpNotificationId(e.id)).toList();
+
+  /// Resyncs started (each reads the pending list once).
+  int resyncs = 0;
+  final cancelled = <int>[];
   @override
   Future<void> init() async {}
   int permissionRequests = 0;
@@ -41,12 +62,22 @@ class FakeService implements NotificationService {
     String? payload,
     bool daily = false,
   }) async {
-    scheduled.add((id: id, at: at, payload: payload, daily: daily));
-    titles.add(title);
+    _pending.remove(id);
+    _pending[id] = (
+      id: id,
+      title: title,
+      at: at,
+      payload: payload,
+      daily: daily,
+    );
   }
 
   @override
-  Future<void> cancel(int id) async {}
+  Future<void> cancel(int id) async {
+    cancelled.add(id);
+    _pending.remove(id);
+  }
+
   int timezoneRefreshes = 0;
   @override
   Future<bool> refreshTimezone() async {
@@ -58,10 +89,15 @@ class FakeService implements NotificationService {
   @override
   Future<NotificationResponse?> launchResponse() async => launch;
   @override
-  Future<void> cancelAll() async {
-    cancelAllCalls++;
-    scheduled.clear();
-    titles.clear();
+  Future<void> cancelAll() async => _pending.clear();
+
+  @override
+  Future<List<PendingNotificationRequest>> pending() async {
+    resyncs++;
+    return [
+      for (final e in _pending.values)
+        PendingNotificationRequest(e.id, e.title, null, e.payload),
+    ];
   }
 }
 
@@ -81,10 +117,10 @@ class SlowService extends FakeService {
   }
 
   @override
-  Future<void> cancelAll() async {
+  Future<List<PendingNotificationRequest>> pending() async {
     runs++;
     await _step();
-    await super.cancelAll();
+    return super.pending();
   }
 
   @override
@@ -196,17 +232,14 @@ void main() {
           ),
         );
     await c.read(remindersSyncProvider).resyncAll(now);
-    expect(fake.cancelAllCalls, 1);
+    expect(fake.resyncs, 1);
     // No end date: one daily repeating notification per time of day.
-    expect(fake.scheduled.map((e) => e.daily), [true, true]);
-    expect(fake.scheduled.map((e) => e.at), [
+    expect(fake.main.map((e) => e.daily), [true, true]);
+    expect(fake.main.map((e) => e.at), [
       DateTime(2024, 6, 16, 8),
       DateTime(2024, 6, 15, 20),
     ]);
-    expect(fake.scheduled.map((e) => e.payload), [
-      'dose|1|08:00',
-      'dose|1|20:00',
-    ]);
+    expect(fake.main.map((e) => e.payload), ['dose|1|08:00', 'dose|1|20:00']);
   });
 
   test('concurrent resyncs run one at a time and coalesce', () async {
@@ -240,8 +273,10 @@ void main() {
     expect(slow.maxActive, 1);
     // The first run, then one coalesced run for the three that waited.
     expect(slow.runs, 2);
-    expect(slow.scheduled, hasLength(11)); // 15th 20:00 .. 20th 20:00
-    expect(slow.scheduled.map((e) => e.id).toSet(), hasLength(11));
+    expect(slow.main, hasLength(11)); // 15th 20:00 .. 20th 20:00
+    expect(slow.main.map((e) => e.id).toSet(), hasLength(11));
+    // Plus follow-ups for 15th 20:00 and 16th 08:00 (next 24 h).
+    expect(slow.scheduled, hasLength(13));
   });
 
   test('course with an end date gets bounded one-offs', () async {
@@ -676,11 +711,14 @@ void main() {
         );
     await initReminders(c);
     addTearDown(resyncOnLocaleChange(c));
-    expect(fake.titles, ['حان وقت دوائك']);
+    expect(fake.titles, ['حان وقت دوائك', 'هل أخذت دواءك؟']);
     await c.read(settingsProvider.notifier).setLocale(const Locale('en'));
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(fake.cancelAllCalls, 2);
-    expect(fake.titles, ['Time for your medicine']);
+    expect(fake.resyncs, 2);
+    expect(fake.titles, [
+      'Time for your medicine',
+      'Did you take your medicine?',
+    ]);
   });
 
   testWidgets('returning to the app refreshes the timezone and resyncs', (
@@ -704,7 +742,7 @@ void main() {
     ]) {
       t.binding.handleAppLifecycleStateChanged(st);
     }
-    expect(fake.cancelAllCalls, 0);
+    expect(fake.resyncs, 0);
     await t.runAsync(() async {
       for (final st in [
         AppLifecycleState.hidden,
@@ -716,7 +754,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     expect(fake.timezoneRefreshes, 1);
-    expect(fake.cancelAllCalls, 1);
+    expect(fake.resyncs, 1);
   });
 
   testWidgets('a due dose can be skipped, and the skip undone', (t) async {
@@ -813,5 +851,150 @@ void main() {
     expect(logs, hasLength(1));
     expect(logs.single.takenAt, now);
     expect(logs.single.skippedAt, isNull);
+  });
+
+  group('snooze and follow-ups', () {
+    late ProviderContainer c;
+    late int id;
+    NotificationResponse action(String actionId, String payload) =>
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: actionId,
+          payload: payload,
+        );
+
+    setUp(() async {
+      c = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(fake),
+          reminderClockProvider.overrideWithValue(() => now),
+          reminderLanguageProvider.overrideWithValue(() => 'en'),
+        ],
+      );
+      id = await c
+          .read(medicinesRepositoryProvider)
+          .add(
+            MedicinesCompanion.insert(
+              name: 'Panadol',
+              dose: const Value('500 mg'),
+              timesOfDay: ['20:00'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
+    });
+    tearDown(() => c.dispose());
+
+    test('Snooze shows the same dose again 10 min later', () async {
+      await handleNotificationResponse(
+        action(snoozeActionId, 'dose|$id|20:00'),
+        c.read(medicinesRepositoryProvider),
+        service: fake,
+        languageCode: () => 'ar',
+        clock: () => DateTime(2024, 6, 15, 20, 2),
+      );
+      final e = fake.scheduled.single;
+      expect(e.id, snoozeNotificationId(id));
+      expect(e.at, DateTime(2024, 6, 15, 20, 12));
+      expect(e.payload, 'dose|$id|20:00');
+      expect(e.title, 'حان وقت دوائك');
+      expect(await db.select(db.doseLogs).get(), isEmpty);
+    });
+
+    test('Snooze in the running app goes through dispatch', () async {
+      await c.read(notificationResponseHandlerProvider)(
+        action(snoozeActionId, 'dose|$id|20:00'),
+      );
+      expect(fake.scheduled.single.id, snoozeNotificationId(id));
+    });
+
+    test('resync keeps a pending snooze', () async {
+      final sync = c.read(remindersSyncProvider);
+      await sync.resyncAll(now);
+      await fake.schedule(
+        snoozeNotificationId(id),
+        't',
+        'b',
+        now.add(snoozeDelay),
+        payload: 'dose|$id|08:00',
+      );
+      await sync.resyncAll(now);
+      expect(fake.cancelled, isNot(contains(snoozeNotificationId(id))));
+      expect(
+        fake.scheduled.map((e) => e.id),
+        contains(snoozeNotificationId(id)),
+      );
+    });
+
+    test(
+      'Taken from a notification cancels the follow-up and snooze',
+      () async {
+        await c.read(remindersSyncProvider).resyncAll(now);
+        final follow = followUpNotificationId(id, 0);
+        expect(fake.scheduled.map((e) => e.id), contains(follow));
+        expect(
+          fake.scheduled.firstWhere((e) => e.id == follow).at,
+          DateTime(2024, 6, 15, 20, 30),
+        );
+        final at = DateTime(2024, 6, 15, 20, 5);
+        await handleNotificationResponse(
+          action(snoozeActionId, 'dose|$id|20:00'),
+          c.read(medicinesRepositoryProvider),
+          service: fake,
+          clock: () => at,
+        );
+        await handleNotificationResponse(
+          action(takenActionId, 'dose|$id|20:00'),
+          c.read(medicinesRepositoryProvider),
+          service: fake,
+          clock: () => at,
+        );
+        expect(fake.cancelled, containsAll([follow, snoozeNotificationId(id)]));
+        final ids = fake.scheduled.map((e) => e.id);
+        expect(ids, isNot(contains(follow)));
+        expect(ids, isNot(contains(snoozeNotificationId(id))));
+        // The daily reminder itself stays.
+        expect(ids, contains(medicineNotificationId(id, 0)));
+      },
+    );
+
+    test('skip in the app drops the follow-up; undo brings it back', () async {
+      final repo = c.read(medicinesRepositoryProvider);
+      final follow = followUpNotificationId(id, 0);
+      await c.read(remindersSyncProvider).resyncAll(now);
+      addTearDown(resyncOnDoseLog(c));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fake.scheduled.map((e) => e.id), contains(follow));
+
+      await repo.markSkipped(id, DateTime(2024, 6, 15, 20), now);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(fake.scheduled.map((e) => e.id), isNot(contains(follow)));
+      // Tomorrow's slot is outside the 24 h window, so no other follow-up.
+      expect(
+        fake.scheduled.where((e) => isFollowUpNotificationId(e.id)),
+        isEmpty,
+      );
+
+      await repo.clearDose(id, DateTime(2024, 6, 15, 20));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(fake.scheduled.map((e) => e.id), contains(follow));
+    });
+
+    test('taken in the app also drops a pending snooze', () async {
+      final repo = c.read(medicinesRepositoryProvider);
+      addTearDown(resyncOnDoseLog(c));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await fake.schedule(
+        snoozeNotificationId(id),
+        't',
+        'b',
+        now.add(snoozeDelay),
+        payload: dosePayload(id, DateTime(2024, 6, 15, 20)),
+      );
+      await repo.markTaken(id, DateTime(2024, 6, 15, 20), now);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(fake.cancelled, contains(snoozeNotificationId(id)));
+    });
   });
 }
