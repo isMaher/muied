@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../ui/ui.dart';
+import '../caregiver/caregiver_share.dart';
 import 'adherence.dart';
 import 'history_providers.dart';
 import '../../l10n/l10n.dart';
@@ -50,6 +51,7 @@ class HistoryPage extends ConsumerWidget {
 
     return MuiedScaffold(
       title: s.historyTitle,
+      actions: const [CaregiverShareButton()],
       body: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           Space.screen,
