@@ -1,5 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show NotificationResponse;
+    show NotificationResponse, PendingNotificationRequest;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +32,8 @@ class _NoNotifications implements NotificationService {
   Future<void> cancel(int id) async {}
   @override
   Future<void> cancelAll() async {}
+  @override
+  Future<List<PendingNotificationRequest>> pending() async => const [];
   @override
   Future<bool> refreshTimezone() async => false;
   @override

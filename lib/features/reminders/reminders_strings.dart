@@ -145,6 +145,9 @@ class RemindersStrings {
   String get notifDoseTitle => _t('Time for your medicine', 'حان وقت دوائك');
   String notifDoseBody(String name, String dose) =>
       dose.isEmpty ? name : '$name - $dose';
+  String get notifFollowUpTitle =>
+      _t('Did you take your medicine?', 'هل أخذت دواءك؟');
+  String get snooze => _t('Snooze 10 min', 'ذكّرني بعد 10 دقائق');
   String get notifAppointmentTitle => _t('Upcoming appointment', 'موعد قادم');
   String get channelDoses => _t('Medicine reminders', 'تذكيرات الأدوية');
   String get channelAppointments =>

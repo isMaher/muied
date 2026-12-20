@@ -24,6 +24,10 @@ class MedicinesRepository {
         .watch();
   }
 
+  Future<Medicine?> byId(int id) => (_db.select(
+    _db.medicines,
+  )..where((m) => m.id.equals(id))).getSingleOrNull();
+
   Future<int> add(MedicinesCompanion medicine) =>
       _db.into(_db.medicines).insert(medicine);
 
@@ -83,6 +87,13 @@ class MedicinesRepository {
         ))
         .go();
   }
+
+  /// Dose logs (taken or skipped) scheduled at or after [from].
+  Stream<List<DoseLog>> watchDosesSince(DateTime from) =>
+      (_db.select(_db.doseLogs)
+            ..where((d) => d.scheduledAt.isBiggerOrEqualValue(from))
+            ..orderBy([(d) => OrderingTerm.asc(d.scheduledAt)]))
+          .watch();
 
   Stream<List<DoseLog>> watchDosesForDay(DateTime day) {
     final start = DateTime(day.year, day.month, day.day);
