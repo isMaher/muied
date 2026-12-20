@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +32,7 @@ void main() {
     await db.close();
   });
 
-  test('deleteRecord deletes attachment files then the row', () async {
+  test('deleteRecord deletes the row and its attachment files', () async {
     final id = await c.read(recordsControllerProvider.notifier).save(
       type: RecordType.lab,
       title: 'Blood test',
@@ -68,6 +70,90 @@ void main() {
     expect(store.deleted, [atts.single.filePath]);
     expect(await db.select(db.attachments).get(), isEmpty);
     expect((await c.read(recordsRepositoryProvider).get(id))!.title, 't2');
+  });
+
+  test('deleteRecord removes files only after the row is gone', () async {
+    final ctl = c.read(recordsControllerProvider.notifier);
+    final id = await ctl.save(
+      type: RecordType.lab,
+      title: 'x',
+      date: DateTime(2026, 1, 1),
+      newFiles: const [
+        PickedAttachment(path: '/x/a.pdf', name: 'a.pdf', mimeType: 'application/pdf'),
+      ],
+    );
+    final rowsAtDelete = <int>[];
+    store.onDelete = (_) async =>
+        rowsAtDelete.add((await db.select(db.records).get()).length);
+    await ctl.deleteRecord(id);
+    expect(rowsAtDelete, [0]);
+    expect(store.deleted, store.imported);
+  });
+
+  test('failed save removes the files it copied and writes no rows', () async {
+    final ctl = c.read(recordsControllerProvider.notifier);
+    await expectLater(
+      ctl.save(
+        id: 999,
+        type: RecordType.lab,
+        title: 'x',
+        date: DateTime(2026, 1, 1),
+        newFiles: const [
+          PickedAttachment(path: '/x/a.pdf', name: 'a.pdf', mimeType: 'application/pdf'),
+          PickedAttachment(path: '/x/b.png', name: 'b.png', mimeType: 'image/png'),
+        ],
+      ),
+      throwsStateError,
+    );
+    expect(store.imported, hasLength(2));
+    expect(store.deleted, unorderedEquals(store.imported));
+    expect(await db.select(db.attachments).get(), isEmpty);
+  });
+
+  test('copy failure mid-save removes earlier copies and adds no record',
+      () async {
+    store.failImportAt = 1;
+    final ctl = c.read(recordsControllerProvider.notifier);
+    await expectLater(
+      ctl.save(
+        type: RecordType.lab,
+        title: 'x',
+        date: DateTime(2026, 1, 1),
+        newFiles: const [
+          PickedAttachment(path: '/x/a.pdf', name: 'a.pdf', mimeType: 'application/pdf'),
+          PickedAttachment(path: '/x/b.png', name: 'b.png', mimeType: 'image/png'),
+        ],
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(store.deleted, store.imported);
+    expect(await db.select(db.records).get(), isEmpty);
+    expect(await db.select(db.attachments).get(), isEmpty);
+  });
+
+  test('removed attachment keeps its file when the update fails', () async {
+    final ctl = c.read(recordsControllerProvider.notifier);
+    final id = await ctl.save(
+      type: RecordType.visit,
+      title: 't',
+      date: DateTime(2026, 1, 1),
+      newFiles: const [
+        PickedAttachment(path: '/x/a.pdf', name: 'a.pdf', mimeType: 'application/pdf'),
+      ],
+    );
+    final atts = await db.select(db.attachments).get();
+    await c.read(recordsRepositoryProvider).delete(id);
+    await expectLater(
+      ctl.save(
+        id: id,
+        type: RecordType.visit,
+        title: 't2',
+        date: DateTime(2026, 1, 1),
+        removed: atts,
+      ),
+      throwsStateError,
+    );
+    expect(store.deleted, isEmpty);
   });
 
   test('search is Arabic and accent aware', () async {

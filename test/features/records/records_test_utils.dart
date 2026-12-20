@@ -15,11 +15,23 @@ class FakeAttachmentStore implements AttachmentStore {
   final deleted = <String>[];
   final imported = <String>[];
 
+  /// Throws on the import with this zero-based index, when set.
+  int? failImportAt;
+
+  /// Called before each delete is recorded.
+  Future<void> Function(String relativePath)? onDelete;
+
   @override
-  Future<void> delete(String relativePath) async => deleted.add(relativePath);
+  Future<void> delete(String relativePath) async {
+    await onDelete?.call(relativePath);
+    deleted.add(relativePath);
+  }
 
   @override
   Future<String> importFile(String sourcePath, String originalName) async {
+    if (failImportAt == imported.length) {
+      throw const FileSystemException('disk full');
+    }
     final rel = 'fake_${imported.length}_$originalName';
     imported.add(rel);
     return rel;
