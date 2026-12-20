@@ -168,9 +168,13 @@ class CaregiverMessage {
     return out.join(' ');
   }
 
+  // Day numbers stay in Western digits, like the counts, whatever digits
+  // the locale's date symbols use.
   String _dayLabel(DateTime d) => _s.isArabic
-      ? DateFormat('EEEE d MMMM', lang).format(d)
-      : DateFormat('EEE d MMM', lang).format(d);
+      ? '${DateFormat('EEEE', lang).format(d)} ${d.day} '
+            '${DateFormat('MMMM', lang).format(d)}'
+      : '${DateFormat('EEE', lang).format(d)} ${d.day} '
+            '${DateFormat('MMM', lang).format(d)}';
 
-  String _short(DateTime d) => DateFormat('d MMM', lang).format(d);
+  String _short(DateTime d) => '${d.day} ${DateFormat('MMM', lang).format(d)}';
 }
