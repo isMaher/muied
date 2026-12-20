@@ -1,7 +1,7 @@
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
@@ -72,10 +72,13 @@ void main() {
         sharedName = name;
       }),
     ]);
+    await tester.scrollUntilVisible(find.text('Beta'), 100);
     expect(find.text('Beta'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await tester.pump();
     await tester.tap(find.text('Beta'));
     await tester.pump();
-    await tester.tap(find.text('Create PDF and share'));
+    await tester.tap(find.text('Create PDF'));
     await settle(tester);
     expect(built!.map((r) => r.title), unorderedEquals(['Alpha', 'Gamma']));
     expect(sharedName, endsWith('.pdf'));
@@ -86,6 +89,22 @@ void main() {
     addTearDown(db.close);
     await pumpPage(tester, const SharePage(), db: db, lang: 'ar');
     expect(find.text('مشاركة مع الطبيب'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testUi('share page with records renders in ar without overflow',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      for (final t in ['تحليل دم شامل للمريض', 'زيارة العيادة']) {
+        await db.into(db.records).insert(RecordsCompanion.insert(
+            type: RecordType.lab, title: t, date: DateTime(2024, 6, 1)));
+      }
+    });
+    await pumpPage(tester, const SharePage(), db: db, lang: 'ar');
+    await tester.scrollUntilVisible(find.text('زيارة العيادة'), 100);
+    expect(find.text('زيارة العيادة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,29 +1,224 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/settings.dart';
+import '../../core/db/database.dart';
+import '../../core/db/providers.dart';
 import '../../l10n/l10n.dart';
+import '../../ui/tokens.dart';
+import 'more_kit.dart';
+import 'more_strings.dart';
 
-class MorePage extends StatelessWidget {
+final _moreProfileProvider = StreamProvider<Profile?>(
+    (ref) => ref.watch(profileRepositoryProvider).watch());
+
+class MorePage extends ConsumerWidget {
   const MorePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    Widget tile(IconData icon, String label, String path) => ListTile(
-          leading: Icon(icon),
-          title: Text(label),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(path),
-        );
-    return Scaffold(
-      appBar: AppBar(title: Text(l.tabMore)),
-      body: ListView(
+    final m = MoreStrings.of(context);
+    final profile = ref.watch(_moreProfileProvider).value;
+    final lock = ref.watch(settingsProvider).value?.lockEnabled ?? false;
+    void go(String p) => context.push(p);
+
+    return KitPage(
+      title: l.tabMore,
+      showBack: false,
+      child: KitList(
         children: [
-          tile(Icons.person_outline, l.moreProfile, '/more/profile'),
-          tile(Icons.emergency_outlined, l.moreSos, '/more/sos'),
-          tile(Icons.ios_share, l.moreShare, '/more/share'),
-          tile(Icons.settings_outlined, l.moreSettings, '/more/settings'),
-          tile(Icons.info_outline, l.moreAbout, '/more/about'),
+          _ProfileSummaryCard(
+              profile: profile, onTap: () => go('/more/profile')),
+          const SizedBox(height: Space.xxl),
+          KitGroup(title: m.health, children: [
+            KitRow(
+                icon: Icons.person_outline,
+                title: l.moreProfile,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/profile')),
+            KitRow(
+                icon: Icons.description_outlined,
+                title: l.moreShare,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/share')),
+          ]),
+          KitGroup(title: m.safety, children: [
+            KitRow(
+                icon: Icons.emergency_outlined,
+                title: l.moreSos,
+                danger: true,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/sos')),
+            KitRow(
+                icon: Icons.lock_outline,
+                title: m.appLock,
+                trailing: _Value(lock ? m.on : m.off),
+                onTap: () => go('/more/settings')),
+          ]),
+          KitGroup(title: m.app, children: [
+            KitRow(
+                icon: Icons.language,
+                title: m.language,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/settings')),
+            KitRow(
+                icon: Icons.contrast,
+                title: m.theme,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/settings')),
+            KitRow(
+                icon: Icons.auto_awesome_outlined,
+                title: m.aiSettings,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/settings')),
+            KitRow(
+                icon: Icons.info_outline,
+                title: l.moreAbout,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/about')),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _Value extends StatelessWidget {
+  const _Value(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text,
+              style: MuiedType.label
+                  .copyWith(color: MuiedColors.of(context).inkMuted)),
+          const SizedBox(width: Space.xs),
+          const KitChevron(),
+        ],
+      );
+}
+
+int? _ageOf(DateTime? birth, DateTime now) {
+  if (birth == null) return null;
+  var a = now.year - birth.year;
+  if (now.month < birth.month ||
+      (now.month == birth.month && now.day < birth.day)) {
+    a--;
+  }
+  return a < 0 ? null : a;
+}
+
+class _ProfileSummaryCard extends StatelessWidget {
+  const _ProfileSummaryCard({required this.profile, required this.onTap});
+  final Profile? profile;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final m = MoreStrings.of(context);
+    final p = profile;
+    final name = p?.name.trim() ?? '';
+    final hasProfile = p != null && name.isNotEmpty;
+    final age = _ageOf(p?.birthDate, DateTime.now());
+    final blood = p == null || p.bloodType.name == 'unknown'
+        ? m.dash
+        : p.bloodType.label;
+    final allergies = p == null ? 0 : splitItems(p.allergies).length;
+
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(Radii.section),
+      child: InkWell(
+        key: const Key('profileSummaryCard'),
+        borderRadius: BorderRadius.circular(Radii.section),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.section),
+            border: Border.all(color: c.line),
+          ),
+          padding: const EdgeInsetsDirectional.all(Space.l),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                        color: c.accentSoft, shape: BoxShape.circle),
+                    child: hasProfile
+                        ? Text(name.characters.first.toUpperCase(),
+                            style: MuiedType.headline
+                                .copyWith(color: c.primary))
+                        : Icon(Icons.person_outline,
+                            color: c.primary, size: 26),
+                  ),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(hasProfile ? name : m.setUpProfile,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuiedType.headline.copyWith(color: c.ink)),
+                        if (!hasProfile)
+                          Text(m.setUpProfileHint,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: MuiedType.label.copyWith(
+                                  color: c.inkMuted, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  const KitChevron(),
+                ],
+              ),
+              if (hasProfile) ...[
+                const SizedBox(height: Space.l),
+                Divider(height: 1, color: c.line),
+                const SizedBox(height: Space.m),
+                Row(
+                  children: [
+                    _Stat(m.age, age?.toString() ?? m.dash),
+                    _Stat(m.bloodType, blood),
+                    _Stat(m.allergies, m.allergyCount(allergies)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.label, this.value);
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MuiedType.number.copyWith(fontSize: 18, color: c.ink)),
+          const SizedBox(height: 2),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MuiedType.caption.copyWith(color: c.inkMuted)),
         ],
       ),
     );
