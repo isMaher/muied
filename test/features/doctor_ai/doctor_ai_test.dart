@@ -285,10 +285,26 @@ void main() {
         expect(r.headers.containsKey('HTTP-Referer'), isFalse);
         expect(r.headers.containsKey('X-Title'), isFalse);
         final r2 = await send('http://h:1', 'k');
-        expect(r2.headers['Authorization'], 'Bearer k');
         expect(r2.headers.containsKey('X-Title'), isFalse);
       },
     );
+
+    test('key goes only to https openrouter', () async {
+      for (final e in [
+        'http://h:1',
+        'http://10.0.2.2:11434',
+        'https://my-server.example',
+        'http://openrouter.ai/api',
+        'https://openrouter.ai.evil.example/api',
+      ]) {
+        final r = await send(e, 'sk-1');
+        expect(r.headers.containsKey('Authorization'), isFalse, reason: e);
+      }
+      final ok = await send('https://openrouter.ai/api', 'sk-1');
+      expect(ok.headers['Authorization'], 'Bearer sk-1');
+      expect(canSendApiKey('https://openrouter.ai/api'), isTrue);
+      expect(canSendApiKey('HTTP://openrouter.ai/api'), isFalse);
+    });
 
     test('maps 401, 403 and 429 to friendly errors', () async {
       Future<String> msg(int code) async {

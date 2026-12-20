@@ -10,6 +10,13 @@ bool isOpenRouter(String endpoint) {
   return host == 'openrouter.ai' || host.endsWith('.openrouter.ai');
 }
 
+/// The API key may go only to OpenRouter over HTTPS. Never to plain HTTP or
+/// to a custom endpoint, so a LAN server cannot read it.
+bool canSendApiKey(String endpoint) {
+  final uri = Uri.tryParse(endpoint.trim());
+  return uri != null && uri.scheme == 'https' && isOpenRouter(endpoint);
+}
+
 class AiConfig {
   const AiConfig({
     this.endpoint = defaultAiEndpoint,

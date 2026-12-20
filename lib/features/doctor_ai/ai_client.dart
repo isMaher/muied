@@ -48,7 +48,7 @@ class OpenAiCompatibleClient implements AiClient {
             Uri.parse('$base/v1/chat/completions'),
             headers: {
               'Content-Type': 'application/json',
-              if (apiKey.trim().isNotEmpty)
+              if (apiKey.trim().isNotEmpty && canSendApiKey(base))
                 'Authorization': 'Bearer ${apiKey.trim()}',
               if (isOpenRouter(base)) ...{
                 'HTTP-Referer': 'https://github.com/isMaher/muied',
