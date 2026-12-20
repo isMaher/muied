@@ -7,6 +7,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
+import '../backup/backup_ui.dart';
 import 'more_kit.dart';
 import 'more_strings.dart';
 
@@ -79,6 +80,7 @@ class MorePage extends ConsumerWidget {
                 trailing: const KitChevron(),
                 onTap: () => go('/more/about')),
           ]),
+          const BackupGroup(),
         ],
       ),
     );
