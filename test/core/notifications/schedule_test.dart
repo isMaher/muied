@@ -73,9 +73,47 @@ void main() {
     expect(appointmentAlerts(appt(DateTime(2024, 6, 1)), now), isEmpty);
   });
 
-  test('notification ids', () {
-    expect(medicineNotificationId(3, 2), 100302);
-    expect(appointmentNotificationId(4, 1), 200041);
+  group('notification ids', () {
+    const int32Max = 2147483647;
+
+    test('known values', () {
+      expect(medicineNotificationId(3, 2), 1000000302);
+      expect(appointmentNotificationId(4, 1), 100000041);
+    });
+
+    test('medicine 1000 no longer lands on an appointment id', () {
+      final meds = {
+        for (final id in [1, 999, 1000, 1001, 50000])
+          for (var i = 0; i < 100; i++) medicineNotificationId(id, i),
+      };
+      final appts = {
+        for (final id in [1, 10, 100, 1000, 100000])
+          for (var i = 0; i < 10; i++) appointmentNotificationId(id, i),
+      };
+      expect(meds.intersection(appts), isEmpty);
+    });
+
+    test('ranges are disjoint and fit in int32 up to the documented max', () {
+      final medLow = medicineNotificationId(1, 0);
+      final medHigh = medicineNotificationId(maxMedicineIdForNotifications, 99);
+      final apptLow = appointmentNotificationId(1, 0);
+      final apptHigh =
+          appointmentNotificationId(maxAppointmentIdForNotifications, 9);
+      expect(medHigh, lessThanOrEqualTo(int32Max));
+      expect(apptHigh, lessThan(medLow));
+      expect(apptLow, greaterThan(0));
+    });
+
+    test('neighbouring ids never share a slot', () {
+      expect(
+        medicineNotificationId(5, 99),
+        lessThan(medicineNotificationId(6, 0)),
+      );
+      expect(
+        appointmentNotificationId(5, 9),
+        lessThan(appointmentNotificationId(6, 0)),
+      );
+    });
   });
 
   test('dosesOnDay respects start/end', () {

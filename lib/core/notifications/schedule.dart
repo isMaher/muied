@@ -3,11 +3,31 @@ import '../db/database.dart';
 const _maxPerMedicine = 100;
 const _maxPerAppointment = 10;
 
+// Notification ids must fit in a signed 32-bit int (Android). The two ranges
+// are disjoint: appointments use [100_000_000, 1_000_000_000) and medicines
+// use [1_000_000_000, 2^31). Old builds used 100000 + ... and 200000 + ...,
+// which overlapped once a medicine id reached 1000; resync calls cancelAll,
+// so those old ids are cleared on the first run of this build.
+const _medicineBase = 1000000000;
+const _appointmentBase = 100000000;
+
+/// Largest medicine id whose notification ids still fit in int32.
+const maxMedicineIdForNotifications =
+    (2147483647 - _medicineBase - (_maxPerMedicine - 1)) ~/ _maxPerMedicine;
+
+/// Largest appointment id whose ids stay below the medicine range.
+const maxAppointmentIdForNotifications =
+    (_medicineBase - _appointmentBase) ~/ _maxPerAppointment - 1;
+
 int medicineNotificationId(int medicineId, int index) =>
-    100000 + medicineId * 100 + index.clamp(0, _maxPerMedicine - 1);
+    _medicineBase +
+    medicineId * _maxPerMedicine +
+    index.clamp(0, _maxPerMedicine - 1);
 
 int appointmentNotificationId(int appointmentId, int index) =>
-    200000 + appointmentId * 10 + index.clamp(0, _maxPerAppointment - 1);
+    _appointmentBase +
+    appointmentId * _maxPerAppointment +
+    index.clamp(0, _maxPerAppointment - 1);
 
 /// Parses "HH:mm"; null when malformed.
 ({int hour, int minute})? parseTimeOfDay(String s) {
