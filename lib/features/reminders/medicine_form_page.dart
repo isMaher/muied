@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
@@ -23,6 +24,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _dose = TextEditingController();
+  final _shape = TextEditingController();
   final _remarks = TextEditingController();
   final _times = <String>[];
   late DateTime _start;
@@ -65,6 +67,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
       if (m != null) {
         _name.text = m.name;
         _dose.text = m.dose;
+        _shape.text = m.form;
         _remarks.text = m.remarks ?? '';
         _recordId = m.recordId;
         _loadRecordTitle();
@@ -78,7 +81,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _dose, _remarks]) {
+    for (final c in [_name, _dose, _shape, _remarks]) {
       c.dispose();
     }
     super.dispose();
@@ -124,6 +127,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           startDate: _start,
           endDate: Value(_end),
           dose: Value(_dose.text.trim()),
+          form: Value(_shape.text.trim()),
           remarks: Value(
             _remarks.text.trim().isEmpty ? null : _remarks.text.trim(),
           ),
@@ -139,6 +143,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           startDate: _start,
           endDate: Value(_end),
           dose: _dose.text.trim(),
+          form: _shape.text.trim(),
           remarks: Value(
             _remarks.text.trim().isEmpty ? null : _remarks.text.trim(),
           ),
@@ -171,121 +176,156 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   @override
   Widget build(BuildContext context) {
     final s = RemindersStrings.of(context);
+    final c = MuiedColors.of(context);
     final fmt = DateFormat.yMMMd(Localizations.localeOf(context).toString());
-    final err = Theme.of(context).colorScheme.error;
     String? req(String? v) =>
         (v == null || v.trim().isEmpty) ? s.required : null;
+    final endBad = _end != null && _end!.isBefore(_start);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.medicineId == null ? s.newMedicine : s.editMedicine,
-          style: bold,
+      backgroundColor: c.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            RemFormHeader(
+              widget.medicineId == null ? s.newMedicine : s.editMedicine,
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: !_loaded
+                  ? const Center(child: CircularProgressIndicator())
+                  : Form(
+                      key: _form,
+                      child: ListView(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.screen,
+                          Space.l,
+                          Space.screen,
+                          Space.xl,
+                        ),
+                        children: [
+                          if (_recordTitle != null)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                bottom: Space.l,
+                              ),
+                              child: Text(
+                                s.fromRecord(_recordTitle!),
+                                style: MuiedType.label.copyWith(
+                                  color: c.inkMuted,
+                                ),
+                              ),
+                            ),
+                          RemLabeledField(
+                            label: s.name,
+                            controller: _name,
+                            validator: req,
+                          ),
+                          RemLabeledField(label: s.dose, controller: _dose),
+                          RemLabeledField(
+                            label: s.formLabel,
+                            controller: _shape,
+                            hint: s.formHint,
+                          ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  s.times,
+                                  style: MuiedType.label.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: c.ink,
+                                  ),
+                                ),
+                              ),
+                              RemTextAction(
+                                label: s.addTime,
+                                onPressed: _addTime,
+                              ),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: Space.s,
+                            runSpacing: Space.s,
+                            children: [
+                              for (final t in _times)
+                                RemTimePill(
+                                  time: t,
+                                  onRemove: () =>
+                                      setState(() => _times.remove(t)),
+                                ),
+                            ],
+                          ),
+                          if (_timesError)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                top: Space.xs,
+                              ),
+                              child: Text(
+                                s.addOneTime,
+                                style: MuiedType.caption.copyWith(
+                                  color: c.danger,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: Space.l),
+                          RemPickerField(
+                            label: s.startDate,
+                            value: fmt.format(_start),
+                            onTap: () async {
+                              final d = await _pickDate(_start);
+                              if (d != null) setState(() => _start = d);
+                            },
+                          ),
+                          RemPickerField(
+                            label: s.endDate,
+                            value: _end == null ? null : fmt.format(_end!),
+                            placeholder: '-',
+                            error: endBad ? s.endBeforeStart : null,
+                            trailing: _end == null
+                                ? null
+                                : RemTextAction(
+                                    label: s.clear,
+                                    onPressed: () =>
+                                        setState(() => _end = null),
+                                  ),
+                            onTap: () async {
+                              final d = await _pickDate(_end ?? _start);
+                              if (d != null) setState(() => _end = d);
+                            },
+                          ),
+                          RemSwitchRow(
+                            label: s.active,
+                            value: _active,
+                            onChanged: (v) => setState(() => _active = v),
+                          ),
+                          RemLabeledField(
+                            label: s.remarks,
+                            controller: _remarks,
+                            maxLines: 3,
+                          ),
+                          if (widget.medicineId != null)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: RemTextAction(
+                                label: s.delete,
+                                danger: true,
+                                onPressed: _delete,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+            RemBottomActionBar(
+              children: [
+                RemButton(label: s.cancel, onPressed: () => context.pop()),
+                RemButton(label: s.save, primary: true, onPressed: _save),
+              ],
+            ),
+          ],
         ),
       ),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _form,
-              child: ListView(
-                padding: const EdgeInsetsDirectional.all(16),
-                children: [
-                  if (_recordTitle != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(bottom: 12),
-                      child: Text(
-                        s.fromRecord(_recordTitle!),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  TextFormField(
-                    controller: _name,
-                    decoration: InputDecoration(labelText: s.name),
-                    validator: req,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _dose,
-                    decoration: InputDecoration(labelText: s.dose),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(s.frequency, style: bold),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final t in _times)
-                        InputChip(
-                          label: Text(t),
-                          onDeleted: () => setState(() => _times.remove(t)),
-                        ),
-                      ActionChip(
-                        avatar: const Icon(Icons.access_time, size: 18),
-                        label: Text(s.addTime),
-                        onPressed: _addTime,
-                      ),
-                    ],
-                  ),
-                  if (_timesError)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(top: 6),
-                      child: Text(s.addOneTime, style: TextStyle(color: err)),
-                    ),
-                  const SizedBox(height: 16),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.startDate),
-                    subtitle: Text(fmt.format(_start)),
-                    trailing: const Icon(Icons.calendar_today, size: 20),
-                    onTap: () async {
-                      final d = await _pickDate(_start);
-                      if (d != null) setState(() => _start = d);
-                    },
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.endDate),
-                    subtitle: Text(_end == null ? '-' : fmt.format(_end!)),
-                    trailing: _end == null
-                        ? const Icon(Icons.calendar_today, size: 20)
-                        : TextButton(
-                            onPressed: () => setState(() => _end = null),
-                            child: Text(s.clear),
-                          ),
-                    onTap: () async {
-                      final d = await _pickDate(_end ?? _start);
-                      if (d != null) setState(() => _end = d);
-                    },
-                  ),
-                  if (_end != null && _end!.isBefore(_start))
-                    Text(s.endBeforeStart, style: TextStyle(color: err)),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.active),
-                    value: _active,
-                    onChanged: (v) => setState(() => _active = v),
-                  ),
-                  TextFormField(
-                    controller: _remarks,
-                    decoration: InputDecoration(labelText: s.remarks),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    style: thinFilled(context),
-                    onPressed: _save,
-                    child: Text(s.save),
-                  ),
-                  if (widget.medicineId != null) ...[
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _delete,
-                      child: Text(s.delete, style: TextStyle(color: err)),
-                    ),
-                  ],
-                ],
-              ),
-            ),
     );
   }
 }

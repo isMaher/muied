@@ -277,13 +277,13 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await pump(t, lang: 'ar');
-    expect(find.text('تذكير جديد'), findsOneWidget);
+    expect(find.text('إضافة تذكير'), findsOneWidget);
     await t.tap(find.text('المواعيد'));
     await t.pumpAndSettle();
-    await t.tap(find.text('تذكير جديد'));
+    await t.tap(find.text('إضافة تذكير'));
     await t.pumpAndSettle();
-    expect(find.text('إضافة موعد'), findsOneWidget);
-    expect(find.text('إضافة دواء'), findsOneWidget);
+    expect(find.text('موعد'), findsOneWidget);
+    expect(find.text('تذكير دواء'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -305,5 +305,68 @@ void main() {
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pumpAndSettle();
     expect(find.text('From record: Cardio visit'), findsOneWidget);
+  });
+
+  group('arabic 360x690 has no overflow', () {
+    void phone(WidgetTester t) {
+      t.view.physicalSize = const Size(360 * 3, 690 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+    }
+
+    testWidgets('page with doses, appointments and medicines', (t) async {
+      phone(t);
+      await t.runAsync(() async {
+        await db.into(db.medicines).insert(
+          MedicinesCompanion.insert(
+            name: 'باراسيتامول طويل الاسم جداً للاختبار',
+            timesOfDay: ['08:00', '12:30', '21:00'],
+            startDate: DateTime(2024, 1, 1),
+            dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
+          ),
+        );
+        await db.into(db.appointments).insert(
+          AppointmentsCompanion.insert(
+            title: 'موعد متابعة مع طبيب القلب في المستشفى',
+            scheduledAt: DateTime(2024, 6, 17, 10),
+            hospital: const Value('مستشفى الملك فهد التخصصي'),
+          ),
+        );
+      });
+      await pump(t, lang: 'ar');
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('بعد يومين'), findsOneWidget);
+      expect(find.text('فاتت'), findsWidgets);
+      expect(t.takeException(), isNull);
+      await t.tap(find.text('الأدوية').first);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('add sheet', (t) async {
+      phone(t);
+      await pump(t, lang: 'ar');
+      await t.tap(find.text('إضافة تذكير'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('تذكير دواء'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('medicine form with a time pill', (t) async {
+      phone(t);
+      await pump(t, lang: 'ar', start: '/reminders/medicine/new');
+      expect(find.text('إضافة وقت'), findsOneWidget);
+      expect(find.text('إلغاء'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('appointment form', (t) async {
+      phone(t);
+      await pump(t, lang: 'ar', start: '/reminders/appointment/new');
+      expect(find.text('إلغاء'), findsOneWidget);
+      expect(find.text('ذكّرني قبل'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 }
