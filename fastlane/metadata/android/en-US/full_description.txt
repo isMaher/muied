@@ -1,0 +1,36 @@
+Free. No ads. No account. Your health records stay on your phone.
+
+Muied is a pill reminder and medical records app in Arabic and English. Keep your medicines, appointments, lab results and prescriptions from every hospital in one place, and share a summary with your doctor when you need to.
+
+Medicine and appointment reminders
+- Reminders at the times you set for each medicine.
+- Press "Taken" on the notification to log a dose without opening the app.
+- Appointment reminders with a countdown on the Home screen.
+
+Medical records
+- Save visits, lab results, prescriptions and scans with the date, hospital, doctor and notes.
+- Attach files, or take a photo of a report with the camera.
+- Search your records in Arabic or English, and filter by type.
+
+Share with your doctor
+- Make a PDF with your profile, current medicines and the records you pick, then send it from your phone.
+
+Emergency
+- One-tap calls to Saudi emergency numbers: 997 ambulance, 998 civil defense, 999 police, 911 unified emergency.
+- An emergency card with your blood type, allergies, chronic conditions, current medicines and emergency contact.
+
+Privacy and security
+- No account, no cloud, no analytics, no ads and no crash reporting. The developer never receives your data.
+- Optional app lock with your fingerprint, face or device PIN.
+
+Doctor.AI (optional, off by default)
+Doctor.AI is a chat assistant for general health questions. It stays off until you add your own OpenRouter key or your own server, such as Ollama. When you use it, the questions you type and the recent chat go to the service you chose. Your profile and records are not sent, and chats are not saved. Doctor.AI is not a doctor and can be wrong.
+
+Arabic first
+Full Arabic and English, with right-to-left layout, and light and dark themes.
+
+Muied is not a medical device. It does not diagnose or treat anything. In an emergency, call 997.
+
+Open source under the MIT license.
+Privacy policy: https://ismaher.github.io/muied/privacy/
+Terms of use: https://ismaher.github.io/muied/terms/
