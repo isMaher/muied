@@ -238,7 +238,7 @@ void main() {
   testWidgets('starter prompt sends it', (t) async {
     final log = <http.Request>[];
     await t.pumpWidget(app(okClient(log)));
-    await t.tap(find.text('Explain my lab result'));
+    await t.tap(find.text('What does a CBC test measure?'));
     await t.pumpAndSettle();
     expect(log.length, 1);
     expect(find.text('Drink water'), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
       await t.pumpWidget(app(okClient([]), locale: const Locale('ar')));
       await t.pump();
       expect(t.takeException(), isNull);
-      expect(find.text('اشرح لي نتيجة التحليل'), findsOneWidget);
+      expect(find.text('ماذا يقيس تحليل الدم الشامل (CBC)؟'), findsOneWidget);
     });
 
     testWidgets('conversation with emergency', (t) async {

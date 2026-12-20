@@ -37,13 +37,13 @@ class DoctorAiStrings {
   String get starterTitle => _t('How can I help?', 'كيف أساعدك؟');
   List<String> get starters => _ar
       ? const [
-          'اشرح لي نتيجة التحليل',
+          'ماذا يقيس تحليل الدم الشامل (CBC)؟',
           'الآثار الجانبية للدواء',
           'جهّز أسئلة لطبيبي',
           'نصائح لنوم أفضل',
         ]
       : const [
-          'Explain my lab result',
+          'What does a CBC test measure?',
           'Side effects of a medicine',
           'Prepare questions for my doctor',
           'Tips for better sleep',
