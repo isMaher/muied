@@ -18,13 +18,13 @@ A private health companion for your phone: keep your medical records, medicine a
 - Medicine and appointment reminders with local notifications.
 - SOS page with Saudi emergency numbers.
 - PDF sharing, so you can hand a summary to your doctor.
-- Doctor.AI, a chat assistant that runs on an open model through Ollama. Nothing leaves the device unless you set an endpoint.
+- Doctor.AI, an optional chat assistant. It uses free models through OpenRouter by default, or any OpenAI-compatible server you set, such as Ollama. It is off until you add a key or your own server.
 - App lock with the device's biometrics or passcode.
 - Arabic and English, with full right-to-left layout.
 
 ## Privacy
 
-There is no account and no cloud. Your data stays on the device in a local database. Doctor.AI sends text only to the endpoint you configure; leave it empty and it is off.
+There is no account and no cloud. Your records stay on the device in a local database. Doctor.AI, if you turn it on, sends the questions you type (and the recent chat) to the AI service you choose, which is OpenRouter by default. Your records are not sent. The API key is sent only to OpenRouter over HTTPS.
 
 ## Getting started
 
