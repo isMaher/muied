@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -31,7 +32,11 @@ class _Notifications implements NotificationService {
   Future<bool> requestPermission() async => true;
   @override
   Future<void> schedule(int id, String title, String body, DateTime at,
-      {String? payload}) async {}
+      {String? payload, bool daily = false}) async {}
+  @override
+  Future<bool> refreshTimezone() async => false;
+  @override
+  Future<NotificationResponse?> launchResponse() async => null;
 }
 
 class _Secrets implements SecretStore {
