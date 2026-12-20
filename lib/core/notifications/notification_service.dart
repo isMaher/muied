@@ -14,6 +14,7 @@ import 'notification_routes.dart';
 import 'schedule.dart';
 import 'timezone_fallback.dart';
 import '../../features/reminders/data/medicines_repository.dart';
+import '../../app/settings.dart';
 import '../../features/reminders/reminders_strings.dart';
 
 export 'schedule.dart' show dosePayload, dailyDosePayload, parseDosePayload;
@@ -73,7 +74,14 @@ Future<void> notificationBackgroundHandler(
 }
 
 class LocalNotificationService implements NotificationService {
-  LocalNotificationService({this.onResponse});
+  LocalNotificationService({this.onResponse, String Function()? languageCode})
+    : _languageCode = languageCode ?? _systemLanguage;
+
+  static String _systemLanguage() =>
+      PlatformDispatcher.instance.locale.languageCode;
+
+  /// Language of the channel name and the "Taken" action.
+  final String Function() _languageCode;
 
   /// Foreground notification taps and actions.
   final Future<void> Function(NotificationResponse response)? onResponse;
@@ -168,7 +176,7 @@ class LocalNotificationService implements NotificationService {
   }) async {
     if (!at.isAfter(DateTime.now())) return;
     final isDose = parseDosePayload(payload) != null;
-    final lang = PlatformDispatcher.instance.locale.languageCode;
+    final lang = _languageCode();
     final exact = _exact ??=
         await _android?.canScheduleExactNotifications() ?? true;
     await _plugin.zonedSchedule(
@@ -227,5 +235,16 @@ class LocalNotificationService implements NotificationService {
 final notificationServiceProvider = Provider<NotificationService>(
   (ref) => LocalNotificationService(
     onResponse: (r) => ref.read(notificationResponseHandlerProvider)(r),
+    languageCode: () => ref.read(reminderLanguageProvider)(),
   ),
+);
+
+/// Language of notification text: the language chosen in the app, or the
+/// system language when the app follows the system. Override in tests.
+final reminderLanguageProvider = Provider<String Function()>(
+  (ref) =>
+      () =>
+          (ref.read(settingsProvider).value?.locale ??
+                  PlatformDispatcher.instance.locale)
+              .languageCode,
 );

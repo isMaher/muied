@@ -4,7 +4,7 @@ import 'appointment_form_page.dart';
 import 'medicine_form_page.dart';
 
 export 'reminders_page.dart' show RemindersPage;
-export 'reminders_sync.dart' show initReminders;
+export 'reminders_sync.dart' show initReminders, resyncOnLocaleChange;
 
 int? _recordId(GoRouterState state) =>
     int.tryParse(state.uri.queryParameters['recordId'] ?? '');

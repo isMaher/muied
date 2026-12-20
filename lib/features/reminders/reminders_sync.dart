@@ -1,15 +1,20 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/providers.dart';
 import '../../core/notifications/notification_routes.dart';
+import '../../app/settings.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/schedule.dart';
 import 'data/appointments_repository.dart';
 import 'data/medicines_repository.dart';
 import 'reminders_strings.dart';
+
+export '../../core/notifications/notification_service.dart'
+    show reminderLanguageProvider;
 
 class RemindersSync {
   RemindersSync({
@@ -95,12 +100,6 @@ final reminderClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-/// Language for notification text; override in tests.
-final reminderLanguageProvider = Provider<String Function()>(
-  (ref) =>
-      () => PlatformDispatcher.instance.locale.languageCode,
-);
-
 /// Pending-notification budget for the current platform.
 int defaultReminderBudget() => defaultTargetPlatform == TargetPlatform.iOS
     ? iosReminderBudget
@@ -121,6 +120,12 @@ final remindersSyncProvider = Provider<RemindersSync>(
 Future<void> initReminders(ProviderContainer container) async {
   final service = container.read(notificationServiceProvider);
   await service.init();
+  // Notification text follows the app language, so wait for settings.
+  try {
+    await container.read(settingsProvider.future);
+  } catch (_) {
+    // Unreadable settings: the system language is used instead.
+  }
   final launch = await service.launchResponse();
   if (launch != null) {
     await container.read(notificationResponseHandlerProvider)(launch);
@@ -128,4 +133,19 @@ Future<void> initReminders(ProviderContainer container) async {
   await container
       .read(remindersSyncProvider)
       .resyncAll(container.read(reminderClockProvider)());
+}
+
+/// Resyncs whenever the app language changes, so already scheduled
+/// notifications switch language too. Returns a function that stops it.
+void Function() resyncOnLocaleChange(ProviderContainer container) {
+  final sub = container.listen<Locale?>(
+    settingsProvider.select((s) => s.value?.locale),
+    (prev, next) {
+      if (prev == next) return;
+      container
+          .read(remindersSyncProvider)
+          .resyncAll(container.read(reminderClockProvider)());
+    },
+  );
+  return sub.close;
 }

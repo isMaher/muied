@@ -9,6 +9,9 @@ import 'features/reminders/reminders_routes.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final container = ProviderContainer();
-  runApp(UncontrolledProviderScope(container: container, child: const MouidApp()));
+  runApp(
+    UncontrolledProviderScope(container: container, child: const MouidApp()),
+  );
   unawaited(initReminders(container));
+  resyncOnLocaleChange(container);
 }

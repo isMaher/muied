@@ -13,11 +13,14 @@ import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/core/notifications/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/app/router.dart' show routerProvider;
+import 'package:mouid/app/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
 class FakeService implements NotificationService {
   final scheduled = <({int id, DateTime at, String? payload, bool daily})>[];
+  final titles = <String>[];
   int cancelAllCalls = 0;
   @override
   Future<void> init() async {}
@@ -38,6 +41,7 @@ class FakeService implements NotificationService {
     bool daily = false,
   }) async {
     scheduled.add((id: id, at: at, payload: payload, daily: daily));
+    titles.add(title);
   }
 
   @override
@@ -51,6 +55,7 @@ class FakeService implements NotificationService {
   Future<void> cancelAll() async {
     cancelAllCalls++;
     scheduled.clear();
+    titles.clear();
   }
 }
 
@@ -95,6 +100,7 @@ void main() {
   late FakeService fake;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     fake = FakeService();
   });
@@ -640,5 +646,33 @@ void main() {
     await c.read(remindersSyncProvider).afterReminderSaved(now);
     expect(fake.permissionRequests, 1);
     expect(fake.scheduled, hasLength(2));
+  });
+
+  test('notification text follows the app language and its changes', () async {
+    SharedPreferences.setMockInitialValues({'locale': 'ar'});
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderClockProvider.overrideWithValue(() => now),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['20:00'],
+            startDate: DateTime(2024, 1, 1),
+          ),
+        );
+    await initReminders(c);
+    addTearDown(resyncOnLocaleChange(c));
+    expect(fake.titles, ['حان وقت دوائك']);
+    await c.read(settingsProvider.notifier).setLocale(const Locale('en'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(fake.cancelAllCalls, 2);
+    expect(fake.titles, ['Time for your medicine']);
   });
 }
