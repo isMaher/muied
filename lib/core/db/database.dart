@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 
 import '../models/enums.dart';
 import 'tables.dart';
+import 'vault.dart';
 
 part 'database.g.dart';
 
@@ -10,7 +10,8 @@ part 'database.g.dart';
   tables: [Profiles, Records, Attachments, Medicines, DoseLogs, Appointments],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(driftDatabase(name: 'mouid'));
+  /// The on-device database, encrypted at rest (see [Vault.openDatabase]).
+  AppDatabase() : super(Vault.openDatabase());
 
   AppDatabase.forTesting(super.e);
 

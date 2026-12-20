@@ -75,6 +75,13 @@ dev_dependencies:
   drift_dev: ^2.36.0
   flutter_launcher_icons: ^0.14.4
 
+# Build SQLite3MultipleCiphers instead of plain SQLite so the database is
+# encrypted at rest (see lib/core/db/db_encryption.dart).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
 flutter_launcher_icons:
   android: true
   ios: true

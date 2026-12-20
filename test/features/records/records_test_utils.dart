@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -38,12 +39,31 @@ class FakeAttachmentStore implements AttachmentStore {
     return rel;
   }
 
-  /// Real files to hand out from [resolve], by relative path.
+  /// Real files to hand out from [readBytes] and [openTemp], by relative
+  /// path. Missing paths fail like a missing stored file.
   final files = <String, File>{};
 
-  @override
-  Future<File> resolve(String relativePath) async =>
+  /// Files given back through [releaseTemp].
+  final released = <String>[];
+
+  File _file(String relativePath) =>
       files[relativePath] ?? File('/nonexistent/$relativePath');
+
+  @override
+  Future<Uint8List> readBytes(String relativePath) =>
+      _file(relativePath).readAsBytes();
+
+  @override
+  Future<File> openTemp(String relativePath, String name) async {
+    final file = _file(relativePath);
+    if (!await file.exists()) {
+      throw FileSystemException('missing', file.path);
+    }
+    return file;
+  }
+
+  @override
+  Future<void> releaseTemp(File file) async => released.add(file.path);
 }
 
 class FakePicker implements AttachmentPicker {

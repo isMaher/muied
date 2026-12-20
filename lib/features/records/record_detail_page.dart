@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,11 +56,18 @@ class RecordDetailPage extends ConsumerWidget {
     if (isImageMime(a.mimeType)) return _preview(context, ref, a);
     final s = RecordsStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final store = ref.read(attachmentStoreProvider);
+    final opener = ref.read(attachmentOpenerProvider);
+    final name = a.originalName.isEmpty ? a.filePath : a.originalName;
     try {
-      final file = await ref.read(attachmentStoreProvider).resolve(a.filePath);
-      if (!await file.exists()) throw FileSystemException('missing', file.path);
-      await ref.read(attachmentOpenerProvider)(
-          file, a.originalName.isEmpty ? a.filePath : a.originalName);
+      // Stored files are encrypted: decrypt to a temp file for the viewer,
+      // then remove it.
+      final file = await store.openTemp(a.filePath, name);
+      try {
+        await opener(file, name);
+      } finally {
+        await store.releaseTemp(file);
+      }
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.fileUnavailable)));
     }
@@ -69,7 +76,13 @@ class RecordDetailPage extends ConsumerWidget {
   Future<void> _preview(
       BuildContext context, WidgetRef ref, Attachment a) async {
     final store = ref.read(attachmentStoreProvider);
-    final file = await store.resolve(a.filePath);
+    Uint8List bytes;
+    try {
+      bytes = await store.readBytes(a.filePath);
+    } catch (_) {
+      // Missing or unreadable: the image's errorBuilder shows the message.
+      bytes = Uint8List(0);
+    }
     if (!context.mounted) return;
     final s = RecordsStrings.of(context);
     // Decode at screen size (x2 for zoom) instead of full camera resolution.
@@ -84,8 +97,8 @@ class RecordDetailPage extends ConsumerWidget {
           children: [
             Positioned.fill(
               child: InteractiveViewer(
-                child: Image.file(
-                  file,
+                child: Image.memory(
+                  bytes,
                   key: const ValueKey('image-preview-image'),
                   fit: BoxFit.contain,
                   cacheWidth: cacheWidth > 0 ? cacheWidth : null,
@@ -338,8 +351,8 @@ class _AttachmentThumb extends ConsumerStatefulWidget {
 }
 
 class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
-  late final Future<File> _file =
-      ref.read(attachmentStoreProvider).resolve(widget.attachment.filePath);
+  late final Future<Uint8List> _bytes =
+      ref.read(attachmentStoreProvider).readBytes(widget.attachment.filePath);
 
   @override
   Widget build(BuildContext context) {
@@ -363,10 +376,10 @@ class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
               child: ColoredBox(
                 color: c.surfaceMuted,
                 child: isImage
-                    ? FutureBuilder<File>(
-                        future: _file,
+                    ? FutureBuilder<Uint8List>(
+                        future: _bytes,
                         builder: (_, snap) => snap.hasData
-                            ? Image.file(snap.data!,
+                            ? Image.memory(snap.data!,
                                 fit: BoxFit.cover,
                                 cacheWidth: 300,
                                 errorBuilder: (_, _, _) => fallback())
