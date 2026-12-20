@@ -7,9 +7,8 @@ import '../features/more/about_page.dart';
 import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
 import '../features/profile/profile_page.dart';
-import '../l10n/l10n.dart';
 import '../features/doctor_ai/doctor_ai_page.dart';
-import '../features/doctor_ai/ai_settings_section.dart';
+import '../features/settings/settings_page.dart';
 import '../features/home/home_page.dart';
 import '../features/records/records_routes.dart';
 import '../features/reminders/reminders_routes.dart';
@@ -53,10 +52,7 @@ Widget _doctorBuilder(BuildContext c, GoRouterState s) => const DoctorAiPage();
 // ---- more routes owned by task 6: sos, share, settings ----
 Widget _sosBuilder(BuildContext c, GoRouterState s) => const SosPage();
 Widget _shareBuilder(BuildContext c, GoRouterState s) => const SharePage();
-Widget _settingsBuilder(BuildContext c, GoRouterState s) => Scaffold(
-      appBar: AppBar(title: Text(c.l10n.moreSettings)),
-      body: ListView(padding: const EdgeInsets.all(16), children: const [AiSettingsSection()]),
-    );
+Widget _settingsBuilder(BuildContext c, GoRouterState s) => const SettingsPage();
 
 // ---- more routes owned by task 2 (do not edit): profile, about ----
 Widget _profileBuilder(BuildContext c, GoRouterState s) => const ProfilePage();

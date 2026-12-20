@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../ui/tokens.dart';
 import '../home/home_data.dart';
+import '../more/more_kit.dart';
 import 'sos_strings.dart';
 
 /// Opens a URI; overridable in tests.
@@ -23,124 +25,62 @@ class SosPage extends ConsumerWidget {
     final ok =
         await ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: number));
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(SosStrings.of(context).callFailed)));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SosStrings.of(context).callFailed)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = SosStrings.of(context);
+    final c = MuiedColors.of(context);
     final profile = ref.watch(homeProfileProvider).value;
     final meds = ref.watch(_sosMedicinesProvider).value ?? const [];
-    final scheme = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
 
     String orNone(String? v) => (v == null || v.trim().isEmpty) ? s.none : v;
     final blood = profile == null || profile.bloodType.name == 'unknown'
-        ? s.none
+        ? '?'
         : profile.bloodType.label;
     final phone = profile?.emergencyContactPhone.trim() ?? '';
     final contactName = profile?.emergencyContactName.trim() ?? '';
+    final medsText = meds.isEmpty
+        ? s.none
+        : meds
+            .map((m) => m.dose.isEmpty ? m.name : '${m.name} ${m.dose}')
+            .join('، ');
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.title)),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.all(16),
+    return KitPage(
+      title: s.title,
+      band: c.danger,
+      child: KitList(
         children: [
-          Text(s.tapToCall, style: t.bodyMedium),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.25,
-            children: [
-              for (final (number, label) in s.numbers)
-                Material(
-                  color: scheme.errorContainer,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    key: ValueKey('sos-$number'),
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _call(context, ref, number),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.all(8),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(number,
-                              style: TextStyle(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onErrorContainer)),
-                          const SizedBox(height: 4),
-                          Text(label,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onErrorContainer)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
+          Text(s.tapToCall,
+              style: MuiedType.body.copyWith(color: c.inkMuted)),
+          const SizedBox(height: Space.l),
+          _NumberGrid(
+              numbers: s.numbers, onCall: (n) => _call(context, ref, n)),
+          if (phone.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            _ContactCallTile(
+              title: s.callContact,
+              name: contactName,
+              phone: phone,
+              onTap: () => _call(context, ref, phone),
+            ),
+          ],
+          const SizedBox(height: Space.x3),
           Text(s.emergencyCard,
-              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Card(
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (profile != null && profile.name.trim().isNotEmpty)
-                    Text(profile.name,
-                        style: t.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600)),
-                  _Row(s.bloodType, blood),
-                  _Row(s.allergies, orNone(profile?.allergies)),
-                  _Row(s.conditions, orNone(profile?.chronicConditions)),
-                  _Row(
-                      s.medicines,
-                      meds.isEmpty
-                          ? s.none
-                          : meds
-                              .map((m) => m.dose.isEmpty
-                                  ? m.name
-                                  : '${m.name} ${m.dose}')
-                              .join('، ')),
-                  _Row(
-                      s.contact,
-                      contactName.isEmpty && phone.isEmpty
-                          ? s.none
-                          : [contactName, phone]
-                              .where((e) => e.isNotEmpty)
-                              .join(' · ')),
-                  if (phone.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => _call(context, ref, phone),
-                      icon: const Icon(Icons.call_outlined),
-                      label: Text(s.callContact),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+              style: MuiedType.headline.copyWith(color: c.ink)),
+          const SizedBox(height: Space.m),
+          _MedicalIdCard(
+            name: profile?.name.trim() ?? '',
+            blood: blood,
+            bloodLabel: s.bloodType,
+            fields: [
+              (s.allergies, orNone(profile?.allergies)),
+              (s.conditions, orNone(profile?.chronicConditions)),
+              (s.medicines, medsText),
+            ],
           ),
         ],
       ),
@@ -148,22 +88,204 @@ class SosPage extends ConsumerWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-  final String label;
-  final String value;
+/// Large solid coral tiles, two per row, number first.
+class _NumberGrid extends StatelessWidget {
+  const _NumberGrid({required this.numbers, required this.onCall});
+  final List<(String, String)> numbers;
+  final void Function(String) onCall;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: t.labelMedium),
-          Text(value, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+    Widget tile((String, String) n) => Expanded(
+          child: _EmergencyTile(
+              number: n.$1, label: n.$2, onTap: () => onCall(n.$1)),
+        );
+    return Column(
+      children: [
+        for (var i = 0; i < numbers.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: Space.m),
+          Row(children: [
+            tile(numbers[i]),
+            const SizedBox(width: Space.m),
+            if (i + 1 < numbers.length)
+              tile(numbers[i + 1])
+            else
+              const Spacer(),
+          ]),
         ],
+      ],
+    );
+  }
+}
+
+class _EmergencyTile extends StatelessWidget {
+  const _EmergencyTile(
+      {required this.number, required this.label, required this.onTap});
+  final String number, label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    final fg = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF2A0F0E)
+        : Colors.white;
+    return Material(
+      color: c.danger,
+      borderRadius: BorderRadius.circular(Radii.section),
+      child: InkWell(
+        key: ValueKey('sos-$number'),
+        borderRadius: BorderRadius.circular(Radii.section),
+        onTap: onTap,
+        child: SizedBox(
+          height: 112,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(Space.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(Icons.call, size: 20, color: fg.withValues(alpha: 0.85)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(number,
+                        style: MuiedType.number
+                            .copyWith(fontSize: 34, height: 1.1, color: fg)),
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuiedType.label
+                            .copyWith(color: fg, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContactCallTile extends StatelessWidget {
+  const _ContactCallTile(
+      {required this.title,
+      required this.name,
+      required this.phone,
+      required this.onTap});
+  final String title, name, phone;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return Material(
+      color: c.dangerSoft,
+      borderRadius: BorderRadius.circular(Radii.section),
+      child: InkWell(
+        key: const Key('sos-contact'),
+        borderRadius: BorderRadius.circular(Radii.section),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(Space.l),
+          child: Row(
+            children: [
+              Icon(Icons.call_outlined, color: c.danger),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: MuiedType.body.copyWith(
+                            fontWeight: FontWeight.w600, color: c.ink)),
+                    Text([name, phone].where((e) => e.isNotEmpty).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuiedType.label.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Readable at a glance: blood type large at the start, then the facts.
+class _MedicalIdCard extends StatelessWidget {
+  const _MedicalIdCard(
+      {required this.name,
+      required this.blood,
+      required this.bloodLabel,
+      required this.fields});
+  final String name, blood, bloodLabel;
+  final List<(String, String)> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MuiedColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.section),
+        border: Border.all(color: c.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.dangerSoft,
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
+                  child: Text(blood,
+                      style: MuiedType.number
+                          .copyWith(fontSize: 28, color: c.danger)),
+                ),
+                const SizedBox(width: Space.l),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (name.isNotEmpty)
+                        Text(name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuiedType.headline.copyWith(color: c.ink)),
+                      Text(bloodLabel,
+                          style:
+                              MuiedType.label.copyWith(color: c.inkMuted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            for (final f in fields) ...[
+              Padding(
+                padding:
+                    const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+                child: Divider(height: 1, color: c.line),
+              ),
+              Text(f.$1,
+                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
+              const SizedBox(height: 2),
+              Text(f.$2,
+                  style: MuiedType.body
+                      .copyWith(fontWeight: FontWeight.w600, color: c.ink)),
+            ],
+          ],
+        ),
       ),
     );
   }

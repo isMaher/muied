@@ -19,7 +19,16 @@ class ShareStrings {
   String get selectAll => _t('Select all', 'تحديد الكل');
   String get selectNone => _t('Select none', 'إلغاء التحديد');
   String get noRecords => _t('No records to share yet', 'لا توجد سجلات للمشاركة بعد');
-  String get share => _t('Create PDF and share', 'إنشاء PDF ومشاركته');
+  String get share => _t('Create PDF', 'إنشاء PDF');
+  String get previewTitle => _t('In the PDF', 'ما سيتضمنه الملف');
+  String get alwaysIncluded => _t('Always included', 'يُضاف دائماً');
+  String get profileRow => _t('Your profile', 'ملفك الشخصي');
+  String get profileRowHint => _t('Name, age, blood type, allergies, conditions, emergency contact',
+      'الاسم والعمر وفصيلة الدم والحساسية والأمراض وجهة الطوارئ');
+  String get medicinesRow => _t('Current medicines', 'الأدوية الحالية');
+  String medicinesCount(int n) => _t(n == 0 ? 'None active' : '$n active', n == 0 ? 'لا يوجد أدوية فعّالة' : '$n فعّالة');
+  String get recordsSection => _t('Records', 'السجلات');
+  String selectedCount(int a, int b) => _t('$a of $b selected', 'تم تحديد $a من $b');
   String get failed => _t('Could not create the PDF', 'تعذر إنشاء ملف PDF');
 
   // PDF content

@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
@@ -46,5 +47,24 @@ void main() {
     expect(find.text('O+'), findsOneWidget);
     expect(find.text('البنسلين'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testUi('sos shows a contact call tile', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final launched = <Uri>[];
+    await tester.runAsync(() => db.into(db.profiles).insert(
+        ProfilesCompanion.insert(
+            emergencyContactName: const Value('Ahmed'),
+            emergencyContactPhone: const Value('0500000000'))));
+    await pumpPage(tester, const SosPage(), db: db, overrides: [
+      uriLauncherProvider.overrideWithValue((u) async {
+        launched.add(u);
+        return true;
+      }),
+    ]);
+    await tester.tap(find.byKey(const Key('sos-contact')));
+    await settle(tester);
+    expect(launched.single.toString(), 'tel:0500000000');
   });
 }
