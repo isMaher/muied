@@ -67,4 +67,60 @@ void main() {
     await settle(tester);
     expect(launched.single.toString(), 'tel:0500000000');
   });
+
+  testUi('phone numbers stay left to right in ar (M-06)', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() => db.into(db.profiles).insert(
+        ProfilesCompanion.insert(
+            emergencyContactName: const Value('أحمد'),
+            emergencyContactPhone: const Value('+966 512 345 678'))));
+    await pumpPage(tester, const SosPage(), db: db, lang: 'ar');
+
+    // Emergency numbers are laid out LTR.
+    final n997 = tester.widget<Text>(find.text('997'));
+    expect(n997.textDirection, TextDirection.ltr);
+
+    // The contact phone is isolated LTR inside the Arabic line, so the
+    // "+" stays in front of 966.
+    final contact =
+        tester.widget<Text>(find.byKey(const Key('sos-contact-text')));
+    expect(contact.data, 'أحمد · \u2066+966 512 345 678\u2069');
+    expect(tester.takeException(), isNull);
+  });
+
+  testUi('known blood type renders LTR so A+ is not shown as +A',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() => db.into(db.profiles).insert(
+        ProfilesCompanion.insert(bloodType: const Value(BloodType.aPos))));
+    await pumpPage(tester, const SosPage(), db: db, lang: 'ar');
+    final blood = tester.widget<Text>(find.byKey(const Key('sos-blood')));
+    expect(blood.data, 'A+');
+    expect(blood.textDirection, TextDirection.ltr);
+  });
+
+  for (final (lang, word) in [('en', 'Unknown'), ('ar', 'غير معروفة')]) {
+    testUi('unknown blood type shows "$word", never "?" ($lang, M-08)',
+        (tester) async {
+      final db = memoryDb();
+      addTearDown(db.close);
+      await tester.runAsync(() => db
+          .into(db.profiles)
+          .insert(ProfilesCompanion.insert(name: const Value('Salma'))));
+      await pumpPage(tester, const SosPage(), db: db, lang: lang);
+      expect(find.text(word), findsOneWidget);
+      expect(find.text('?'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testUi('no profile yet still shows Unknown blood type', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await pumpPage(tester, const SosPage(), db: db);
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('?'), findsNothing);
+  });
 }

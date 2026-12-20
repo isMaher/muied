@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
+import '../../core/models/enums.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
@@ -39,9 +40,9 @@ class SosPage extends ConsumerWidget {
     final meds = ref.watch(_sosMedicinesProvider).value ?? const [];
 
     String orNone(String? v) => (v == null || v.trim().isEmpty) ? s.none : v;
-    final blood = profile == null || profile.bloodType.name == 'unknown'
-        ? '?'
-        : profile.bloodType.label;
+    final bloodKnown =
+        profile != null && profile.bloodType != BloodType.unknown;
+    final blood = bloodKnown ? profile.bloodType.label : s.bloodUnknown;
     final phone = profile?.emergencyContactPhone.trim() ?? '';
     final contactName = profile?.emergencyContactName.trim() ?? '';
     final medsText = meds.isEmpty
@@ -77,6 +78,7 @@ class SosPage extends ConsumerWidget {
           _MedicalIdCard(
             name: profile?.name.trim() ?? '',
             blood: blood,
+            bloodKnown: bloodKnown,
             bloodLabel: s.bloodType,
             fields: [
               (s.allergies, orNone(profile?.allergies)),
@@ -150,6 +152,7 @@ class _EmergencyTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(number,
+                        textDirection: TextDirection.ltr,
                         style: MuiedType.number
                             .copyWith(fontSize: 34, height: 1.1, color: fg)),
                     Text(label,
@@ -200,7 +203,11 @@ class _ContactCallTile extends StatelessWidget {
                     Text(title,
                         style: MuiedType.body.copyWith(
                             fontWeight: FontWeight.w600, color: c.ink)),
-                    Text([name, phone].where((e) => e.isNotEmpty).join(' · '),
+                    Text(
+                        [name, SosStrings.ltr(phone)]
+                            .where((e) => e.isNotEmpty)
+                            .join(' · '),
+                        key: const Key('sos-contact-text'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: MuiedType.label.copyWith(color: c.inkMuted)),
@@ -220,9 +227,11 @@ class _MedicalIdCard extends StatelessWidget {
   const _MedicalIdCard(
       {required this.name,
       required this.blood,
+      required this.bloodKnown,
       required this.bloodLabel,
       required this.fields});
   final String name, blood, bloodLabel;
+  final bool bloodKnown;
   final List<(String, String)> fields;
 
   @override
@@ -249,9 +258,19 @@ class _MedicalIdCard extends StatelessWidget {
                     color: c.dangerSoft,
                     borderRadius: BorderRadius.circular(Radii.control),
                   ),
-                  child: Text(blood,
-                      style: MuiedType.number
-                          .copyWith(fontSize: 28, color: c.danger)),
+                  padding: const EdgeInsetsDirectional.all(Space.xs),
+                  // "A+" is Latin with a trailing sign: keep it LTR so RTL
+                  // does not show "+A". "Unknown" shrinks to fit the box.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(blood,
+                        key: const Key('sos-blood'),
+                        textDirection:
+                            bloodKnown ? TextDirection.ltr : null,
+                        style: MuiedType.number.copyWith(
+                            fontSize: bloodKnown ? 28 : 16,
+                            color: c.danger)),
+                  ),
                 ),
                 const SizedBox(width: Space.l),
                 Expanded(

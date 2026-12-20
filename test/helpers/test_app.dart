@@ -40,11 +40,16 @@ Future<AppDatabase> pumpMouid(
 /// testWidgets for tests that use [pumpMouid]. Unmounts the app at the end
 /// of the body so the zero-duration timers that drift schedules when its
 /// query streams are cancelled fire before the framework checks for pending
-/// timers.
+/// timers. The unmount runs even when the body fails: a failed expectation
+/// used to leave the app mounted with live drift streams, and the test
+/// process then hung in teardown instead of reporting the failure.
 void testMouid(String name, Future<void> Function(WidgetTester tester) body) {
   testWidgets(name, (tester) async {
-    await body(tester);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    try {
+      await body(tester);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
   });
 }

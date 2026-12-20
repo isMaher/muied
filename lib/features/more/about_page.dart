@@ -1,18 +1,58 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'more_kit.dart';
 
-const appVersion = '1.0.0';
+/// The installed build's version, e.g. "1.0.0 (1)"; null when the platform
+/// cannot tell (widget tests without a mock).
+final appVersionProvider = FutureProvider<String?>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    if (info.version.isEmpty) return null;
+    return info.buildNumber.isEmpty
+        ? info.version
+        : '${info.version} (${info.buildNumber})';
+  } on Object {
+    return null;
+  }
+});
 
-class AboutPage extends StatelessWidget {
+/// SIL OFL notices for the bundled fonts, shipped as assets.
+const fontLicences = {
+  'IBM Plex Sans Arabic': 'assets/fonts/IBMPlexSansArabic-OFL.txt',
+  'Noto Naskh Arabic': 'assets/fonts/OFL-NotoNaskhArabic.txt',
+  'Noto Sans': 'assets/fonts/OFL-NotoSans.txt',
+};
+
+/// One licence entry per bundled font, read from [bundle].
+Stream<LicenseEntry> fontLicenceEntries(AssetBundle bundle) async* {
+  for (final e in fontLicences.entries) {
+    yield LicenseEntryWithLineBreaks([e.key], await bundle.loadString(e.value));
+  }
+}
+
+bool _fontLicencesAdded = false;
+
+/// Adds the font notices to [LicenseRegistry] once.
+void registerFontLicences() {
+  if (_fontLicencesAdded) return;
+  _fontLicencesAdded = true;
+  LicenseRegistry.addLicense(() => fontLicenceEntries(rootBundle));
+}
+
+class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final c = MuiedColors.of(context);
+    final version = ref.watch(appVersionProvider).value;
     return KitPage(
       title: l.moreAbout,
       child: KitList(
@@ -23,10 +63,13 @@ class AboutPage extends StatelessWidget {
           Text(l.appName,
               textAlign: TextAlign.center,
               style: MuiedType.display.copyWith(color: c.ink)),
-          const SizedBox(height: Space.xs),
-          Text(l.aboutVersion(appVersion),
-              textAlign: TextAlign.center,
-              style: MuiedType.label.copyWith(color: c.inkMuted)),
+          if (version != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(l.aboutVersion(version),
+                key: const Key('aboutVersion'),
+                textAlign: TextAlign.center,
+                style: MuiedType.label.copyWith(color: c.inkMuted)),
+          ],
           const SizedBox(height: Space.x3),
           Text(l.aboutPurpose,
               style: MuiedType.body.copyWith(color: c.ink, height: 1.6)),
@@ -51,11 +94,41 @@ class AboutPage extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsetsDirectional.all(Space.l),
-              child: Text(l.aboutCredit,
-                  style: MuiedType.label
-                      .copyWith(color: c.inkMuted, height: 1.7)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.aboutCredit,
+                      style: MuiedType.label
+                          .copyWith(color: c.inkMuted, height: 1.7)),
+                  const SizedBox(height: Space.m),
+                  Text(l.aboutNotAffiliated,
+                      style: MuiedType.label
+                          .copyWith(color: c.inkMuted, height: 1.7)),
+                ],
+              ),
             ),
           ),
+          const SizedBox(height: Space.xxl),
+          KitGroup(children: [
+            KitRow(
+              key: const Key('aboutLicences'),
+              icon: Icons.description_outlined,
+              title: l.aboutLicences,
+              trailing: const KitChevron(),
+              onTap: () {
+                registerFontLicences();
+                showLicensePage(
+                  context: context,
+                  applicationName: l.appName,
+                  applicationVersion: version,
+                  applicationIcon: const Padding(
+                    padding: EdgeInsetsDirectional.all(Space.m),
+                    child: _AppMark(size: 48),
+                  ),
+                );
+              },
+            ),
+          ]),
         ],
       ),
     );
