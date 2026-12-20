@@ -382,6 +382,48 @@ void main() {
     expect(field.controller!.text, isEmpty);
   });
 
+  _tw('record form asks before dropping unsaved changes', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    // Clean form: Cancel leaves at once.
+    await t.tap(find.byKey(const ValueKey('cancel-record')));
+    await _settle(t);
+    expect(find.text('New record'), findsNothing);
+
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Draft');
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('records-back')));
+    await _settle(t);
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('discard-keep')));
+    await _settle(t);
+    expect(find.text('New record'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cancel-record')));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('discard-confirm')));
+    await _settle(t);
+    expect(find.text('New record'), findsNothing);
+    expect(await t.runAsync(() => h.db.select(h.db.records).get()), isEmpty);
+  });
+
+  _tw('saving a changed record does not ask', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Saved one');
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.text('Saved one'), findsOneWidget);
+  });
+
   group('Arabic 360x690', () {
     Future<Harness> arabic(WidgetTester t) async {
       t.view.physicalSize = const Size(360 * 2, 690 * 2);

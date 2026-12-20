@@ -420,6 +420,30 @@ void main() {
     },
   );
 
+  testWidgets('appointment form asks before dropping unsaved changes', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360 * 3, 1400 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await pump(t, start: '/reminders/appointment/new');
+    await t.enterText(find.byType(TextFormField).first, 'Checkup');
+    await t.pump();
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('discard-keep')));
+    await t.pumpAndSettle();
+    expect(find.text('Checkup'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('discard-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Checkup'), findsNothing);
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(await t.runAsync(() => db.select(db.appointments).get()), isEmpty);
+  });
+
   testWidgets('medicine form needs a time; arabic renders at 360 wide', (
     t,
   ) async {

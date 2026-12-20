@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
 import '../../core/db/providers.dart';
+import '../../ui/discard_changes_guard.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'records_controller.dart';
@@ -42,6 +43,23 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
   bool _saving = false;
   bool _dateError = false;
 
+  /// Form values when opened, to tell whether Back would drop changes.
+  String? _initial;
+
+  List<TextEditingController> get _texts => [_title, _hospital, _doctor,
+      _notes, _specialty, _complaint, _investigations, _diagnosis, _medication];
+
+  String _snapshot() => [
+        for (final c in _texts) c.text,
+        _type.name,
+        '${_date?.year}-${_date?.month}-${_date?.day}',
+        _newFiles.length,
+        _removed.length,
+      ].join('\u0000');
+
+  bool _isDirty() =>
+      !_loading && !_saving && _initial != null && _snapshot() != _initial;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +69,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       _load(id);
     } else {
       _date = DateTime.now();
+      _initial = _snapshot();
     }
   }
 
@@ -77,6 +96,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       }
       _existing = atts;
       _loading = false;
+      _initial = _snapshot();
     });
   }
 
@@ -179,7 +199,13 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DiscardChangesGuard(
+        isDirty: _isDirty,
+        listenable: Listenable.merge(_texts),
+        child: _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final s = RecordsStrings.of(context);
     final c = MuiedColors.of(context);
     final editing = widget.recordId != null;
@@ -192,7 +218,8 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
               ThinButton(
                 key: const ValueKey('cancel-record'),
                 label: s.cancel,
-                onPressed: _saving ? null : () => context.pop(),
+                onPressed:
+                    _saving ? null : () => Navigator.maybePop(context),
               ),
               ThinButton(
                 key: const ValueKey('remind-record'),
