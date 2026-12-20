@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import '../../ui/ui.dart';
 import 'adherence.dart';
 import 'history_providers.dart';
-import 'history_strings.dart';
+import '../../l10n/l10n.dart';
 
 /// Adherence history: overall % and a day strip per medicine for the last
 /// 7, 30 or 90 days. Everything stays on the device.
@@ -14,18 +14,18 @@ class HistoryPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = HistoryStrings.of(context);
+    final s = context.l10n;
     final c = context.colors;
     final range = ref.watch(historyRangeProvider);
     final summary = ref.watch(historySummaryProvider);
 
     final content = switch (summary) {
       AsyncData(:final value) when value.isEmpty => [
-        EmptyState(art: EmptyArt.reminders, message: s.empty),
+        EmptyState(art: EmptyArt.reminders, message: s.historyEmpty),
       ],
       AsyncData(:final value) => [
         _OverallCard(summary: value, range: range),
-        SectionHeader(title: s.medicines, padding: _headerPadding),
+        SectionHeader(title: s.historyMedicines, padding: _headerPadding),
         for (final m in value.medicines) _MedicineCard(row: m),
         const SizedBox(height: Space.m),
         const _Legend(),
@@ -34,7 +34,7 @@ class HistoryPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.all(Space.xl),
           child: Text(
-            s.loadError,
+            s.historyLoadError,
             textAlign: TextAlign.center,
             style: MuiedType.body.copyWith(color: c.inkMuted),
           ),
@@ -49,7 +49,7 @@ class HistoryPage extends ConsumerWidget {
     };
 
     return MuiedScaffold(
-      title: s.title,
+      title: s.historyTitle,
       body: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           Space.screen,
@@ -61,7 +61,7 @@ class HistoryPage extends ConsumerWidget {
           SegmentedFilter<HistoryRange>(
             segments: [
               for (final r in HistoryRange.values)
-                FilterSegment(value: r, label: s.days(r.days)),
+                FilterSegment(value: r, label: s.historyDays(r.days)),
             ],
             selected: range,
             onChanged: ref.read(historyRangeProvider.notifier).set,
@@ -107,17 +107,17 @@ class _OverallCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = HistoryStrings.of(context);
+    final s = context.l10n;
     final c = context.colors;
     final title = range == HistoryRange.week
-        ? s.yourWeek
-        : s.lastDays(range.days);
+        ? s.historyYourWeek
+        : s.historyLastDays(range.days);
     final pct = _pct(summary.ratio);
-    final detail = s.takenOf(summary.taken, summary.scheduled);
+    final detail = s.historyTakenOf(summary.taken, summary.scheduled);
     return _Card(
       child: Semantics(
         container: true,
-        label: '$title: ${s.percent(pct)}, $detail',
+        label: '$title: ${s.historyPercent(pct)}, $detail',
         child: ExcludeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,7 +125,7 @@ class _OverallCard extends StatelessWidget {
               Text(title, style: MuiedType.label.copyWith(color: c.inkMuted)),
               const SizedBox(height: Space.xs),
               Text(
-                s.percent(pct),
+                s.historyPercent(pct),
                 style: MuiedType.display.tabular.copyWith(color: c.ink),
               ),
               const SizedBox(height: Space.s),
@@ -155,11 +155,11 @@ class _MedicineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = HistoryStrings.of(context);
+    final s = context.l10n;
     final c = context.colors;
     final m = row.medicine;
-    final pct = s.percent(_pct(row.ratio));
-    final detail = s.takenOf(row.taken, row.scheduled);
+    final pct = s.historyPercent(_pct(row.ratio));
+    final detail = s.historyTakenOf(row.taken, row.scheduled);
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,7 +214,7 @@ class _DayStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = HistoryStrings.of(context);
+    final s = context.l10n;
     final c = context.colors;
     final locale = Localizations.localeOf(context).toString();
     final labelFmt = DateFormat('EEE d MMM', locale);
@@ -226,7 +226,7 @@ class _DayStrip extends StatelessWidget {
     Widget cell(DayAdherence d, double size) => Semantics(
       container: true,
       label:
-          '${labelFmt.format(d.day)}: ${s.status(d.status, d.taken, d.scheduled)}',
+          '${labelFmt.format(d.day)}: ${s.historyStatus(d.status, d.taken, d.scheduled)}',
       child: _DayCell(status: d.status, size: size),
     );
 
@@ -307,7 +307,7 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = HistoryStrings.of(context);
+    final s = context.l10n;
     final c = context.colors;
     return ExcludeSemantics(
       child: Wrap(
@@ -326,7 +326,7 @@ class _Legend extends StatelessWidget {
                 _DayCell(status: st, size: 12),
                 const SizedBox(width: Space.xs),
                 Text(
-                  s.legend(st),
+                  s.historyLegend(st),
                   style: MuiedType.caption.copyWith(color: c.inkMuted),
                 ),
               ],
@@ -335,4 +335,22 @@ class _Legend extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on AppLocalizations {
+  String historyStatus(DayStatus s, int taken, int due) => switch (s) {
+    DayStatus.taken => historyStatusTaken,
+    DayStatus.partial => historyStatusPartial(taken, due),
+    DayStatus.missed => historyStatusMissed,
+    DayStatus.upcoming => historyStatusUpcoming,
+    DayStatus.none => historyStatusNone,
+  };
+
+  String historyLegend(DayStatus s) => switch (s) {
+    DayStatus.taken => historyLegendTaken,
+    DayStatus.partial => historyLegendPartial,
+    DayStatus.missed => historyLegendMissed,
+    DayStatus.upcoming => historyLegendUpcoming,
+    DayStatus.none => historyLegendNone,
+  };
 }
