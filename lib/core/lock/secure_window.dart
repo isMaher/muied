@@ -28,8 +28,9 @@ class ChannelSecureWindow implements SecureWindow {
   }
 }
 
-final secureWindowProvider =
-    Provider<SecureWindow>((ref) => const ChannelSecureWindow());
+final secureWindowProvider = Provider<SecureWindow>(
+  (ref) => const ChannelSecureWindow(),
+);
 
 /// Keeps FLAG_SECURE in step with the app lock setting, starting with the
 /// stored value. Returns a function that stops it.

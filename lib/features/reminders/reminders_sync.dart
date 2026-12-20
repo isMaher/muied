@@ -95,7 +95,9 @@ class RemindersSync {
       final m = r.medicine;
       final body = private
           ? (m != null ? s.notifDoseBodyPrivate : s.notifAppointmentBodyPrivate)
-          : (m != null ? s.notifDoseBody(m.name, m.dose) : r.appointment!.title);
+          : (m != null
+                ? s.notifDoseBody(m.name, m.dose)
+                : r.appointment!.title);
       await service.schedule(
         r.id,
         m != null ? s.notifDoseTitle : s.notifAppointmentTitle,
