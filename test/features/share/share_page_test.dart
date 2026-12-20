@@ -88,7 +88,8 @@ void main() {
     await pumpPage(tester, const SharePage(), db: db, overrides: [
       sharedPdfCleanerProvider.overrideWithValue((name) async => cleaned.add(name)),
       healthPdfBuilderProvider.overrideWithValue(
-          (profile, records, meds, {required locale}) async {
+          (profile, records, meds,
+              {required locale, extras = const HealthPdfExtras()}) async {
         built = records;
         return Uint8List.fromList([1, 2, 3]);
       }),
@@ -111,6 +112,48 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     // And the fresh copy is cleared once the page closes.
     expect(cleaned, [sharedName, sharedName]);
+  });
+
+  testUi('photo and adherence options are off by default and reach the PDF',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final asked = <(bool, bool)>[];
+    final got = <HealthPdfExtras>[];
+    const table = [PdfAdherenceRow('Aspirin', 3, 4)];
+    await pumpPage(tester, const SharePage(), db: db, overrides: [
+      sharedPdfCleanerProvider.overrideWithValue((name) async {}),
+      shareExtrasLoaderProvider.overrideWithValue(
+          (records, {required photos, required adherence}) async {
+        asked.add((photos, adherence));
+        return HealthPdfExtras(adherence: adherence ? table : null);
+      }),
+      healthPdfBuilderProvider.overrideWithValue(
+          (profile, records, meds,
+              {required locale, extras = const HealthPdfExtras()}) async {
+        got.add(extras);
+        return Uint8List.fromList([1]);
+      }),
+      pdfSharerProvider.overrideWithValue((bytes, name) async {}),
+    ]);
+    await tester.tap(find.text('Create PDF'));
+    await settle(tester);
+    expect(asked.last, (false, false));
+    expect(got.last.adherence, isNull);
+
+    await tester.ensureVisible(find.text('Include photos'));
+    await tester.pump();
+    await tester.tap(find.text('Include photos'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Include medicine adherence (last 30 days)'));
+    await tester.pump();
+    await tester.tap(find.text('Include medicine adherence (last 30 days)'));
+    await tester.pump();
+    await tester.tap(find.text('Create PDF'));
+    await settle(tester);
+    expect(asked.last, (true, true));
+    expect(got.last.adherence, table);
+    expect(tester.takeException(), isNull);
   });
 
   testUi('share page renders in ar without overflow', (tester) async {
