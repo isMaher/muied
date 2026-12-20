@@ -85,6 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'profile',
             builder: (c, s) => const ProfileSetupPage(),
           ),
+          GoRoute(
+            path: 'medicine',
+            builder: (c, s) => const FirstMedicinePage(),
+          ),
         ],
       ),
       StatefulShellRoute.indexedStack(
