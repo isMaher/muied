@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/notifications/schedule.dart' show parseTimeOfDay;
 import '../../core/time/now.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
@@ -89,7 +90,6 @@ class RemindersPage extends ConsumerWidget {
     final appts =
         ref.watch(appointmentsStreamProvider).value ?? const <Appointment>[];
     final doses = ref.watch(todayDosesProvider).value ?? const <DoseSlot>[];
-    final dateFmt = DateFormat.MMMd(locale.toString()).add_Hm();
 
     final showMeds = filter != ReminderFilter.appointments;
     final showAppts = filter != ReminderFilter.medicines;
@@ -112,7 +112,7 @@ class RemindersPage extends ConsumerWidget {
           icon: Icons.event_outlined,
           title: a.title,
           subtitle: [
-            dateFmt.format(a.scheduledAt),
+            formatDateTime(context, a.scheduledAt),
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
@@ -198,7 +198,9 @@ class RemindersPage extends ConsumerWidget {
                             title: m.name,
                             subtitle: [
                               if (m.dose.isNotEmpty) m.dose,
-                              m.timesOfDay.join(' · '),
+                              m.timesOfDay
+                                  .map((t) => _timeLabel(context, t))
+                                  .join(' · '),
                             ].join(' · '),
                             trailing: m.active
                                 ? null
@@ -299,14 +301,17 @@ class _DoseRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 52,
+            width: 64,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                hhmm(at),
-                style: MuiedType.number.copyWith(
-                  fontSize: 16,
-                  color: later ? c.inkMuted : c.ink,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatTime(context, at),
+                  style: MuiedType.number.copyWith(
+                    fontSize: 16,
+                    color: later ? c.inkMuted : c.ink,
+                  ),
                 ),
               ),
             ),
@@ -376,4 +381,11 @@ class _DoseRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A stored "HH:mm" in the device's 12/24-hour style; raw when malformed.
+String _timeLabel(BuildContext context, String hhmm) {
+  final t = parseTimeOfDay(hhmm);
+  if (t == null) return hhmm;
+  return formatTimeOfDay(context, TimeOfDay(hour: t.hour, minute: t.minute));
 }

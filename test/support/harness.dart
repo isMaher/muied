@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/time/now.dart';
+import 'package:mouid/core/time/time_format.dart';
 
 AppDatabase memoryDb() => AppDatabase.forTesting(NativeDatabase.memory());
 
@@ -21,6 +22,7 @@ Future<void> pumpPage(
   String lang = 'en',
   List<Override> overrides = const [],
 }) async {
+  useWesternDigits();
   tester.view.physicalSize = const Size(360, 690);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);

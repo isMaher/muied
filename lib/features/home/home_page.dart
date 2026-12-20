@@ -7,6 +7,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/time/now.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
@@ -70,7 +71,7 @@ class HomePage extends ConsumerWidget {
                         title: dose.medicine.name,
                         subtitle: [
                           if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
-                          DateFormat.jm(lang).format(dose.time),
+                          formatTime(context, dose.time),
                         ].join(' · '),
                         big: s.bigCountdown(dose.time.difference(now)),
                         caption: s.untilDose,
@@ -84,8 +85,7 @@ class HomePage extends ConsumerWidget {
                       _NextUpCard(
                         icon: Icons.event_outlined,
                         title: appt.title,
-                        subtitle:
-                            DateFormat.MMMd(lang).add_jm().format(appt.scheduledAt),
+                        subtitle: formatDateTime(context, appt.scheduledAt),
                         big: s.bigCountdown(appt.scheduledAt.difference(now)),
                         caption: s.untilAppointment,
                         actionLabel: s.viewReminders,
@@ -144,7 +144,7 @@ class HomePage extends ConsumerWidget {
                     else ...[
                       for (var i = 0; i < upcomingAfterFocus.length; i++) ...[
                         if (i > 0) _Hairline(color: c.line),
-                        _reminderRow(upcomingAfterFocus[i], s, lang, now),
+                        _reminderRow(context, upcomingAfterFocus[i], s, now),
                       ],
                       if (upcomingAfterFocus.isEmpty)
                         _TextLink(
@@ -161,14 +161,15 @@ class HomePage extends ConsumerWidget {
     );
   }
 
-  Widget _reminderRow(Object item, HomeStrings s, String lang, DateTime now) {
+  Widget _reminderRow(
+      BuildContext context, Object item, HomeStrings s, DateTime now) {
     if (item is NextDose) {
       return _HomeRow(
         icon: Icons.medication_outlined,
         title: item.medicine.name,
         subtitle: [
           if (item.medicine.dose.isNotEmpty) item.medicine.dose,
-          DateFormat.jm(lang).format(item.time),
+          formatTime(context, item.time),
         ].join(' · '),
         meta: s.countdown(item.time.difference(now)),
       );
@@ -178,7 +179,7 @@ class HomePage extends ConsumerWidget {
       icon: Icons.event_outlined,
       title: a.title,
       subtitle:
-          '${s.appointment} · ${DateFormat.MMMd(lang).add_jm().format(a.scheduledAt)}',
+          '${s.appointment} · ${formatDateTime(context, a.scheduledAt)}',
       meta: s.countdown(a.scheduledAt.difference(now)),
     );
   }

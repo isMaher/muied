@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 
 import 'app/app.dart';
+import 'core/time/time_format.dart';
 import 'features/reminders/reminders_routes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  useWesternDigits();
   final container = ProviderContainer();
-  runApp(UncontrolledProviderScope(container: container, child: const MouidApp()));
+  runApp(
+    UncontrolledProviderScope(container: container, child: const MouidApp()),
+  );
   unawaited(initReminders(container));
 }

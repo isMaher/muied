@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
+import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
@@ -177,8 +178,9 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
   Widget build(BuildContext context) {
     final s = RemindersStrings.of(context);
     final c = MuiedColors.of(context);
-    final fmt = DateFormat.yMMMd(Localizations.localeOf(context).toString())
-        .add_Hm();
+    final dateFmt = DateFormat.yMMMd(
+      Localizations.localeOf(context).toString(),
+    );
     return Scaffold(
       backgroundColor: c.background,
       body: SafeArea(
@@ -226,7 +228,9 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
                           RemPickerField(
                             key: const Key('appointment-date'),
                             label: s.dateTime,
-                            value: _at == null ? null : fmt.format(_at!),
+                            value: _at == null
+                                ? null
+                                : '${dateFmt.format(_at!)} ${formatTime(context, _at!)}',
                             placeholder: s.chooseDateTime,
                             error: _dateError
                                 ? (_dateMessage ?? s.required)
@@ -238,10 +242,7 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
                             label: s.hospital,
                             controller: _hospital,
                           ),
-                          RemLabeledField(
-                            label: s.doctor,
-                            controller: _doctor,
-                          ),
+                          RemLabeledField(label: s.doctor, controller: _doctor),
                           RemDropdownField<int>(
                             label: s.remindBefore,
                             value: _remindOptions.contains(_remind)
@@ -254,8 +255,7 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
                                   child: Text(s.remindOption(m)),
                                 ),
                             ],
-                            onChanged: (v) =>
-                                setState(() => _remind = v ?? 60),
+                            onChanged: (v) => setState(() => _remind = v ?? 60),
                           ),
                           Padding(
                             padding: const EdgeInsetsDirectional.only(

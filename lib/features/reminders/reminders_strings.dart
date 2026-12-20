@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/text/ar_plural.dart';
+
 /// Strings for the reminders feature (en + ar).
 class RemindersStrings {
   const RemindersStrings._(this._ar);
@@ -33,7 +35,8 @@ class RemindersStrings {
   String get today => _t('Today', 'اليوم');
   String get missed => _t('Missed', 'فاتت');
   String get later => _t('Later', 'لاحقاً');
-  String get upcomingAppointments => _t('Upcoming appointments', 'المواعيد القادمة');
+  String get upcomingAppointments =>
+      _t('Upcoming appointments', 'المواعيد القادمة');
   String get myMedicines => _t('Medicines', 'الأدوية');
   String get formLabel => _t('Form', 'الشكل');
   String get formHint => _t('Pill, syrup, injection', 'حبوب، شراب، حقنة');
@@ -58,8 +61,7 @@ class RemindersStrings {
   String get chooseType => _t('What do you want to add?', 'ماذا تريد أن تضيف؟');
   String get all => _t('All', 'الكل');
   String get noReminders => _t('No reminders yet.', 'لا توجد تذكيرات بعد.');
-  String get frequency =>
-      _t('Times of day', 'أوقات الجرعات');
+  String get frequency => _t('Times of day', 'أوقات الجرعات');
   String get remarks => _t('Remarks', 'ملاحظات');
   String get pastAppointment => _t('Past', 'انتهى');
   String fromRecord(String title) =>
@@ -99,13 +101,40 @@ class RemindersStrings {
   String remindOption(int minutes) {
     if (minutes % 1440 == 0) {
       final d = minutes ~/ 1440;
-      return _ar ? 'قبل $d يوم' : '$d day${d == 1 ? '' : 's'}';
+      return _ar
+          ? arPlural(
+              d,
+              one: 'قبل يوم',
+              two: 'قبل يومين',
+              few: 'قبل $d أيام',
+              many: 'قبل $d يوماً',
+              other: 'قبل $d يوم',
+            )
+          : '$d day${d == 1 ? '' : 's'}';
     }
     if (minutes % 60 == 0) {
       final h = minutes ~/ 60;
-      return _ar ? 'قبل $h ساعة' : '$h hour${h == 1 ? '' : 's'}';
+      return _ar
+          ? arPlural(
+              h,
+              one: 'قبل ساعة',
+              two: 'قبل ساعتين',
+              few: 'قبل $h ساعات',
+              many: 'قبل $h ساعة',
+              other: 'قبل $h ساعة',
+            )
+          : '$h hour${h == 1 ? '' : 's'}';
     }
-    return _ar ? 'قبل $minutes دقيقة' : '$minutes minutes';
+    return _ar
+        ? arPlural(
+            minutes,
+            one: 'قبل دقيقة',
+            two: 'قبل دقيقتين',
+            few: 'قبل $minutes دقائق',
+            many: 'قبل $minutes دقيقة',
+            other: 'قبل $minutes دقيقة',
+          )
+        : '$minutes minute${minutes == 1 ? '' : 's'}';
   }
 
   String get notifDoseTitle => _t('Time for your medicine', 'حان وقت دوائك');

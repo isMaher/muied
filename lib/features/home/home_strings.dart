@@ -1,10 +1,13 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/text/ar_plural.dart';
+
 class HomeStrings {
   HomeStrings._(this.ar);
   final bool ar;
   factory HomeStrings.of(BuildContext c) =>
-      HomeStrings._(Localizations.localeOf(c).languageCode == 'ar');
+      HomeStrings.byCode(Localizations.localeOf(c).languageCode);
+  factory HomeStrings.byCode(String code) => HomeStrings._(code == 'ar');
 
   String _t(String en, String arText) => ar ? arText : en;
 
@@ -54,37 +57,39 @@ class HomeStrings {
     final days = d.inDays;
     if (days >= 1) {
       if (!ar) return days == 1 ? '1 day' : '$days days';
-      if (days == 1) return 'يوم';
-      if (days == 2) return 'يومان';
-      return days <= 10 ? '${_n(days)} أيام' : '${_n(days)} يوماً';
+      return arPlural(days,
+          one: 'يوم',
+          two: 'يومان',
+          few: '$days أيام',
+          many: '$days يوماً',
+          other: '$days يوم');
     }
     final h = d.inHours;
     final m = d.inMinutes % 60;
-    if (ar) return '${h > 0 ? '${_n(h)}س ' : ''}${_n(m)}د';
+    if (ar) return '${h > 0 ? '$hس ' : ''}$mد';
     return '${h > 0 ? '${h}h ' : ''}${m}m';
   }
 
   String get untilDose => _t('until your next dose', 'حتى جرعتك القادمة');
   String get untilAppointment => _t('until your appointment', 'حتى موعدك');
 
-  static const _arDigits = '٠١٢٣٤٥٦٧٨٩';
-  String _n(int v) => ar
-      ? v.toString().split('').map((c) => _arDigits[int.parse(c)]).join()
-      : v.toString();
-
-  /// "2h 13m left" / "in 2 days", Arabic "متبقٍ ٢س ١٣د" / "بعد يومين".
+  /// "2h 13m left" / "in 2 days", Arabic "متبقٍ 2س 13د" / "بعد يومين".
+  /// Arabic keeps Western digits, matching the times next to it.
   String countdown(Duration d) {
     if (d.isNegative) return _t('now', 'الآن');
     final days = d.inDays;
     if (days >= 1) {
       if (!ar) return days == 1 ? 'in 1 day' : 'in $days days';
-      if (days == 1) return 'بعد يوم';
-      if (days == 2) return 'بعد يومين';
-      return days <= 10 ? 'بعد ${_n(days)} أيام' : 'بعد ${_n(days)} يوماً';
+      return arPlural(days,
+          one: 'بعد يوم',
+          two: 'بعد يومين',
+          few: 'بعد $days أيام',
+          many: 'بعد $days يوماً',
+          other: 'بعد $days يوم');
     }
     final h = d.inHours;
     final m = d.inMinutes % 60;
-    if (ar) return 'متبقٍ ${h > 0 ? '${_n(h)}س ' : ''}${_n(m)}د';
+    if (ar) return 'متبقٍ ${h > 0 ? '$hس ' : ''}$mد';
     return '${h > 0 ? '${h}h ' : ''}${m}m left';
   }
 }
