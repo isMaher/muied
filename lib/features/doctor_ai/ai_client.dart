@@ -17,6 +17,8 @@ class ChatMessage {
 class AiException implements Exception {
   AiException(this.message);
   final String message;
+  static const invalidKey = 'API key is missing or invalid';
+  static const rateLimited = 'Free limit reached, try again later';
   @override
   String toString() => 'AiException: $message';
 }
@@ -26,9 +28,15 @@ abstract class AiClient {
 }
 
 class OpenAiCompatibleClient implements AiClient {
-  OpenAiCompatibleClient(this.endpoint, this.model, this.client);
+  OpenAiCompatibleClient(
+    this.endpoint,
+    this.model,
+    this.client, {
+    this.apiKey = '',
+  });
   final String endpoint;
   final String model;
+  final String apiKey;
   final http.Client client;
 
   @override
@@ -38,21 +46,44 @@ class OpenAiCompatibleClient implements AiClient {
       final res = await client
           .post(
             Uri.parse('$base/v1/chat/completions'),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (apiKey.trim().isNotEmpty)
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              if (isOpenRouter(base)) ...{
+                'HTTP-Referer': 'https://github.com/isMaher/muied',
+                'X-Title': 'Muied',
+              },
+            },
             body: jsonEncode({
               'model': model,
               'messages': history.map((m) => m.toJson()).toList(),
               'stream': false,
+              'max_tokens': 1200,
             }),
           )
           .timeout(const Duration(seconds: 60));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        throw AiException(AiException.invalidKey);
+      }
+      if (res.statusCode == 429) {
+        throw AiException(AiException.rateLimited);
+      }
       if (res.statusCode != 200) {
         throw AiException('HTTP ${res.statusCode}');
       }
       final data = jsonDecode(utf8.decode(res.bodyBytes));
-      final content = data['choices'][0]['message']['content'];
-      if (content is! String) throw AiException('Bad response');
-      yield content;
+      final msg = data['choices'][0]['message'];
+      String? text;
+      for (final k in ['content', 'reasoning']) {
+        final v = msg[k];
+        if (v is String && v.trim().isNotEmpty) {
+          text = v;
+          break;
+        }
+      }
+      if (text == null) throw AiException('Bad response');
+      yield text;
     } on AiException {
       rethrow;
     } catch (e) {
@@ -69,9 +100,13 @@ final httpClientProvider = Provider<http.Client>((ref) {
 
 final aiClientProvider = Provider<AiClient?>((ref) {
   final cfg = ref.watch(aiConfigProvider);
-  if (cfg.endpoint.trim().isEmpty) return null;
+  if (!cfg.isConfigured) return null;
   return OpenAiCompatibleClient(
-      cfg.endpoint, cfg.model, ref.watch(httpClientProvider));
+    cfg.endpoint,
+    cfg.model,
+    ref.watch(httpClientProvider),
+    apiKey: cfg.apiKey,
+  );
 });
 
 const baseSystemPrompt =
