@@ -9,6 +9,7 @@ import '../features/onboarding/onboarding_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/doctor_ai/doctor_ai_page.dart';
 import '../features/help/help_page.dart';
+import '../features/feedback/feedback_page.dart';
 import '../features/reminder_health/reminder_health_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/home/home_page.dart';
@@ -121,6 +122,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: 'about', parentNavigatorKey: rootNavigatorKey, builder: _aboutBuilder),
               GoRoute(path: 'reminder-check', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const ReminderHealthPage()),
               GoRoute(path: 'help', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const HelpPage()),
+              GoRoute(path: 'feedback', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const FeedbackPage()),
             ]),
           ]),
         ],
