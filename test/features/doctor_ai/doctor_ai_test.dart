@@ -11,6 +11,7 @@ import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/features/doctor_ai/emergency_detector.dart';
 import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
+import 'package:mouid/features/sos/sos_page.dart' show uriLauncherProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget app(
@@ -116,11 +117,16 @@ void main() {
 
   testWidgets('emergency message shows SOS banner', (t) async {
     var opened = false;
+    final dialed = <Uri>[];
     await t.pumpWidget(
       ProviderScope(
         overrides: [
           httpClientProvider.overrideWithValue(okClient([])),
           aiConfigProvider.overrideWith(() => _Cfg('http://x')),
+          uriLauncherProvider.overrideWithValue((u) async {
+            dialed.add(u);
+            return true;
+          }),
         ],
         child: MaterialApp(home: DoctorAiPage(onOpenSos: () => opened = true)),
       ),
@@ -133,8 +139,32 @@ void main() {
       find.text('This may be an emergency. Call 997 now.'),
       findsOneWidget,
     );
+    await t.tap(find.text('Call 997'));
+    await t.pump();
+    expect(dialed.single.toString(), 'tel:997');
+    expect(opened, isFalse);
     await t.tap(find.text('Open SOS'));
     expect(opened, isTrue);
+  });
+
+  testWidgets('Call 997 shows a message when the dialer fails', (t) async {
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          httpClientProvider.overrideWithValue(okClient([])),
+          aiConfigProvider.overrideWith(() => _Cfg('http://x')),
+          uriLauncherProvider.overrideWithValue((_) async => false),
+        ],
+        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'chest pain');
+    await t.pump();
+    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Call 997'));
+    await t.pump();
+    expect(find.text('Could not start the call'), findsOneWidget);
   });
 
   testWidgets('disabled state when endpoint empty sends nothing', (t) async {

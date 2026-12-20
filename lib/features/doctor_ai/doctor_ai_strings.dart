@@ -25,6 +25,7 @@ class DoctorAiStrings {
   );
   String get openSos => _t('Open SOS', 'فتح الطوارئ');
   String get call997 => _t('Call 997', 'اتصل 997');
+  String get callFailed => _t('Could not start the call', 'تعذر بدء الاتصال');
   String get starterTitle => _t('How can I help?', 'كيف أساعدك؟');
   List<String> get starters => _ar
       ? const [
