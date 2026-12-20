@@ -44,6 +44,40 @@ class FakeService implements NotificationService {
 
 final now = DateTime(2024, 6, 15, 12);
 
+/// Yields between calls so overlapping resyncs would interleave.
+class SlowService extends FakeService {
+  int active = 0;
+  int maxActive = 0;
+  int runs = 0;
+
+  Future<void> _step() async {
+    active++;
+    if (active > maxActive) maxActive = active;
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    active--;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    runs++;
+    await _step();
+    await super.cancelAll();
+  }
+
+  @override
+  Future<void> schedule(
+    int id,
+    String title,
+    String body,
+    DateTime at, {
+    String? payload,
+    bool daily = false,
+  }) async {
+    await _step();
+    await super.schedule(id, title, body, at, payload: payload, daily: daily);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeService fake;
@@ -148,6 +182,41 @@ void main() {
       'dose|1|08:00',
       'dose|1|20:00',
     ]);
+  });
+
+  test('concurrent resyncs run one at a time and coalesce', () async {
+    final slow = SlowService();
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2024, 1, 1),
+            endDate: Value(DateTime(2024, 6, 20)),
+          ),
+        );
+    final sync = RemindersSync(
+      medicines: c.read(medicinesRepositoryProvider),
+      appointments: c.read(appointmentsRepositoryProvider),
+      service: slow,
+      languageCode: () => 'en',
+    );
+    await Future.wait([
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+      sync.resyncAll(now),
+    ]);
+    expect(slow.maxActive, 1);
+    // The first run, then one coalesced run for the three that waited.
+    expect(slow.runs, 2);
+    expect(slow.scheduled, hasLength(11)); // 15th 20:00 .. 20th 20:00
+    expect(slow.scheduled.map((e) => e.id).toSet(), hasLength(11));
   });
 
   test('course with an end date gets bounded one-offs', () async {

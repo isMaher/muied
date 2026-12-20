@@ -142,7 +142,8 @@ class LocalNotificationService implements NotificationService {
     if (!at.isAfter(DateTime.now())) return;
     final isDose = parseDosePayload(payload) != null;
     final lang = PlatformDispatcher.instance.locale.languageCode;
-    final exact = await _android?.canScheduleExactNotifications() ?? true;
+    final exact = _exact ??=
+        await _android?.canScheduleExactNotifications() ?? true;
     await _plugin.zonedSchedule(
       id: id,
       title: title,
@@ -178,8 +179,15 @@ class LocalNotificationService implements NotificationService {
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 
+  /// Exact-alarm permission, read once per resync: every resync starts with
+  /// [cancelAll], which clears it so a change in settings is picked up.
+  bool? _exact;
+
   @override
-  Future<void> cancelAll() => _plugin.cancelAll();
+  Future<void> cancelAll() {
+    _exact = null;
+    return _plugin.cancelAll();
+  }
 }
 
 final notificationServiceProvider = Provider<NotificationService>(

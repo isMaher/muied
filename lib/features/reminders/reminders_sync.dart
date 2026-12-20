@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,8 +27,37 @@ class RemindersSync {
   /// Most notifications kept pending at once (see [planReminders]).
   final int budget;
 
+  Future<void>? _running;
+  Completer<void>? _queued;
+  DateTime? _queuedNow;
+
   /// Cancels everything and reschedules from the database.
-  Future<void> resyncAll(DateTime now) async {
+  ///
+  /// Runs one at a time: a call made while a resync is running waits for it,
+  /// and all such calls share one follow-up run with the latest [now]. Two
+  /// overlapping runs would otherwise cancel each other's notifications.
+  Future<void> resyncAll(DateTime now) {
+    if (_running == null) return _running = _run(now);
+    _queuedNow = now;
+    return (_queued ??= Completer<void>()).future;
+  }
+
+  Future<void> _run(DateTime now) async {
+    try {
+      await _resync(now);
+    } finally {
+      final next = _queued;
+      if (next == null) {
+        _running = null;
+      } else {
+        _queued = null;
+        _running = _run(_queuedNow!);
+        next.complete(_running);
+      }
+    }
+  }
+
+  Future<void> _resync(DateTime now) async {
     final s = RemindersStrings.byCode(languageCode());
     await service.cancelAll();
     final plan = planReminders(
