@@ -10,6 +10,61 @@ class DoctorAiStrings {
   String _t(String en, String ar) => _ar ? ar : en;
 
   String get title => 'Doctor.AI';
+
+  /// Page header title: «المساعد» in Arabic, with [title] under it.
+  String get headerTitle => _t(title, 'المساعد');
+  String? get headerSubtitle => _ar ? title : null;
+
+  // Consent sheet, shown once before the first question goes to a hosted
+  // service.
+  String get consentTitle =>
+      _t('Before you ask Doctor.AI', 'قبل أن تسأل Doctor.AI');
+  String consentWhere(String service, {required bool us}) => us
+      ? _t(
+          'The questions you type go to $service (servers in the US) and to '
+              'the AI model provider it picks.',
+          'تُرسل الأسئلة التي تكتبها إلى $service (خوادمها في الولايات المتحدة) '
+              'وإلى مزوّد النموذج الذي يختاره.',
+        )
+      : _t(
+          'The questions you type go to $service and to the AI model behind '
+              'it.',
+          'تُرسل الأسئلة التي تكتبها إلى $service وإلى النموذج الذي يعمل عليه.',
+        );
+  String get consentFreeModels => _t(
+    'Some free models may keep what you send.',
+    'قد تحتفظ بعض النماذج المجانية بما ترسله.',
+  );
+  String get consentRecords =>
+      _t('Your records are never sent.', 'لا تُرسل سجلاتك أبداً.');
+  String get consentNoIds => _t(
+    "Don't type names, ID numbers or phone numbers.",
+    'لا تكتب أسماء أو أرقام هوية أو أرقام هواتف.',
+  );
+  String get consentNotDoctor => _t(
+    'Doctor.AI is not a doctor. In an emergency, call 997.',
+    'Doctor.AI ليس طبيباً. في الحالات الطارئة اتصل على 997.',
+  );
+  String get privacyPolicy => _t('Privacy policy', 'سياسة الخصوصية');
+  String get agree => _t('I agree', 'أوافق');
+  String get notNow => _t('Not now', 'ليس الآن');
+  String get consentSetting =>
+      _t('Consent for Doctor.AI', 'موافقتك على Doctor.AI');
+  String consentGiven(DateTime at) {
+    final d =
+        '${at.year}-${at.month.toString().padLeft(2, '0')}-'
+        '${at.day.toString().padLeft(2, '0')}';
+    return _t(
+      'Given on $d. Turn off to withdraw consent.',
+      'أعطيتها في $d. أوقفها لسحب الموافقة.',
+    );
+  }
+
+  String get consentNotGiven => _t(
+    'Not given. Doctor.AI asks before your first question.',
+    'لم تُعطَ بعد. يسألك Doctor.AI قبل أول سؤال.',
+  );
+  String get consentWithdrawn => _t('Consent withdrawn', 'تم سحب الموافقة');
   String get disclaimer => _t(
     'Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.',
     'Doctor.AI ليس طبيباً وقد يخطئ. في الحالات الطارئة اتصل على 997.',

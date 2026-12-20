@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ui/tokens.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
+import 'ai_consent.dart';
+import 'ai_consent_sheet.dart';
 import 'doctor_ai_strings.dart';
 
 class AiSettingsSection extends ConsumerStatefulWidget {
@@ -53,6 +55,19 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
     setState(() => _status = DoctorAiStrings.of(context).keyRemoved);
   }
 
+  Future<void> _setConsent(bool on) async {
+    if (on) {
+      final endpoint = _endpoint.text.trim().isEmpty
+          ? defaultAiEndpoint
+          : _endpoint.text.trim();
+      await showAiConsentSheet(context, ref, endpoint);
+      return;
+    }
+    await ref.read(aiConsentProvider.notifier).withdraw();
+    if (!mounted) return;
+    setState(() => _status = DoctorAiStrings.of(context).consentWithdrawn);
+  }
+
   Future<void> _test() async {
     final s = DoctorAiStrings.of(context);
     final endpoint = _endpoint.text.trim();
@@ -96,6 +111,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
   Widget build(BuildContext context) {
     final s = DoctorAiStrings.of(context);
     final c = MuiedColors.of(context);
+    final consentAt = ref.watch(aiConsentProvider);
     InputDecoration deco(String label, [String? hint]) => InputDecoration(
       labelText: label,
       hintText: hint,
@@ -186,6 +202,25 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                 ),
               ],
             ),
+          ),
+        ),
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              s.consentSetting,
+              style: MuiedType.label.copyWith(
+                color: c.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              consentAt == null ? s.consentNotGiven : s.consentGiven(consentAt),
+              style: MuiedType.label.copyWith(color: c.inkMuted),
+            ),
+            value: consentAt != null,
+            onChanged: _setConsent,
           ),
         ),
         const SizedBox(height: 8),
