@@ -3,16 +3,18 @@ import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/notifications/schedule.dart';
 
 Medicine med({
+  int id = 1,
   List<String> times = const ['08:00', '20:00'],
+  DateTime? start,
   DateTime? end,
   bool active = true,
 }) => Medicine(
-  id: 1,
+  id: id,
   name: 'm',
   dose: '',
   form: '',
   timesOfDay: times,
-  startDate: DateTime(2024, 1, 1),
+  startDate: start ?? DateTime(2024, 1, 1),
   endDate: end,
   notes: '',
   active: active,
@@ -20,8 +22,8 @@ Medicine med({
   recordId: null,
 );
 
-Appointment appt(DateTime at, {int before = 60}) => Appointment(
-  id: 1,
+Appointment appt(DateTime at, {int id = 1, int before = 60}) => Appointment(
+  id: id,
   title: 't',
   scheduledAt: at,
   hospital: '',
@@ -97,8 +99,10 @@ void main() {
       final medLow = medicineNotificationId(1, 0);
       final medHigh = medicineNotificationId(maxMedicineIdForNotifications, 99);
       final apptLow = appointmentNotificationId(1, 0);
-      final apptHigh =
-          appointmentNotificationId(maxAppointmentIdForNotifications, 9);
+      final apptHigh = appointmentNotificationId(
+        maxAppointmentIdForNotifications,
+        9,
+      );
       expect(medHigh, lessThanOrEqualTo(int32Max));
       expect(apptHigh, lessThan(medLow));
       expect(apptLow, greaterThan(0));
@@ -120,5 +124,134 @@ void main() {
     expect(dosesOnDay(med(), DateTime(2023, 12, 31)), isEmpty);
     expect(dosesOnDay(med(), now), hasLength(2));
     expect(dosesOnDay(med(end: DateTime(2024, 6, 14)), now), isEmpty);
+  });
+
+  group('planReminders', () {
+    List<PlannedReminder> plan(
+      List<Medicine> meds, {
+      List<Appointment> appts = const [],
+      int budget = 400,
+    }) => planReminders(
+      medicines: meds,
+      appointments: appts,
+      now: now,
+      budget: budget,
+    );
+
+    test('open-ended medicine repeats daily, one per time of day', () {
+      final p = plan([med()]);
+      expect(p, hasLength(2));
+      expect(p.every((r) => r.daily), isTrue);
+      expect(p.map((r) => r.at), [
+        DateTime(2024, 6, 16, 8), // 08:00 already passed today
+        DateTime(2024, 6, 15, 20),
+      ]);
+      expect(p.map((r) => r.payload), ['dose|1|08:00', 'dose|1|20:00']);
+    });
+
+    test('app not opened for 8 days: open-ended doses still fire', () {
+      // Daily repeats have no horizon, so day 8 is covered by the same
+      // two notifications scheduled on day 0.
+      final p = plan([med()]);
+      final day8 = DateTime(2024, 6, 23, 20);
+      expect(
+        p.any(
+          (r) =>
+              r.daily &&
+              r.at.hour == day8.hour &&
+              r.at.minute == day8.minute &&
+              !r.at.isAfter(day8),
+        ),
+        isTrue,
+      );
+    });
+
+    test('course with an end date uses one-offs up to the end', () {
+      final p = plan([med(end: DateTime(2024, 6, 17))]);
+      expect(p.any((r) => r.daily), isFalse);
+      expect(p.map((r) => r.at), [
+        DateTime(2024, 6, 15, 20),
+        DateTime(2024, 6, 16, 8),
+        DateTime(2024, 6, 16, 20),
+        DateTime(2024, 6, 17, 8),
+        DateTime(2024, 6, 17, 20),
+      ]);
+      expect(p.first.payload, startsWith('dose|1|'));
+      expect(
+        parseDosePayload(p.first.payload)!.scheduled,
+        DateTime(2024, 6, 15, 20),
+      );
+    });
+
+    test('future start date uses one-offs that begin on the start day', () {
+      final p = plan([med(start: DateTime(2024, 6, 20))]);
+      expect(p.any((r) => r.daily), isFalse);
+      expect(p.first.at, DateTime(2024, 6, 20, 8));
+    });
+
+    test('stays inside the iOS budget and keeps the earliest one-offs', () {
+      final meds = [
+        for (var i = 1; i <= 4; i++)
+          med(
+            id: i,
+            times: ['08:00', '14:00', '20:00'],
+            end: DateTime(2024, 9, 1),
+          ),
+        med(id: 9), // open-ended: 2 daily
+      ];
+      final appts = [appt(DateTime(2024, 6, 20, 10), id: 3)];
+      final p = plan(meds, appts: appts, budget: 60);
+      expect(p, hasLength(60));
+      expect(p.where((r) => r.daily), hasLength(2));
+      expect(p.where((r) => r.appointment != null), hasLength(2));
+      final oneOffs = p.where((r) => !r.daily && r.medicine != null).toList();
+      final latest = oneOffs
+          .map((r) => r.at)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      // 56 one-offs over 4 meds x 3 a day = under 5 days.
+      expect(latest.isBefore(DateTime(2024, 6, 20, 12)), isTrue);
+      expect(p.map((r) => r.id).toSet(), hasLength(60));
+    });
+
+    test('ids are unique across medicines and appointments', () {
+      final p = plan(
+        [med(id: 1000), med(id: 1, end: DateTime(2024, 7, 1))],
+        appts: [appt(DateTime(2024, 6, 20, 10), id: 1)],
+      );
+      expect(p.map((r) => r.id).toSet(), hasLength(p.length));
+    });
+  });
+
+  group('parseDosePayload', () {
+    test('daily payload resolves to the latest HH:mm at or before now', () {
+      expect(
+        parseDosePayload(
+          'dose|4|20:00',
+          now: DateTime(2024, 6, 15, 7),
+        )!.scheduled,
+        DateTime(2024, 6, 14, 20),
+      );
+      expect(
+        parseDosePayload(
+          'dose|4|20:00',
+          now: DateTime(2024, 6, 15, 21),
+        )!.scheduled,
+        DateTime(2024, 6, 15, 20),
+      );
+      expect(
+        parseDosePayload(
+          'dose|4|20:00',
+          now: DateTime(2024, 6, 15, 20),
+        )!.medicineId,
+        4,
+      );
+    });
+
+    test('malformed payloads are rejected', () {
+      expect(parseDosePayload('dose|x|20:00'), isNull);
+      expect(parseDosePayload('dose|1|25:00'), isNull);
+      expect(parseDosePayload('appointment|1'), isNull);
+      expect(parseDosePayload(null), isNull);
+    });
   });
 }

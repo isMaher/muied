@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/providers.dart';
@@ -15,42 +14,37 @@ class RemindersSync {
     required this.appointments,
     required this.service,
     required this.languageCode,
-  });
+    int? budget,
+  }) : budget = budget ?? defaultReminderBudget();
 
   final MedicinesRepository medicines;
   final AppointmentsRepository appointments;
   final NotificationService service;
   final String Function() languageCode;
 
+  /// Most notifications kept pending at once (see [planReminders]).
+  final int budget;
+
   /// Cancels everything and reschedules from the database.
   Future<void> resyncAll(DateTime now) async {
     final s = RemindersStrings.byCode(languageCode());
     await service.cancelAll();
-    final meds = await medicines.watchActive(now).first;
-    for (final m in meds) {
-      final times = nextDoseTimes(m, now);
-      for (var i = 0; i < times.length; i++) {
-        await service.schedule(
-          medicineNotificationId(m.id, i),
-          s.notifDoseTitle,
-          s.notifDoseBody(m.name, m.dose),
-          times[i],
-          payload: dosePayload(m.id, times[i]),
-        );
-      }
-    }
-    final appts = await appointments.watchUpcoming(now).first;
-    for (final a in appts) {
-      final alerts = appointmentAlerts(a, now);
-      for (var i = 0; i < alerts.length; i++) {
-        await service.schedule(
-          appointmentNotificationId(a.id, i),
-          s.notifAppointmentTitle,
-          a.title,
-          alerts[i],
-          payload: 'appointment|${a.id}',
-        );
-      }
+    final plan = planReminders(
+      medicines: await medicines.watchActive(now).first,
+      appointments: await appointments.watchUpcoming(now).first,
+      now: now,
+      budget: budget,
+    );
+    for (final r in plan) {
+      final m = r.medicine;
+      await service.schedule(
+        r.id,
+        m != null ? s.notifDoseTitle : s.notifAppointmentTitle,
+        m != null ? s.notifDoseBody(m.name, m.dose) : r.appointment!.title,
+        r.at,
+        payload: r.payload,
+        daily: r.daily,
+      );
     }
   }
 }
@@ -65,6 +59,11 @@ final reminderLanguageProvider = Provider<String Function()>(
   (ref) =>
       () => PlatformDispatcher.instance.locale.languageCode,
 );
+
+/// Pending-notification budget for the current platform.
+int defaultReminderBudget() => defaultTargetPlatform == TargetPlatform.iOS
+    ? iosReminderBudget
+    : androidReminderBudget;
 
 final remindersSyncProvider = Provider<RemindersSync>(
   (ref) => RemindersSync(

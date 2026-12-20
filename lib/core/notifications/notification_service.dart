@@ -9,39 +9,32 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../db/database.dart';
+import 'schedule.dart';
 import '../db/providers.dart';
 import '../../features/reminders/data/medicines_repository.dart';
 import '../../features/reminders/reminders_strings.dart';
 
+export 'schedule.dart' show dosePayload, dailyDosePayload, parseDosePayload;
+
 abstract class NotificationService {
   Future<void> init();
   Future<bool> requestPermission();
+
+  /// Schedules one notification at [at]. With [daily] it repeats every day
+  /// at the time of day of [at] until cancelled.
   Future<void> schedule(
     int id,
     String title,
     String body,
     DateTime at, {
     String? payload,
+    bool daily = false,
   });
   Future<void> cancel(int id);
   Future<void> cancelAll();
 }
 
-const dosePayloadPrefix = 'dose|';
 const takenActionId = 'taken';
-
-String dosePayload(int medicineId, DateTime scheduled) =>
-    '$dosePayloadPrefix$medicineId|${scheduled.millisecondsSinceEpoch}';
-
-({int medicineId, DateTime scheduled})? parseDosePayload(String? payload) {
-  if (payload == null || !payload.startsWith(dosePayloadPrefix)) return null;
-  final p = payload.split('|');
-  if (p.length != 3) return null;
-  final id = int.tryParse(p[1]);
-  final ms = int.tryParse(p[2]);
-  if (id == null || ms == null) return null;
-  return (medicineId: id, scheduled: DateTime.fromMillisecondsSinceEpoch(ms));
-}
 
 /// Logs a dose when the "Taken" action was pressed. Idempotent.
 Future<void> handleNotificationResponse(
@@ -50,13 +43,10 @@ Future<void> handleNotificationResponse(
   DateTime Function()? clock,
 }) async {
   if (response.actionId != takenActionId) return;
-  final dose = parseDosePayload(response.payload);
+  final at = (clock ?? DateTime.now)();
+  final dose = parseDosePayload(response.payload, now: at);
   if (dose == null) return;
-  await repo.markTaken(
-    dose.medicineId,
-    dose.scheduled,
-    (clock ?? DateTime.now)(),
-  );
+  await repo.markTaken(dose.medicineId, dose.scheduled, at);
 }
 
 /// Runs in a background isolate when "Taken" is tapped with the app closed.
@@ -147,6 +137,7 @@ class LocalNotificationService implements NotificationService {
     String body,
     DateTime at, {
     String? payload,
+    bool daily = false,
   }) async {
     if (!at.isAfter(DateTime.now())) return;
     final isDose = parseDosePayload(payload) != null;
@@ -180,6 +171,7 @@ class LocalNotificationService implements NotificationService {
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
       payload: payload,
+      matchDateTimeComponents: daily ? DateTimeComponents.time : null,
     );
   }
 

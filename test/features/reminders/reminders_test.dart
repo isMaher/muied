@@ -15,7 +15,7 @@ import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
 class FakeService implements NotificationService {
-  final scheduled = <({int id, DateTime at, String? payload})>[];
+  final scheduled = <({int id, DateTime at, String? payload, bool daily})>[];
   int cancelAllCalls = 0;
   @override
   Future<void> init() async {}
@@ -28,8 +28,9 @@ class FakeService implements NotificationService {
     String body,
     DateTime at, {
     String? payload,
+    bool daily = false,
   }) async {
-    scheduled.add((id: id, at: at, payload: payload));
+    scheduled.add((id: id, at: at, payload: payload, daily: daily));
   }
 
   @override
@@ -137,9 +138,77 @@ void main() {
         );
     await c.read(remindersSyncProvider).resyncAll(now);
     expect(fake.cancelAllCalls, 1);
-    expect(fake.scheduled.length, 13); // 7 days x2 minus 08:00 today
+    // No end date: one daily repeating notification per time of day.
+    expect(fake.scheduled.map((e) => e.daily), [true, true]);
+    expect(fake.scheduled.map((e) => e.at), [
+      DateTime(2024, 6, 16, 8),
+      DateTime(2024, 6, 15, 20),
+    ]);
+    expect(fake.scheduled.map((e) => e.payload), [
+      'dose|1|08:00',
+      'dose|1|20:00',
+    ]);
+  });
+
+  test('course with an end date gets bounded one-offs', () async {
+    final c = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        notificationServiceProvider.overrideWithValue(fake),
+        reminderLanguageProvider.overrideWithValue(() => 'en'),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(medicinesRepositoryProvider)
+        .add(
+          MedicinesCompanion.insert(
+            name: 'm',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2024, 1, 1),
+            endDate: Value(DateTime(2024, 12, 31)),
+          ),
+        );
+    final sync = RemindersSync(
+      medicines: c.read(medicinesRepositoryProvider),
+      appointments: c.read(appointmentsRepositoryProvider),
+      service: fake,
+      languageCode: () => 'en',
+      budget: 20,
+    );
+    await sync.resyncAll(now);
+    expect(fake.scheduled, hasLength(20));
+    expect(fake.scheduled.any((e) => e.daily), isFalse);
     expect(fake.scheduled.first.at, DateTime(2024, 6, 15, 20));
-    expect(fake.scheduled.first.payload, startsWith('dose|1|'));
+  });
+
+  test('Taken on a daily notification logs the latest occurrence', () async {
+    final c = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(c.dispose);
+    final repo = c.read(medicinesRepositoryProvider);
+    final id = await repo.add(
+      MedicinesCompanion.insert(
+        name: 'm',
+        timesOfDay: ['20:00'],
+        startDate: DateTime(2024, 1, 1),
+      ),
+    );
+    final r = NotificationResponse(
+      notificationResponseType:
+          NotificationResponseType.selectedNotificationAction,
+      actionId: takenActionId,
+      payload: 'dose|$id|20:00',
+    );
+    // Tapped just after midnight: the dose was yesterday at 20:00.
+    await handleNotificationResponse(
+      r,
+      repo,
+      clock: () => DateTime(2024, 6, 16, 0, 10),
+    );
+    final logs = await db.select(db.doseLogs).get();
+    expect(logs.single.scheduledAt, DateTime(2024, 6, 15, 20));
   });
 
   test(
@@ -317,21 +386,25 @@ void main() {
     testWidgets('page with doses, appointments and medicines', (t) async {
       phone(t);
       await t.runAsync(() async {
-        await db.into(db.medicines).insert(
-          MedicinesCompanion.insert(
-            name: 'باراسيتامول طويل الاسم جداً للاختبار',
-            timesOfDay: ['08:00', '12:30', '21:00'],
-            startDate: DateTime(2024, 1, 1),
-            dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
-          ),
-        );
-        await db.into(db.appointments).insert(
-          AppointmentsCompanion.insert(
-            title: 'موعد متابعة مع طبيب القلب في المستشفى',
-            scheduledAt: DateTime(2024, 6, 17, 10),
-            hospital: const Value('مستشفى الملك فهد التخصصي'),
-          ),
-        );
+        await db
+            .into(db.medicines)
+            .insert(
+              MedicinesCompanion.insert(
+                name: 'باراسيتامول طويل الاسم جداً للاختبار',
+                timesOfDay: ['08:00', '12:30', '21:00'],
+                startDate: DateTime(2024, 1, 1),
+                dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
+              ),
+            );
+        await db
+            .into(db.appointments)
+            .insert(
+              AppointmentsCompanion.insert(
+                title: 'موعد متابعة مع طبيب القلب في المستشفى',
+                scheduledAt: DateTime(2024, 6, 17, 10),
+                hospital: const Value('مستشفى الملك فهد التخصصي'),
+              ),
+            );
       });
       await pump(t, lang: 'ar');
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
