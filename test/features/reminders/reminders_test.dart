@@ -11,6 +11,7 @@ import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
@@ -63,6 +64,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         notificationServiceProvider.overrideWithValue(fake),
         reminderClockProvider.overrideWithValue(() => now),
+        clockProvider.overrideWithValue(() => now),
         reminderLanguageProvider.overrideWithValue(() => lang),
       ],
     );
@@ -317,21 +319,25 @@ void main() {
     testWidgets('page with doses, appointments and medicines', (t) async {
       phone(t);
       await t.runAsync(() async {
-        await db.into(db.medicines).insert(
-          MedicinesCompanion.insert(
-            name: 'باراسيتامول طويل الاسم جداً للاختبار',
-            timesOfDay: ['08:00', '12:30', '21:00'],
-            startDate: DateTime(2024, 1, 1),
-            dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
-          ),
-        );
-        await db.into(db.appointments).insert(
-          AppointmentsCompanion.insert(
-            title: 'موعد متابعة مع طبيب القلب في المستشفى',
-            scheduledAt: DateTime(2024, 6, 17, 10),
-            hospital: const Value('مستشفى الملك فهد التخصصي'),
-          ),
-        );
+        await db
+            .into(db.medicines)
+            .insert(
+              MedicinesCompanion.insert(
+                name: 'باراسيتامول طويل الاسم جداً للاختبار',
+                timesOfDay: ['08:00', '12:30', '21:00'],
+                startDate: DateTime(2024, 1, 1),
+                dose: const Value('500 ملغ مرتين يومياً بعد الأكل'),
+              ),
+            );
+        await db
+            .into(db.appointments)
+            .insert(
+              AppointmentsCompanion.insert(
+                title: 'موعد متابعة مع طبيب القلب في المستشفى',
+                scheduledAt: DateTime(2024, 6, 17, 10),
+                hospital: const Value('مستشفى الملك فهد التخصصي'),
+              ),
+            );
       });
       await pump(t, lang: 'ar');
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));

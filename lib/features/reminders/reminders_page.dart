@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
@@ -27,7 +28,9 @@ class RemindersPage extends ConsumerWidget {
       elevation: 0,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Radii.section),
+        ),
       ),
       sheetAnimationStyle: AnimationStyle(
         duration: Motion.sheet,
@@ -81,7 +84,7 @@ class RemindersPage extends ConsumerWidget {
     final locale = Localizations.localeOf(context);
     final ar = locale.languageCode == 'ar';
     final filter = ref.watch(reminderFilterProvider);
-    final now = ref.watch(reminderClockProvider)();
+    final now = ref.watch(nowProvider);
     final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
     final appts =
         ref.watch(appointmentsStreamProvider).value ?? const <Appointment>[];
@@ -288,9 +291,8 @@ class _DoseRow extends ConsumerWidget {
       );
     }
 
-    final subtitle = [
-      if (slot.medicine.dose.isNotEmpty) slot.medicine.dose,
-    ].join(' · ');
+    final subtitle = [if (slot.medicine.dose.isNotEmpty) slot.medicine.dose]
+        .join(' · ');
 
     return IntrinsicHeight(
       child: Row(

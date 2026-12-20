@@ -2,9 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
-
-/// Current time, overridable in tests.
-final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+import '../../core/time/now.dart';
 
 class NextDose {
   const NextDose(this.medicine, this.time);
@@ -43,28 +41,32 @@ NextDose? computeNextDose(List<Medicine> medicines, DateTime now) {
   return best;
 }
 
-final nextDoseProvider = StreamProvider<NextDose?>((ref) {
-  final now = ref.watch(homeClockProvider)();
+final _activeMedicinesProvider = StreamProvider<List<Medicine>>((ref) =>
+    ref.watch(medicinesRepositoryProvider).watchActive(ref.watch(todayProvider)));
+
+/// Appointments from today on; callers drop the ones already past.
+final _appointmentsFromTodayProvider = StreamProvider<List<Appointment>>(
+    (ref) => ref
+        .watch(appointmentsRepositoryProvider)
+        .watchUpcoming(ref.watch(todayProvider)));
+
+/// Recomputed every minute from [nowProvider]; the query only re-runs daily.
+final nextDoseProvider = Provider<AsyncValue<NextDose?>>((ref) {
+  final now = ref.watch(nowProvider);
   return ref
-      .watch(medicinesRepositoryProvider)
-      .watchActive(now)
-      .map((list) => computeNextDose(list, now));
+      .watch(_activeMedicinesProvider)
+      .whenData((list) => computeNextDose(list, now));
 });
 
-final nextAppointmentProvider = StreamProvider<Appointment?>((ref) {
-  final now = ref.watch(homeClockProvider)();
-  return ref
-      .watch(appointmentsRepositoryProvider)
-      .watchUpcoming(now)
-      .map((l) => l.isEmpty ? null : l.first);
-});
+List<Appointment> _upcoming(List<Appointment> l, DateTime now) =>
+    l.where((a) => !a.scheduledAt.isBefore(now)).toList();
 
-final upcomingAppointmentsProvider = StreamProvider<List<Appointment>>((ref) {
-  final now = ref.watch(homeClockProvider)();
+final upcomingAppointmentsProvider =
+    Provider<AsyncValue<List<Appointment>>>((ref) {
+  final now = ref.watch(nowProvider);
   return ref
-      .watch(appointmentsRepositoryProvider)
-      .watchUpcoming(now)
-      .map((l) => l.take(2).toList());
+      .watch(_appointmentsFromTodayProvider)
+      .whenData((l) => _upcoming(l, now).take(2).toList());
 });
 
 final recentRecordsProvider = StreamProvider<List<Record>>((ref) => ref

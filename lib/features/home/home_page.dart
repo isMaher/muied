@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
@@ -22,7 +23,7 @@ class HomePage extends ConsumerWidget {
     final dose = ref.watch(nextDoseProvider).value;
     final appts = ref.watch(upcomingAppointmentsProvider).value ?? const [];
     final records = ref.watch(recentRecordsProvider).value ?? const [];
-    final now = ref.watch(homeClockProvider)();
+    final now = ref.watch(nowProvider);
     final name = (profile?.name ?? '').trim();
 
     // The focus item: whichever comes first, dose or appointment.

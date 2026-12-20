@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
@@ -30,7 +31,7 @@ final _allRecordsProvider = StreamProvider<List<Record>>(
     (ref) => ref.watch(recordsRepositoryProvider).watchAll());
 final _activeMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
     .watch(medicinesRepositoryProvider)
-    .watchActive(ref.watch(homeClockProvider)()));
+    .watchActive(ref.watch(todayProvider)));
 
 class SharePage extends ConsumerStatefulWidget {
   const SharePage({super.key});

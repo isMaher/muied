@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
-import 'reminders_sync.dart';
+import '../../core/time/now.dart';
 
 final medicinesStreamProvider = StreamProvider<List<Medicine>>(
   (ref) => ref.watch(medicinesRepositoryProvider).watchAll(),
@@ -22,7 +22,8 @@ class DoseSlot {
 }
 
 final todayDosesProvider = StreamProvider<List<DoseSlot>>((ref) async* {
-  final now = ref.watch(reminderClockProvider)();
+  // Keyed on the day, so the list moves to the new day at midnight.
+  final now = ref.watch(todayProvider);
   final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
   final logsStream = ref
       .watch(medicinesRepositoryProvider)

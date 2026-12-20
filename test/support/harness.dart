@@ -7,7 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
-import 'package:mouid/features/home/home_data.dart';
+import 'package:mouid/core/time/now.dart';
 
 AppDatabase memoryDb() => AppDatabase.forTesting(NativeDatabase.memory());
 
@@ -36,7 +36,7 @@ Future<void> pumpPage(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
-      homeClockProvider.overrideWithValue(() => testNow),
+      clockProvider.overrideWithValue(() => testNow),
       ...overrides,
     ],
     child: MaterialApp.router(
