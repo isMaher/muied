@@ -23,13 +23,21 @@ class RemindersSync {
     required this.appointments,
     required this.service,
     required this.languageCode,
+    bool Function()? hideNames,
     int? budget,
-  }) : budget = budget ?? defaultReminderBudget();
+  }) : hideNames = hideNames ?? _never,
+       budget = budget ?? defaultReminderBudget();
+
+  static bool _never() => false;
 
   final MedicinesRepository medicines;
   final AppointmentsRepository appointments;
   final NotificationService service;
   final String Function() languageCode;
+
+  /// True while the app lock is on: notifications then show generic text
+  /// without the medicine or appointment name.
+  final bool Function() hideNames;
 
   /// Most notifications kept pending at once (see [planReminders]).
   final int budget;
@@ -75,6 +83,7 @@ class RemindersSync {
 
   Future<void> _resync(DateTime now) async {
     final s = RemindersStrings.byCode(languageCode());
+    final private = hideNames();
     await service.cancelAll();
     final plan = planReminders(
       medicines: await medicines.watchActive(now).first,
@@ -84,10 +93,15 @@ class RemindersSync {
     );
     for (final r in plan) {
       final m = r.medicine;
+      final body = private
+          ? (m != null ? s.notifDoseBodyPrivate : s.notifAppointmentBodyPrivate)
+          : (m != null
+                ? s.notifDoseBody(m.name, m.dose)
+                : r.appointment!.title);
       await service.schedule(
         r.id,
         m != null ? s.notifDoseTitle : s.notifAppointmentTitle,
-        m != null ? s.notifDoseBody(m.name, m.dose) : r.appointment!.title,
+        body,
         r.at,
         payload: r.payload,
         daily: r.daily,
@@ -112,6 +126,7 @@ final remindersSyncProvider = Provider<RemindersSync>(
     appointments: ref.watch(appointmentsRepositoryProvider),
     service: ref.watch(notificationServiceProvider),
     languageCode: ref.watch(reminderLanguageProvider),
+    hideNames: () => ref.read(settingsProvider).value?.lockEnabled ?? false,
   ),
 );
 
@@ -143,6 +158,21 @@ void Function() resyncOnLocaleChange(ProviderContainer container) {
     settingsProvider.select((s) => s.value?.locale),
     (prev, next) {
       if (prev == next) return;
+      container
+          .read(remindersSyncProvider)
+          .resyncAll(container.read(reminderClockProvider)());
+    },
+  );
+  return sub.close;
+}
+
+/// Resyncs when the app lock is turned on or off, so pending notifications
+/// switch between named and generic text. Returns a function that stops it.
+void Function() resyncOnLockChange(ProviderContainer container) {
+  final sub = container.listen<bool?>(
+    settingsProvider.select((s) => s.value?.lockEnabled),
+    (prev, next) {
+      if (prev == null || prev == next) return;
       container
           .read(remindersSyncProvider)
           .resyncAll(container.read(reminderClockProvider)());

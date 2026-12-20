@@ -14,6 +14,10 @@ import 'lock_service.dart';
 /// file picker does not lock it. While the lock is on, a blank cover hides
 /// the content whenever the app is not in the foreground, so the app switcher
 /// thumbnail shows no health data.
+///
+/// When unlocking fails because the phone no longer has a screen lock or
+/// biometrics (for example the passcode was removed), the lock screen offers
+/// [onTurnOff] instead of locking the user out for good.
 class LockGate extends ConsumerStatefulWidget {
   const LockGate({
     super.key,
@@ -21,12 +25,16 @@ class LockGate extends ConsumerStatefulWidget {
     required this.child,
     this.grace = const Duration(seconds: 30),
     this.clock = DateTime.now,
+    this.onTurnOff,
   });
 
   final bool enabled;
   final Widget child;
   final Duration grace;
   final DateTime Function() clock;
+
+  /// Turns the app lock off; offered when authentication is unavailable.
+  final Future<void> Function()? onTurnOff;
 
   @override
   ConsumerState<LockGate> createState() => _LockGateState();
@@ -38,6 +46,7 @@ class _LockGateState extends ConsumerState<LockGate>
   bool _busy = false;
   bool _covered = false;
   bool _emergency = false;
+  bool _unavailable = false;
   DateTime? _backgroundedAt;
 
   bool get _locked => widget.enabled && !_unlocked;
@@ -100,16 +109,25 @@ class _LockGateState extends ConsumerState<LockGate>
     if (_busy || !mounted) return;
     _busy = true;
     final ar = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
-    final ok = await ref
-        .read(lockServiceProvider)
-        .authenticate(ar ? 'افتح مُعِدّ' : 'Unlock Muied');
+    final service = ref.read(lockServiceProvider);
+    final ok = await service.authenticate(ar ? 'افتح مُعِدّ' : 'Unlock Muied');
+    // A failure with no screen lock or biometrics left on the phone would
+    // repeat forever; notice it so the lock screen can offer a way out.
+    final unavailable = !ok && !await service.isAvailable();
     _busy = false;
-    if (mounted && ok) {
-      setState(() {
+    if (!mounted) return;
+    setState(() {
+      _unavailable = unavailable;
+      if (ok) {
         _unlocked = true;
         _emergency = false;
-      });
-    }
+      }
+    });
+  }
+
+  Future<void> _turnOff() async {
+    await widget.onTurnOff?.call();
+    if (mounted) setState(() => _unavailable = false);
   }
 
   Future<void> _call(String number) =>
@@ -133,26 +151,99 @@ class _LockGateState extends ConsumerState<LockGate>
                   onBack: () => setState(() => _emergency = false))
               : _LockScreen(
                   onUnlock: _auth,
-                  onEmergency: () => setState(() => _emergency = true)),
+                  onEmergency: () => setState(() => _emergency = true),
+                  onTurnOff: _unavailable && widget.onTurnOff != null
+                      ? _turnOff
+                      : null),
         if (widget.enabled && _covered && !locked) const _PrivacyCover(),
       ],
     );
   }
 }
 
-class _LockScreen extends StatelessWidget {
-  const _LockScreen({required this.onUnlock, required this.onEmergency});
+class _LockScreen extends StatefulWidget {
+  const _LockScreen({
+    required this.onUnlock,
+    required this.onEmergency,
+    this.onTurnOff,
+  });
   final VoidCallback onUnlock, onEmergency;
+
+  /// Shown only when the phone can no longer authenticate.
+  final VoidCallback? onTurnOff;
+
+  @override
+  State<_LockScreen> createState() => _LockScreenState();
+}
+
+class _LockScreenState extends State<_LockScreen> {
+  /// Second step before turning the lock off: the gate sits above the app's
+  /// Navigator, so a dialog cannot be used here.
+  bool _confirm = false;
 
   @override
   Widget build(BuildContext context) {
     final ar = Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
     final scheme = Theme.of(context).colorScheme;
+    final turnOff = widget.onTurnOff;
+    final List<Widget> actions;
+    if (turnOff == null) {
+      actions = [
+        FilledButton(
+          style: FilledButton.styleFrom(elevation: 0),
+          onPressed: widget.onUnlock,
+          child: Text(ar ? 'فتح' : 'Unlock'),
+        ),
+      ];
+    } else if (!_confirm) {
+      actions = [
+        Text(
+          ar
+              ? 'لا يوجد قفل شاشة أو بصمة في هاتفك الآن، فلا يمكن فتح مُعِدّ.'
+              : 'Your phone has no screen lock or biometrics now, so Muied cannot be unlocked.',
+          key: const Key('lock-unavailable'),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('lock-turn-off'),
+          style: FilledButton.styleFrom(elevation: 0),
+          onPressed: () => setState(() => _confirm = true),
+          child: Text(ar ? 'إيقاف قفل التطبيق' : 'Turn off app lock'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: widget.onUnlock,
+          child: Text(ar ? 'حاول مجددًا' : 'Try again'),
+        ),
+      ];
+    } else {
+      actions = [
+        Text(
+          ar
+              ? 'سيفتح مُعِدّ دون تحقق. يمكنك تفعيل القفل من الإعدادات بعد ضبط قفل الشاشة في هاتفك.'
+              : 'Muied will open without a check. You can turn the lock on again in Settings after you set a screen lock on your phone.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('lock-turn-off-confirm'),
+          style: FilledButton.styleFrom(elevation: 0),
+          onPressed: turnOff,
+          child: Text(ar ? 'إيقاف القفل' : 'Turn off'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => setState(() => _confirm = false),
+          child: Text(ar ? 'إلغاء' : 'Cancel'),
+        ),
+      ];
+    }
     return Scaffold(
       key: const Key('lock-screen'),
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsetsDirectional.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -163,11 +254,7 @@ class _LockScreen extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 24),
-                FilledButton(
-                  style: FilledButton.styleFrom(elevation: 0),
-                  onPressed: onUnlock,
-                  child: Text(ar ? 'فتح' : 'Unlock'),
-                ),
+                ...actions,
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('lock-emergency'),
@@ -176,7 +263,7 @@ class _LockScreen extends StatelessWidget {
                     side: BorderSide(color: scheme.error),
                     minimumSize: const Size(48, 48),
                   ),
-                  onPressed: onEmergency,
+                  onPressed: widget.onEmergency,
                   icon: const Icon(Icons.emergency_outlined),
                   label: Text(ar ? 'طوارئ' : 'Emergency'),
                 ),

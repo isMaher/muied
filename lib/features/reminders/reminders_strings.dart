@@ -146,6 +146,13 @@ class RemindersStrings {
   String notifDoseBody(String name, String dose) =>
       dose.isEmpty ? name : '$name - $dose';
   String get notifAppointmentTitle => _t('Upcoming appointment', 'موعد قادم');
+
+  /// Bodies used while the app lock is on: no medicine or appointment name
+  /// on the lock screen.
+  String get notifDoseBodyPrivate =>
+      _t('Open Muied to see which one', 'افتح مُعِدّ لمعرفة الدواء');
+  String get notifAppointmentBodyPrivate =>
+      _t('Open Muied for the details', 'افتح مُعِدّ لمعرفة التفاصيل');
   String get channelDoses => _t('Medicine reminders', 'تذكيرات الأدوية');
   String get channelAppointments =>
       _t('Appointment reminders', 'تذكيرات المواعيد');

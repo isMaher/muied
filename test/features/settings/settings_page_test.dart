@@ -25,6 +25,19 @@ class _FakeLock implements LockService {
   }
 }
 
+/// Available when the page opens; the passcode can be removed later.
+class _ChangingLock implements LockService {
+  bool available = true;
+  int calls = 0;
+  @override
+  Future<bool> isAvailable() async => available;
+  @override
+  Future<bool> authenticate(String reason) async {
+    calls++;
+    return true;
+  }
+}
+
 class _FakeErrorLog extends ErrorLog {
   _FakeErrorLog(this.result) : super(() async => Directory('unused'));
   final File? result;
@@ -69,6 +82,38 @@ void main() {
       lockServiceProvider.overrideWithValue(_FakeLock(available: false))
     ]);
     expect(find.byKey(const Key('lockSwitch')), findsNothing);
+  });
+
+  testUi('lock stays reachable after the phone screen lock is removed',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    SharedPreferences.setMockInitialValues({'lockEnabled': true});
+    await pumpL10nPage(tester, const SettingsPage(), db: db, overrides: [
+      lockServiceProvider.overrideWithValue(_FakeLock(available: false))
+    ]);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+    expect(find.byKey(const Key('lockSwitch')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lockSwitch')));
+    await settle(tester);
+    expect(container.read(settingsProvider).value!.lockEnabled, isFalse);
+  });
+
+  testUi('lock is not turned on once the screen lock is gone',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final lock = _ChangingLock();
+    await pumpL10nPage(tester, const SettingsPage(),
+        db: db, overrides: [lockServiceProvider.overrideWithValue(lock)]);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+    lock.available = false;
+    await tester.tap(find.byKey(const Key('lockSwitch')));
+    await settle(tester);
+    expect(lock.calls, 0);
+    expect(container.read(settingsProvider).value!.lockEnabled, isFalse);
   });
 
   testUi('language and theme rows persist', (tester) async {

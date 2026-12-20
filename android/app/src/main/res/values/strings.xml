@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Muied</string>
+    <string name="shortcut_sos_short">SOS</string>
+    <string name="shortcut_sos_long">Emergency (SOS)</string>
+</resources>
