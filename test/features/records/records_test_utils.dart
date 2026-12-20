@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
@@ -37,9 +38,12 @@ class FakeAttachmentStore implements AttachmentStore {
     return rel;
   }
 
+  /// Real files to hand out from [resolve], by relative path.
+  final files = <String, File>{};
+
   @override
   Future<File> resolve(String relativePath) async =>
-      File('/nonexistent/$relativePath');
+      files[relativePath] ?? File('/nonexistent/$relativePath');
 }
 
 class FakePicker implements AttachmentPicker {
@@ -54,7 +58,7 @@ class FakePicker implements AttachmentPicker {
 }
 
 class Harness {
-  Harness({this.locale = const Locale('en')})
+  Harness({this.locale = const Locale('en'), this.overrides = const []})
       : db = AppDatabase.forTesting(NativeDatabase.memory()),
         store = FakeAttachmentStore(),
         picker = FakePicker();
@@ -63,6 +67,10 @@ class Harness {
   final FakeAttachmentStore store;
   final FakePicker picker;
   final Locale locale;
+  final List<Override> overrides;
+
+  /// Files passed to the system opener (PDF attachments).
+  final opened = <(String path, String name)>[];
   late final GoRouter router = GoRouter(
     initialLocation: '/records',
     routes: [
@@ -84,6 +92,9 @@ class Harness {
           appDatabaseProvider.overrideWithValue(db),
           attachmentStoreProvider.overrideWithValue(store),
           attachmentPickerProvider.overrideWithValue(picker),
+          attachmentOpenerProvider.overrideWithValue(
+              (file, name) async => opened.add((file.path, name))),
+          ...overrides,
         ],
         child: MaterialApp.router(
           routerConfig: router,

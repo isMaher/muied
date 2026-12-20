@@ -52,12 +52,29 @@ class RecordDetailPage extends ConsumerWidget {
     if (context.mounted) context.pop();
   }
 
+  Future<void> _open(BuildContext context, WidgetRef ref, Attachment a) async {
+    if (isImageMime(a.mimeType)) return _preview(context, ref, a);
+    final s = RecordsStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await ref.read(attachmentStoreProvider).resolve(a.filePath);
+      if (!await file.exists()) throw FileSystemException('missing', file.path);
+      await ref.read(attachmentOpenerProvider)(
+          file, a.originalName.isEmpty ? a.filePath : a.originalName);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.fileUnavailable)));
+    }
+  }
+
   Future<void> _preview(
       BuildContext context, WidgetRef ref, Attachment a) async {
     final store = ref.read(attachmentStoreProvider);
     final file = await store.resolve(a.filePath);
     if (!context.mounted) return;
     final s = RecordsStrings.of(context);
+    // Decode at screen size (x2 for zoom) instead of full camera resolution.
+    final mq = MediaQuery.of(context);
+    final cacheWidth = (mq.size.width * mq.devicePixelRatio * 2).round();
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
@@ -69,7 +86,9 @@ class RecordDetailPage extends ConsumerWidget {
               child: InteractiveViewer(
                 child: Image.file(
                   file,
+                  key: const ValueKey('image-preview-image'),
                   fit: BoxFit.contain,
+                  cacheWidth: cacheWidth > 0 ? cacheWidth : null,
                   errorBuilder: (_, _, _) => Center(
                       child: Text(s.imageUnavailable,
                           style: const TextStyle(color: Colors.white))),
@@ -174,7 +193,7 @@ class RecordDetailPage extends ConsumerWidget {
                         label: s.attachments,
                         child: _AttachmentGrid(
                           attachments: attachments,
-                          onOpen: (a) => _preview(context, ref, a),
+                          onOpen: (a) => _open(context, ref, a),
                         ),
                       ),
                   ],
@@ -301,7 +320,7 @@ class _AttachmentGrid extends StatelessWidget {
           _AttachmentThumb(
             key: ValueKey('attachment-${a.id}'),
             attachment: a,
-            onTap: isImageMime(a.mimeType) ? () => onOpen(a) : null,
+            onTap: () => onOpen(a),
           ),
       ],
     );

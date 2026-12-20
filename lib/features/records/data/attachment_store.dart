@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 
 /// Keeps attachment files inside the app documents folder under `attachments/`.
 /// The database stores only the path relative to that folder.
@@ -51,6 +52,15 @@ class LocalAttachmentStore implements AttachmentStore {
     return File(p.join(dir.path, relativePath));
   }
 }
+
+/// Opens a stored non-image attachment (a PDF) in the system viewer.
+/// Overridable in tests.
+final attachmentOpenerProvider =
+    Provider<Future<void> Function(File file, String name)>(
+        (ref) => (file, name) async {
+              final bytes = await file.readAsBytes();
+              await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+            });
 
 final attachmentStoreProvider =
     Provider<AttachmentStore>((ref) => LocalAttachmentStore());

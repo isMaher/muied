@@ -65,7 +65,16 @@ class RecordsPage extends ConsumerWidget {
                 Expanded(
                   child: records.when(
                     loading: () => const SizedBox.shrink(),
-                    error: (e, _) => Center(child: Text('$e')),
+                    error: (_, _) => Center(
+                      key: const ValueKey('records-error'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.xl),
+                        child: Text(s.loadError,
+                            textAlign: TextAlign.center,
+                            style: MuiedType.body
+                                .copyWith(color: MuiedColors.of(context).inkMuted)),
+                      ),
+                    ),
                     data: (list) => list.isEmpty
                         ? RecordsEmptyState(
                             title: s.noMatches,
