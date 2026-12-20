@@ -108,6 +108,34 @@ void main() {
       expect(apptLow, greaterThan(0));
     });
 
+    test('snooze and follow-up ranges sit between the others', () {
+      expect(snoozeNotificationId(7), 1000007);
+      expect(followUpNotificationId(7, 2), 20000058);
+      final snoozeHigh = snoozeNotificationId(maxMedicineIdForNotifications);
+      final followLow = followUpNotificationId(1, 0);
+      final followHigh = followUpNotificationId(
+        maxMedicineIdForFollowUps,
+        maxFollowUpsPerMedicine - 1,
+      );
+      expect(snoozeNotificationId(1), greaterThan(0));
+      expect(snoozeHigh, lessThan(followLow));
+      expect(followHigh, lessThan(appointmentNotificationId(1, 0)));
+      expect(isSnoozeNotificationId(snoozeNotificationId(1)), isTrue);
+      expect(isSnoozeNotificationId(snoozeHigh), isTrue);
+      expect(isSnoozeNotificationId(followLow), isFalse);
+      expect(isFollowUpNotificationId(followLow), isTrue);
+      expect(isFollowUpNotificationId(followHigh), isTrue);
+      expect(
+        isFollowUpNotificationId(appointmentNotificationId(1, 0)),
+        isFalse,
+      );
+      expect(isFollowUpNotificationId(snoozeHigh), isFalse);
+      expect(
+        followUpNotificationId(5, maxFollowUpsPerMedicine - 1),
+        lessThan(followUpNotificationId(6, 0)),
+      );
+    });
+
     test('neighbouring ids never share a slot', () {
       expect(
         medicineNotificationId(5, 99),
@@ -139,7 +167,7 @@ void main() {
     );
 
     test('open-ended medicine repeats daily, one per time of day', () {
-      final p = plan([med()]);
+      final p = plan([med()]).where((r) => !r.followUp).toList();
       expect(p, hasLength(2));
       expect(p.every((r) => r.daily), isTrue);
       expect(p.map((r) => r.at), [
@@ -167,7 +195,9 @@ void main() {
     });
 
     test('course with an end date uses one-offs up to the end', () {
-      final p = plan([med(end: DateTime(2024, 6, 17))]);
+      final p = plan([med(end: DateTime(2024, 6, 17))])
+          .where((r) => !r.followUp)
+          .toList();
       expect(p.any((r) => r.daily), isFalse);
       expect(p.map((r) => r.at), [
         DateTime(2024, 6, 15, 20),
@@ -213,6 +243,70 @@ void main() {
       expect(p.map((r) => r.id).toSet(), hasLength(60));
     });
 
+    test('one follow-up 30 min after each dose in the next 24 h', () {
+      final f = plan([med()]).where((r) => r.followUp).toList();
+      // 08:30 today has passed; 20:30 today and 08:30 tomorrow are left.
+      expect(f.map((r) => r.at), [
+        DateTime(2024, 6, 15, 20, 30),
+        DateTime(2024, 6, 16, 8, 30),
+      ]);
+      expect(f.every((r) => !r.daily), isTrue);
+      expect(f.map((r) => r.id), [
+        followUpNotificationId(1, 1),
+        followUpNotificationId(1, 0),
+      ]);
+      // The payload names the dose itself, so Taken logs that slot.
+      expect(
+        parseDosePayload(f.first.payload)!.scheduled,
+        DateTime(2024, 6, 15, 20),
+      );
+    });
+
+    test('a just-missed dose still gets its follow-up', () {
+      final p = planReminders(
+        medicines: [
+          med(times: ['11:50']),
+        ],
+        appointments: const [],
+        now: now,
+        budget: 400,
+      ).where((r) => r.followUp);
+      expect(p.map((r) => r.at), [DateTime(2024, 6, 15, 12, 20)]);
+    });
+
+    test('a logged dose gets no follow-up', () {
+      final p = planReminders(
+        medicines: [med()],
+        appointments: const [],
+        now: now,
+        budget: 400,
+        isLogged: (id, at) => id == 1 && at == DateTime(2024, 6, 15, 20),
+      ).where((r) => r.followUp);
+      expect(p.map((r) => r.at), [DateTime(2024, 6, 16, 8, 30)]);
+    });
+
+    test('follow-ups respect start/end and the slot cap', () {
+      expect(followUpSlots(med(start: DateTime(2024, 6, 20)), now), isEmpty);
+      expect(followUpSlots(med(end: DateTime(2024, 6, 15)), now), hasLength(1));
+      final many = med(times: [for (var h = 13; h <= 22; h++) '$h:00']);
+      final slots = followUpSlots(many, now);
+      expect(slots.map((s) => s.slot), [0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(followUpSlots(med(active: false), now), isEmpty);
+    });
+
+    test('follow-ups count against the budget', () {
+      final meds = [
+        for (var i = 1; i <= 30; i++) med(id: i, times: ['13:00', '14:00']),
+      ];
+      final p = plan(meds, budget: 60);
+      expect(p, hasLength(60));
+      expect(p.where((r) => r.daily), hasLength(60));
+      final q = plan(meds.take(20).toList(), budget: 60);
+      expect(q, hasLength(60)); // 40 daily + 20 earliest follow-ups
+      expect(q.where((r) => r.followUp), hasLength(20));
+      expect(q.where((r) => r.followUp).every((r) => r.at.hour == 13), isTrue);
+    });
+
     test('ids are unique across medicines and appointments', () {
       final p = plan(
         [med(id: 1000), med(id: 1, end: DateTime(2024, 7, 1))],
@@ -244,6 +338,17 @@ void main() {
           now: DateTime(2024, 6, 15, 20),
         )!.medicineId,
         4,
+      );
+    });
+
+    test('a snoozed daily dose still resolves to its slot', () {
+      // Snoozed 23:55 dose fires at 00:05 with the same payload.
+      expect(
+        parseDosePayload(
+          'dose|3|23:55',
+          now: DateTime(2024, 6, 16, 0, 5),
+        )!.scheduled,
+        DateTime(2024, 6, 15, 23, 55),
       );
     });
 
