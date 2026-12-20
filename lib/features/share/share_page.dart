@@ -115,6 +115,7 @@ class _SharePageState extends ConsumerState<SharePage> {
     final records = ref.watch(_allRecordsProvider).value ?? const <Record>[];
     final meds = ref.watch(_activeMedicinesProvider).value ?? const <Medicine>[];
     final selected = records.where((r) => !_excluded.contains(r.id)).length;
+    final largeText = _largeText(context);
 
     Widget action(String label, VoidCallback onTap) => TextButton(
           onPressed: onTap,
@@ -163,7 +164,7 @@ class _SharePageState extends ConsumerState<SharePage> {
                   records.isEmpty
                       ? s.recordsSection
                       : '${s.recordsSection} · ${s.selectedCount(selected, records.length)}',
-                  maxLines: 1,
+                  maxLines: largeText ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: MuiedType.label
                       .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
@@ -209,6 +210,10 @@ class _SharePageState extends ConsumerState<SharePage> {
   }
 }
 
+/// Text is scaled past 130%: let titles wrap instead of cutting them.
+bool _largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+
 /// A record in the preview list with a round check at the end.
 class _RecordToggleRow extends StatelessWidget {
   const _RecordToggleRow(
@@ -224,6 +229,7 @@ class _RecordToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    final largeText = _largeText(context);
     return Semantics(
       checked: checked,
       child: InkWell(
@@ -240,13 +246,13 @@ class _RecordToggleRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title,
-                          maxLines: 1,
+                          maxLines: largeText ? 3 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: MuiedType.body.copyWith(
                               fontWeight: FontWeight.w600,
                               color: checked ? c.ink : c.inkMuted)),
                       Text(meta,
-                          maxLines: 1,
+                          maxLines: largeText ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: MuiedType.label
                               .copyWith(color: c.inkMuted, fontSize: 13)),

@@ -335,6 +335,9 @@ class _DoseRow extends ConsumerWidget {
 
     final subtitle = [if (slot.medicine.dose.isNotEmpty) slot.medicine.dose]
         .join(' · ');
+    // With large text the status moves under the name so the name keeps
+    // its width and can wrap.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
 
     return IntrinsicHeight(
       child: Row(
@@ -390,7 +393,7 @@ class _DoseRow extends ConsumerWidget {
                 children: [
                   Text(
                     slot.medicine.name,
-                    maxLines: 1,
+                    maxLines: stacked ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.body.copyWith(
                       fontWeight: FontWeight.w600,
@@ -400,7 +403,7 @@ class _DoseRow extends ConsumerWidget {
                   if (subtitle.isNotEmpty)
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: stacked ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: MuiedType.label.copyWith(color: c.inkMuted),
                     ),
@@ -412,11 +415,17 @@ class _DoseRow extends ConsumerWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                  if (stacked)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: status,
+                    ),
                 ],
               ),
             ),
           ),
-          Align(alignment: AlignmentDirectional.centerEnd, child: status),
+          if (!stacked)
+            Align(alignment: AlignmentDirectional.centerEnd, child: status),
         ],
       ),
     );

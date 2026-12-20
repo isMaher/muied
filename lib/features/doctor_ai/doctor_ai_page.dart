@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../sos/sos_page.dart' show uriLauncherProvider;
 import 'ai_client.dart';
@@ -84,7 +85,7 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     final cfg = ref.watch(aiConfigProvider);
     final chat = ref.watch(chatControllerProvider);
     final configured = cfg.isConfigured;
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     for (final m in chat.messages) {
       _times[m] ??= now;
     }
