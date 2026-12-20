@@ -1,6 +1,6 @@
 # Release runbook
 
-How to ship Muied for $0: a signed APK on GitHub Releases, listed on IzzyOnDroid. No Google Play account ($25) is needed.
+How to ship Muied for $0: a signed APK on GitHub Releases. Listings and install steps are in [distribution.md](distribution.md). No Google Play account ($25) is needed.
 
 Optional free stores, later: Samsung Galaxy Store and Huawei AppGallery. Both take a signed APK or AAB and charge no fee. Each has its own review and content forms; reuse the privacy policy and terms URLs below.
 
@@ -48,7 +48,7 @@ storeFile=/Users/<you>/keys/muied-release.jks
 
 Back up the `.jks` and both passwords in two places (for example a password manager and an offline USB drive). If the key is lost, no existing install can ever be updated; every user would have to uninstall, which deletes their data.
 
-Record the signing certificate's SHA-256 once and publish it in the README, so users and IzzyOnDroid can check it:
+Record the signing certificate's SHA-256 once and publish it in the README, so users and stores can check it:
 
 ```sh
 keytool -list -v -keystore ~/keys/muied-release.jks -alias muied | grep SHA256
@@ -83,7 +83,7 @@ There are no Play percentages, so a GitHub pre-release stands in for a staged ro
 2. Create a GitHub **pre-release** for the tag. Attach the APK and the `.sha256` file. Write short notes: what changed, and "update over the old app; do not uninstall first, or your data is deleted".
 3. Send the link to a few testers (friends, family, the old project team). Wait at least 3 days and at least 5 installs that updated from the previous version.
 4. If nothing on the halt list happens, create the full release `vX.Y.Z` from the same commit with the same APK (rebuild only if the code changed, and then start again from step 1 with `rc.2`).
-5. IzzyOnDroid picks up the new release from GitHub on its own once the app is listed (see below).
+5. Obtainium users get the new release on their own. Update other listings as described in distribution.md.
 
 `gh` version of steps 2 and 4:
 
@@ -94,20 +94,9 @@ gh release create vX.Y.Z muied-X.Y.Z.apk muied-X.Y.Z.apk.sha256 \
   --title "Muied X.Y.Z" --notes-file notes.md
 ```
 
-## IzzyOnDroid (first time only)
+## Store listings
 
-IzzyOnDroid is a free F-Droid-compatible repository that serves the APK from GitHub Releases. Requirements: free and open source license (MIT is fine), APK attached to a GitHub release, no proprietary tracking or ads libraries, APK size within their limit (about 30 MB).
-
-1. Read the inclusion policy at https://apt.izzysoft.de/fdroid/ (the "Inclusion policy" page).
-2. Add store metadata in the Fastlane layout so the listing has text and screenshots:
-   - `fastlane/metadata/android/en-US/title.txt`, `short_description.txt` (80 characters max), `full_description.txt`, `images/phoneScreenshots/1.png` ...
-   - The same under `ar/`.
-   - `fastlane/metadata/android/en-US/changelogs/N.txt` for build number `N`.
-3. Publish a full (not pre-) release with the APK attached.
-4. Open a request in the IzzyOnDroid repo on GitLab (https://gitlab.com/IzzyOnDroid/repo/-/issues), using its "Inclusion request" template. Give the GitHub repo URL and the signing certificate SHA-256.
-5. Answer the maintainer's questions in the issue. Later releases are picked up from GitHub without a new request.
-
-Optional, later: the main F-Droid repository builds from source and needs a reproducible build; open a request at https://gitlab.com/fdroid/rfp only after IzzyOnDroid works.
+Where the APK is listed and how users install it (GitHub Releases, Obtainium, F-Droid, IzzyOnDroid, Galaxy Store, AppGallery): see [distribution.md](distribution.md). Store text and screenshots are in `fastlane/metadata/android/`. Add `changelogs/N.txt` in both `en-US` and `ar` for every build number `N`.
 
 ## Halt criteria
 
@@ -153,4 +142,4 @@ Never tell users to uninstall and reinstall to roll back. Uninstalling deletes a
 - [ ] Privacy policy still true for this version (new data stored? anything new leaving the phone?)
 - [ ] Pre-release published with APK and SHA-256, testers told
 - [ ] No halt criteria after 3 days
-- [ ] Full release published; IzzyOnDroid shows the new version within a few days
+- [ ] Full release published; `changelogs/N.txt` added in both languages
