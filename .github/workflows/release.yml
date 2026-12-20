@@ -1,0 +1,153 @@
+name: Release
+
+# Tag vX.Y.Z (or vX.Y.Z-rc1 for a prerelease) on main to publish signed APKs
+# to GitHub Releases.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Check signing secrets
+        run: |
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set. Add it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          name="${tag#v}"
+          # versionName gets X.Y.Z only; the full tag stays in the release title.
+          echo "build_name=${name%%-*}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          if [[ "$tag" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write keystore and key.properties
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          if [ ! -s "$keystore" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 did not decode to a file."
+            exit 1
+          fi
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          echo "KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build -d
+      - run: flutter gen-l10n
+
+      - name: Build release APKs (per ABI)
+        run: >
+          flutter build apk --release --split-per-abi
+          --obfuscate --split-debug-info=build/symbols/split-per-abi
+          --build-name=${{ steps.version.outputs.build_name }}
+          --build-number=${{ steps.version.outputs.build_number }}
+      - name: Keep per-ABI APKs
+        run: |
+          mkdir -p dist/unsigned
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            src="build/app/outputs/flutter-apk/app-$abi-release.apk"
+            if [ -f "$src" ]; then cp "$src" "dist/unsigned/muied-${GITHUB_REF_NAME}-$abi.apk"; fi
+          done
+
+      - name: Build release APK (universal)
+        run: >
+          flutter build apk --release
+          --obfuscate --split-debug-info=build/symbols/universal
+          --build-name=${{ steps.version.outputs.build_name }}
+          --build-number=${{ steps.version.outputs.build_number }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk "dist/unsigned/muied-${GITHUB_REF_NAME}-universal.apk"
+
+      # android/app/build.gradle.kts still signs release builds with the debug
+      # key, so sign the APKs here with the upload key. apksigner replaces the
+      # existing signature. The check below fails the run if any APK still
+      # carries a debug certificate.
+      - name: Sign APKs with the upload key
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          mkdir -p dist/release
+          for apk in dist/unsigned/*.apk; do
+            out="dist/release/$(basename "$apk")"
+            "$apksigner" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --key-pass env:ANDROID_KEY_PASSWORD \
+              --out "$out" "$apk"
+            certs="$("$apksigner" verify --print-certs "$out")"
+            echo "$certs" | grep -m1 'certificate DN' || true
+            if echo "$certs" | grep -q 'CN=Android Debug'; then
+              echo "::error::$out is signed with a debug certificate."
+              exit 1
+            fi
+          done
+          rm -f dist/release/*.idsig
+
+      - name: SHA-256 sums
+        working-directory: dist/release
+        run: sha256sum *.apk | tee SHA256SUMS.txt
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ github.ref_name }}
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Muied ${{ github.ref_name }}
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/release/*.apk
+            dist/release/SHA256SUMS.txt
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
