@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -10,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../db/database.dart';
 import 'schedule.dart';
+import 'timezone_fallback.dart';
 import '../db/providers.dart';
 import '../../features/reminders/data/medicines_repository.dart';
 import '../../features/reminders/reminders_strings.dart';
@@ -32,6 +34,9 @@ abstract class NotificationService {
   });
   Future<void> cancel(int id);
   Future<void> cancelAll();
+
+  /// Re-reads the device timezone; true when it changed since last read.
+  Future<bool> refreshTimezone();
 }
 
 const takenActionId = 'taken';
@@ -76,13 +81,7 @@ class LocalNotificationService implements NotificationService {
   Future<void> init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    try {
-      final info = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(info.identifier));
-    } catch (_) {
-      // Falls back to UTC; times would be off, so keep the log visible.
-      debugPrint('Muied: could not resolve the local timezone');
-    }
+    await refreshTimezone();
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -96,6 +95,30 @@ class LocalNotificationService implements NotificationService {
       onDidReceiveBackgroundNotificationResponse: notificationBackgroundHandler,
     );
     _ready = true;
+  }
+
+  /// Points tz.local at the device zone. When the zone name cannot be read
+  /// or is unknown, uses a zone matching the device's UTC offset instead of
+  /// UTC (which would shift every reminder by 3 hours in Saudi Arabia).
+  /// Returns true when the zone changed.
+  @override
+  Future<bool> refreshTimezone() async {
+    final before = tz.local.name;
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (e, st) {
+      final loc = locationForOffset(DateTime.now().timeZoneOffset);
+      tz.setLocalLocation(loc);
+      developer.log(
+        'Could not resolve the device timezone; using ${loc.name}',
+        name: 'muied.notifications',
+        error: e,
+        stackTrace: st,
+      );
+      debugPrint('Muied: timezone fallback to ${loc.name} ($e)');
+    }
+    return tz.local.name != before;
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin

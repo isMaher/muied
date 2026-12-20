@@ -36,6 +36,8 @@ class FakeService implements NotificationService {
   @override
   Future<void> cancel(int id) async {}
   @override
+  Future<bool> refreshTimezone() async => false;
+  @override
   Future<void> cancelAll() async {
     cancelAllCalls++;
     scheduled.clear();
