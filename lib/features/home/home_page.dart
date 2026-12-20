@@ -252,7 +252,7 @@ class _HomeHeaderBand extends StatelessWidget {
                     onTap: onSos,
                     behavior: HitTestBehavior.opaque,
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 32),
+                      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                       padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: Space.m),
                       alignment: Alignment.center,
