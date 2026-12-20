@@ -63,12 +63,14 @@ and lets them show it to any doctor.
 ## Data model
 
 - Profile: name, birth date, sex, blood type, height cm, weight kg, allergies, chronic conditions, emergency contact.
-- Record: id, type (visit, lab, prescription, imaging, vaccine, other), title, date, hospital, doctor, notes,
+- Record: id, type (visit, lab, prescription, imaging, vaccine, other), title (the original "record name"), date,
+  specialty, doctor, hospital, notes, and "more details": complaint, investigations, diagnosis, medication;
   created/updated.
 - Attachment: id, recordId, file path, mime type, original name.
-- Medicine: id, name, dose, form, times of day (list), start date, optional end date, notes, active.
+- Medicine: id, optional recordId (the record that prescribed it), name, dose, form, times of day (list), start date,
+  optional end date, remarks, active.
 - DoseLog: medicineId, scheduled time, taken at (nullable).
-- Appointment: id, title, date-time, hospital, doctor, notes, remind-before minutes (default 60, also day before).
+- Appointment: id, optional recordId, title, date-time, hospital, doctor, notes, remind-before minutes (default 60, also day before).
 
 ## Mapping to the original requirements
 
@@ -80,3 +82,21 @@ replaced by offline-first.
 
 Visual details, icons, empty states and copy, within: thin buttons, weight 600 for emphasis, no decorative glow,
 one primary action per screen, a teal/blue medical palette close to the original logo.
+
+## From the original CSC496 report (final Part 1, report 15411)
+
+- Name: "Mueid" (en), «مُعِدّ» (ar), as written on the team's own screen designs. The report calls it
+  "Digital Patient Assistant".
+- ERD: patient (name, birth, height, weight, blood, gender, diseases), account (username, email, password),
+  record (rName, d.speciality, doctor, hospital, date, complaint, invest, diagnosis, medication, note),
+  medicine (name, dose, freq, sDate, eDate, remarks), with record 1..n medicine ("prescribe") and record 1..n
+  appointment. The remake keeps all of these except the account, which is replaced by the device lock.
+- Home (Figure 17): a "My records" card and a "My reminders" card, each with "show all" and an empty state ("add
+  your first record / reminder"), plus one add button that opens "new record" and "new reminder".
+- Record form (Figure 22): Record name*, Specialty, Doctor name, Hospital, Date, Notes, "add more details", and
+  Cancel / Remind / Save. Remind starts a medicine reminder linked to the record.
+- Reminder form: one "New reminder" with a type dropdown (medicine / appointment), name, time & date, medicine
+  name, frequency, dose.
+- Reminder cards show a countdown: "2h 13m left", "3 times left", "in 2 days".
+- Profile (Figure 19): name, email, birth date, height, weight, blood type, gender, in two-column rows.
+- Palette: teal header (#2F7F8F range) with a light-blue accent (#4FB6D2); logo is a document with a paperclip.
