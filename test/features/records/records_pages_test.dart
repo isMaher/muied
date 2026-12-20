@@ -224,6 +224,8 @@ void main() {
     await t.tap(find.text('Report.pdf'));
     await _settle(t);
     expect(h.opened, [(file.path, 'Report.pdf')]);
+    // The decrypted temp copy is handed back for deletion.
+    expect(h.store.released, [file.path]);
   });
 
   _tw('missing PDF file shows a message instead of failing', (t) async {
