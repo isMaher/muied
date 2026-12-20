@@ -13,6 +13,9 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 
 const pass = 'correct horse battery';
 
+/// The app's current schema version (AppDatabase.schemaVersion).
+const schema = 3;
+
 void main() {
   late Directory root;
   late BackupLocations loc;
@@ -83,7 +86,7 @@ void main() {
       };
 
   Future<void> restore(Uint8List bytes, String passphrase) async {
-    final staged = await service.stage(bytes, passphrase, currentSchema: 2);
+    final staged = await service.stage(bytes, passphrase, currentSchema: schema);
     await service.apply(staged, closeDb: closeLive, openAndVerify: () async {
       await open().customSelect('SELECT COUNT(*) FROM records').get();
     });
@@ -123,7 +126,7 @@ void main() {
     final before = await dump(db);
 
     await expectLater(
-      service.stage(out.bytes, 'wrong passphrase', currentSchema: 2),
+      service.stage(out.bytes, 'wrong passphrase', currentSchema: schema),
       throwsA(isA<BackupException>()
           .having((e) => e.error, 'error', BackupError.wrongPassphrase)),
     );
@@ -138,21 +141,21 @@ void main() {
     final flipped = Uint8List.fromList(out.bytes);
     flipped[flipped.length - 40] ^= 0x01;
     await expectLater(
-      service.stage(flipped, pass, currentSchema: 2),
+      service.stage(flipped, pass, currentSchema: schema),
       throwsA(isA<BackupException>()
           .having((e) => e.error, 'error', BackupError.corrupted)),
     );
 
     final truncated = Uint8List.sublistView(out.bytes, 0, out.bytes.length - 100);
     await expectLater(
-      service.stage(truncated, pass, currentSchema: 2),
+      service.stage(truncated, pass, currentSchema: schema),
       throwsA(isA<BackupException>()
           .having((e) => e.error, 'error', BackupError.corrupted)),
     );
 
     await expectLater(
       service.stage(Uint8List.fromList(List.filled(200, 7)), pass,
-          currentSchema: 2),
+          currentSchema: schema),
       throwsA(isA<BackupException>()
           .having((e) => e.error, 'error', BackupError.notABackup)),
     );
@@ -166,7 +169,7 @@ void main() {
     await seed(db);
     final out = await service.export(db, pass);
     await expectLater(
-      service.stage(out.bytes, pass, currentSchema: 1),
+      service.stage(out.bytes, pass, currentSchema: schema - 1),
       throwsA(isA<BackupException>()
           .having((e) => e.error, 'error', BackupError.newerSchema)),
     );
@@ -232,7 +235,7 @@ PRAGMA user_version = 1;
     final before = await dump(db);
     final beforeFiles = await files();
 
-    final staged = await service.stage(out.bytes, pass, currentSchema: 2);
+    final staged = await service.stage(out.bytes, pass, currentSchema: schema);
     var calls = 0;
     await expectLater(
       service.apply(staged, closeDb: closeLive, openAndVerify: () async {
