@@ -7,8 +7,6 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
-import '../help/help_strings.dart';
-import '../reminder_health/reminder_health_strings.dart';
 import 'more_kit.dart';
 import 'more_strings.dart';
 
@@ -47,7 +45,7 @@ class MorePage extends ConsumerWidget {
                 onTap: () => go('/more/share')),
             KitRow(
                 icon: Icons.notifications_active_outlined,
-                title: ReminderHealthStrings.of(context).title,
+                title: context.l10n.reminderHealthTitle,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/reminder-check')),
           ]),
@@ -87,7 +85,7 @@ class MorePage extends ConsumerWidget {
                 onTap: () => go('/more/about')),
             KitRow(
                 icon: Icons.help_outline,
-                title: HelpStrings.of(context).moreRow,
+                title: context.l10n.helpMoreRow,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/help')),
           ]),
