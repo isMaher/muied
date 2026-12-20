@@ -1,0 +1,93 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../models/enums.dart';
+
+/// Stores a list of "HH:mm" strings as a JSON array.
+class TimesOfDayConverter extends TypeConverter<List<String>, String> {
+  const TimesOfDayConverter();
+
+  @override
+  List<String> fromSql(String fromDb) =>
+      (jsonDecode(fromDb) as List).cast<String>();
+
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
+
+/// Single row table, id is always 1.
+class Profiles extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  DateTimeColumn get birthDate => dateTime().nullable()();
+  TextColumn get sex => textEnum<Sex>().withDefault(
+      Constant(Sex.unspecified.name))();
+  TextColumn get bloodType => textEnum<BloodType>()
+      .withDefault(Constant(BloodType.unknown.name))();
+  RealColumn get heightCm => real().nullable()();
+  RealColumn get weightKg => real().nullable()();
+  TextColumn get allergies => text().withDefault(const Constant(''))();
+  TextColumn get chronicConditions =>
+      text().withDefault(const Constant(''))();
+  TextColumn get emergencyContactName =>
+      text().withDefault(const Constant(''))();
+  TextColumn get emergencyContactPhone =>
+      text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Record')
+class Records extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => textEnum<RecordType>()();
+  TextColumn get title => text()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get hospital => text().withDefault(const Constant(''))();
+  TextColumn get doctor => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Attachments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recordId =>
+      integer().references(Records, #id, onDelete: KeyAction.cascade)();
+  TextColumn get filePath => text()();
+  TextColumn get mimeType => text().withDefault(const Constant(''))();
+  TextColumn get originalName => text().withDefault(const Constant(''))();
+}
+
+class Medicines extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get dose => text().withDefault(const Constant(''))();
+  TextColumn get form => text().withDefault(const Constant(''))();
+  TextColumn get timesOfDay => text().map(const TimesOfDayConverter())();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+}
+
+class DoseLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get medicineId =>
+      integer().references(Medicines, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get scheduledAt => dateTime()();
+  DateTimeColumn get takenAt => dateTime().nullable()();
+}
+
+class Appointments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  DateTimeColumn get scheduledAt => dateTime()();
+  TextColumn get hospital => text().withDefault(const Constant(''))();
+  TextColumn get doctor => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get remindBeforeMinutes =>
+      integer().withDefault(const Constant(60))();
+}
