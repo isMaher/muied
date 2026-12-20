@@ -52,5 +52,9 @@
   "uiLessDetails": "تفاصيل أقل",
   "uiSelectDate": "اختر التاريخ",
   "uiSelectTime": "اختر الوقت",
-  "uiSelect": "اختر"
+  "uiSelect": "اختر",
+  "settingsDiagnostics": "التشخيص",
+  "settingsExportLog": "تصدير سجل الأخطاء",
+  "settingsExportLogHint": "الأخطاء فقط بلا بيانات صحية، ويبقى على هاتفك حتى تشاركه.",
+  "settingsExportLogEmpty": "لا توجد أخطاء مسجّلة"
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/settings.dart';
+import '../../core/diagnostics/error_log.dart';
 import '../../core/lock/lock_service.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
@@ -12,8 +14,25 @@ import 'settings_strings.dart';
 final _lockAvailableProvider =
     FutureProvider<bool>((ref) => ref.watch(lockServiceProvider).isAvailable());
 
+/// Opens the system share sheet for a file; overridable in tests.
+final fileSharerProvider = Provider<Future<void> Function(String path)>(
+    (ref) => (path) => SharePlus.instance
+        .share(ShareParams(files: [XFile(path, mimeType: 'text/plain')])));
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
+
+  Future<void> _exportLog(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final empty = context.l10n.settingsExportLogEmpty;
+    final share = ref.read(fileSharerProvider);
+    final file = await ref.read(errorLogProvider).readyFile();
+    if (file == null) {
+      messenger.showSnackBar(SnackBar(content: Text(empty)));
+      return;
+    }
+    await share(file.path);
+  }
 
   Future<void> _toggleLock(
       BuildContext context, WidgetRef ref, bool want) async {
@@ -95,6 +114,15 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
             ]),
+          KitGroup(title: context.l10n.settingsDiagnostics, children: [
+            KitRow(
+              key: const Key('exportErrorLog'),
+              icon: Icons.bug_report_outlined,
+              title: context.l10n.settingsExportLog,
+              subtitle: context.l10n.settingsExportLogHint,
+              onTap: () => _exportLog(context, ref),
+            ),
+          ]),
           Padding(
             padding: const EdgeInsetsDirectional.only(
                 start: Space.xs, bottom: Space.s),
