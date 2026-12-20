@@ -17,7 +17,7 @@ Rules for that text:
 
 - Limits: title 30 characters, short description 80, full description 4,000, changelog 500. Arabic diacritics count, so «مُعِدّ» is 6.
 - The full description and the README open with the promise: "Free forever, no ads, no account, and open source. Your health records stay on your phone." («مجاني دائمًا، بلا إعلانات ولا حساب، ومفتوح المصدر. سجلاتك الصحية تبقى على جوالك.»)
-- Every feature named must exist in `lib/` on the release tag. Until database encryption ships, the listing says the data is not encrypted yet; update both languages when it ships.
+- Every feature named must exist in `lib/` on the release tag. The listing says records and attachments are encrypted on the phone and that backups are passphrase-locked files with no cloud copy; keep both languages true to the code.
 - Arabic is written first, not translated from English. Keep the search words users type: تذكير الدواء، مواعيد الطبيب، سجل طبي، طوارئ.
 
 ## 1. GitHub Releases (main channel)

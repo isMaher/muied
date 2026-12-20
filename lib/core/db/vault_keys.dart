@@ -9,6 +9,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 abstract class VaultSecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+
+  /// Removes every value (used by "Delete all my data").
+  Future<void> clear();
 }
 
 /// Keystore-backed store for the vault secret.
@@ -43,6 +46,12 @@ class KeystoreVaultSecretStore implements VaultSecretStore {
   @override
   Future<void> write(String key, String value) =>
       _storage.write(key: key, value: value);
+
+  /// Deletes with the same options, so the `mouid_vault` namespace is the
+  /// one cleared (a default `FlutterSecureStorage().deleteAll()` on Android
+  /// does not reach it).
+  @override
+  Future<void> clear() => _storage.deleteAll();
 }
 
 /// In-memory store for tests.
@@ -54,6 +63,9 @@ class MemoryVaultSecretStore implements VaultSecretStore {
 
   @override
   Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> clear() async => values.clear();
 }
 
 /// The two keys derived from one random 256-bit vault secret.

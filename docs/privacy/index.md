@@ -42,7 +42,7 @@ If you never set up Doctor.AI and never share a file, nothing leaves your phone.
 
 ### Phone backup
 
-Muied does not turn off Android's own backup yet. If backup to your Google account is on in your phone's settings, Android may include the app's data in that backup. An update that excludes Muied's data from Android backup is planned (see "Coming soon").
+Android's own backup is off for Muied. Its data is not copied to your Google account and is not moved to a new phone by device transfer. To move your data, use **Back up now** in the app. It makes a backup file locked with a passphrase you choose. Without the passphrase the file cannot be opened. You decide where to keep the file; Muied does not upload it anywhere.
 
 ## Third parties
 
@@ -62,29 +62,20 @@ Muied is for adults aged 18 and over. The app asks you to confirm your age when 
 Under the PDPL you have the right to know about, get a copy of, correct and delete your personal data. Because your data stays on your phone, you control all of it directly:
 
 - **See and correct:** open any record, profile field or reminder and edit it.
-- **Delete:** delete any record, medicine or appointment in the app. Uninstalling the app deletes all its data from the phone (unless Android backup restores it, see above).
-- **Copy:** share a PDF summary of a record from the app.
+- **Delete:** delete any record, medicine or appointment in the app, or use **Delete all my data** to remove everything in one step, the encryption key included. Uninstalling the app also deletes all its data from the phone.
+- **Copy:** share a PDF summary of a record, or make a backup file that you can restore yourself.
 - **Doctor.AI:** remove your key or change the address in Doctor.AI settings to stop sending messages. For data held by OpenRouter or a model provider, contact them directly; we cannot reach it.
 
 ## Security
 
 - The data sits in the app's private storage, which other apps cannot read.
+- The app database (records, profile, medicines, appointments) and attachments are encrypted on the phone. The key is made on your phone and kept in the Android Keystore (the Keychain on iOS). It never leaves the phone and is not part of any backup.
 - You can turn on an app lock that uses your phone's fingerprint, face or passcode.
 - Your Doctor.AI key is kept in the phone's secure key storage.
 - Doctor.AI requests to OpenRouter use an encrypted (HTTPS) connection. If you use your own server, the connection is only as secure as the address you enter; a plain `http://` address is not encrypted.
+- Backup files you make in the app are encrypted with your passphrase.
 
-The database and attachments are not encrypted yet; that is planned (see below). Keep a screen lock on your phone.
-
-## Coming soon
-
-These are planned and not in the app yet. This policy will be updated when each one ships:
-
-- Encryption of the database and attachments on the phone.
-- Excluding the app's data from Android backup.
-- An encrypted export file you can keep and restore yourself.
-- "Delete all my data" in Settings, to wipe everything in one step.
-- A one-time consent screen before the first Doctor.AI message.
-- A local error log you can choose to export and send us.
+Encryption protects the data if someone copies the phone's storage. It does not help if someone can unlock your phone, so keep a screen lock on it.
 
 ## Changes to this policy
 

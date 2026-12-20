@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/lock/lock_gate.dart';
 import 'package:mouid/core/lock/lock_service.dart';
+import 'package:mouid/features/sos/emergency_numbers.dart';
 import 'package:mouid/features/sos/sos_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeLock implements LockService {
   FakeLock(this.result, {this.available = true});
@@ -51,6 +53,7 @@ Widget app(FakeLock lock, bool enabled,
     ProviderScope(
       overrides: [
         lockServiceProvider.overrideWithValue(lock),
+        deviceCountryProvider.overrideWithValue('SA'),
         uriLauncherProvider.overrideWithValue((u) async {
           launched?.add(u);
           return true;
@@ -101,7 +104,10 @@ Future<FakeLock> unlocked(WidgetTester tester, {List<Uri>? launched}) async {
 }
 
 void main() {
-  setUp(() => now = DateTime(2026, 1, 1, 10));
+  setUp(() {
+    now = DateTime(2026, 1, 1, 10);
+    SharedPreferences.setMockInitialValues({});
+  });
   tearDown(() => TestWidgetsFlutterBinding.instance
       .handleAppLifecycleStateChanged(AppLifecycleState.resumed));
 

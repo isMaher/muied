@@ -24,12 +24,4 @@ class SosStrings {
   /// Wraps [s] in a left-to-right isolate (LRI ... PDI) so phone numbers
   /// such as "+966 5x" keep their order inside Arabic text.
   static String ltr(String s) => s.isEmpty ? s : '\u2066$s\u2069';
-
-  /// Numbers and labels as fixed by the product spec.
-  List<(String, String)> get numbers => [
-        ('997', _t('Ambulance', 'الإسعاف')),
-        ('998', _t('Civil Defense', 'الدفاع المدني')),
-        ('999', _t('Police', 'الشرطة')),
-        ('911', _t('Unified emergency', 'الطوارئ الموحد')),
-      ];
 }

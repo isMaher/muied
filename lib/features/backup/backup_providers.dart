@@ -7,9 +7,12 @@ import 'package:printing/printing.dart';
 
 import '../../app/settings.dart';
 import '../../core/db/providers.dart';
+import '../../core/db/vault.dart';
+import '../../core/db/vault_keys.dart';
 import '../../core/notifications/notification_service.dart';
 import '../doctor_ai/ai_config.dart';
 import '../doctor_ai/chat_controller.dart';
+import '../records/data/attachment_store.dart';
 import '../reminders/reminders_sync.dart';
 import 'backup_service.dart';
 import 'data_wipe.dart';
@@ -19,7 +22,10 @@ final backupLocationsProvider =
     Provider<Future<BackupLocations> Function()>((ref) => deviceBackupLocations);
 
 final backupServiceProvider = Provider<BackupService>(
-  (ref) => BackupService(locations: ref.watch(backupLocationsProvider)),
+  (ref) => BackupService(
+    locations: ref.watch(backupLocationsProvider),
+    keys: ref.watch(backupKeysProvider),
+  ),
 );
 
 /// Shares the encrypted file the same way the PDF summary is shared.
@@ -50,6 +56,15 @@ final wipeFoldersProvider =
 final wipeSecureProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
+/// Vault secret clearing (`mouid_vault` namespace); override in tests.
+final wipeVaultProvider =
+    Provider<Future<void> Function()?>((ref) => null);
+
+/// The vault keys used to decrypt for export and encrypt on restore;
+/// override in tests.
+final backupKeysProvider =
+    Provider<Future<VaultKeys> Function()?>((ref) => Vault.keys);
+
 /// High-level backup actions that touch app state.
 class BackupActions {
   BackupActions(this.ref);
@@ -78,6 +93,7 @@ class BackupActions {
         await db.customSelect('SELECT COUNT(*) FROM records').get();
       },
     );
+    ref.invalidate(attachmentStoreProvider);
     await ref
         .read(remindersSyncProvider)
         .resyncAll(ref.read(reminderClockProvider)());
@@ -91,11 +107,13 @@ class BackupActions {
       cancelNotifications: () => ref.read(notificationServiceProvider).cancelAll(),
       closeDb: () => ref.read(appDatabaseProvider).close(),
       clearSecure: secure,
+      clearVault: ref.read(wipeVaultProvider),
     );
     try {
       await wipe.run();
     } finally {
       ref.invalidate(appDatabaseProvider);
+      ref.invalidate(attachmentStoreProvider);
       ref.invalidate(aiConfigProvider);
       ref.invalidate(chatControllerProvider);
       ref.invalidate(settingsProvider);

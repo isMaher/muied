@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/app/settings.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
+import 'package:mouid/core/db/vault.dart';
+import 'package:mouid/core/db/vault_keys.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/features/backup/backup_providers.dart';
 import 'package:mouid/features/backup/backup_ui.dart';
@@ -69,6 +71,16 @@ void main() {
     File(p.join(cache.path, 'share', 'mouid-summary.pdf'))
         .writeAsStringSync('pdf');
     File(p.join(support.path, 'other.bin')).writeAsStringSync('y');
+    // A decrypted attachment left open by the viewer.
+    Directory(p.join(cache.path, 'attachments-open', 'x1')).createSync(
+        recursive: true);
+    File(p.join(cache.path, 'attachments-open', 'x1', 'lab.pdf'))
+        .writeAsStringSync('plain');
+
+    final vaultStore = MemoryVaultSecretStore();
+    final oldKeys = await Vault.loadKeysForTest(
+        vaultStore, p.join(docs.path, 'mouid.sqlite'));
+    Vault.cacheKeysForTest(oldKeys);
 
     SharedPreferences.setMockInitialValues(
         {'onboarded': true, 'lockEnabled': true, 'locale': 'ar'});
@@ -80,6 +92,7 @@ void main() {
       secretStoreProvider.overrideWithValue(secrets),
       wipeFoldersProvider.overrideWithValue(() async => [docs, cache, support]),
       wipeSecureProvider.overrideWithValue(() async => secrets.values.clear()),
+      wipeVaultProvider.overrideWithValue(() => Vault.forget(vaultStore)),
     ]);
     addTearDown(c.dispose);
     expect((await c.read(settingsProvider.future)).onboarded, isTrue);
@@ -91,6 +104,13 @@ void main() {
     }
     expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
     expect(secrets.values, isEmpty);
+    // The vault secret is gone and no old key stays cached, so the next
+    // open makes a fresh key.
+    expect(vaultStore.values, isEmpty);
+    expect(Vault.hasCachedKeys, isFalse);
+    final newKeys = await Vault.loadKeysForTest(
+        vaultStore, p.join(docs.path, 'mouid.sqlite'));
+    expect(newKeys.databaseKeyHex, isNot(oldKeys.databaseKeyHex));
     expect(notifications.cancelAllCalls, 1);
     final s = await c.read(settingsProvider.future);
     expect(s.onboarded, isFalse); // router sends the user to onboarding

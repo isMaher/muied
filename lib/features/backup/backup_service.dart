@@ -6,6 +6,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 
 import '../../core/db/database.dart';
+import '../../core/db/db_encryption.dart';
+import '../../core/db/vault_keys.dart';
+import '../records/data/attachment_store.dart' show AttachmentCipher;
 import 'backup_archive.dart';
 import 'backup_crypto.dart';
 
@@ -60,10 +63,17 @@ class BackupService {
   BackupService({
     required this.locations,
     this.crypto = const BackupCrypto(),
+    this.keys,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final Future<BackupLocations> Function() locations;
+
+  /// The device vault keys. When set, the live database and attachments are
+  /// encrypted with them: export writes plain copies into the archive (the
+  /// passphrase protects it) and restore encrypts again with these keys.
+  /// Null only for a store that is not encrypted (tests).
+  final Future<VaultKeys> Function()? keys;
   final BackupCrypto crypto;
   final DateTime Function() _clock;
 
@@ -71,6 +81,7 @@ class BackupService {
   Future<({String fileName, Uint8List bytes})> export(
       AppDatabase db, String passphrase) async {
     final loc = await locations();
+    final vault = await keys?.call();
     final now = _clock();
     await loc.temp.create(recursive: true);
     final snap = File(p.join(
@@ -78,8 +89,16 @@ class BackupService {
     Uint8List dbBytes;
     try {
       if (await snap.exists()) await snap.delete();
-      // Consistent copy while the database stays open.
+      // Consistent copy while the database stays open. On an encrypted
+      // database the copy keeps the device key, so decrypt it before it
+      // goes into the archive; the device key never leaves the phone.
       await db.customStatement('VACUUM INTO ?', [snap.path]);
+      if (vault != null && !DbEncryption.isPlaintext(snap)) {
+        DbEncryption.decryptInPlace(snap.path, vault.databaseKeyHex);
+      }
+      if (!DbEncryption.isPlaintext(snap)) {
+        throw StateError('backup snapshot is still encrypted');
+      }
       dbBytes = await snap.readAsBytes();
     } finally {
       if (await snap.exists()) await snap.delete();
@@ -91,10 +110,17 @@ class BackupService {
       counts[t] = row.read<int>('c');
     }
 
+    final fileKey = await vault?.fileKey.extractBytes();
     final files = <String, Uint8List>{};
     if (await loc.attachments.exists()) {
       await for (final e in loc.attachments.list(followLinks: false)) {
-        if (e is File) files[p.basename(e.path)] = await e.readAsBytes();
+        if (e is! File || e.path.endsWith('.enc-tmp')) continue;
+        final raw = await e.readAsBytes();
+        // Files left plain from before encryption go in as they are.
+        files[p.basename(e.path)] =
+            fileKey != null && AttachmentCipher.isEncrypted(raw)
+                ? await AttachmentCipher.decrypt(raw, fileKey)
+                : raw;
       }
     }
 
@@ -128,6 +154,8 @@ class BackupService {
     }
 
     final loc = await locations();
+    final vault = await keys?.call();
+    final fileKey = await vault?.fileKey.extractBytes();
     final dir = Directory(p.join(loc.documents.path,
         '.restore-${_clock().microsecondsSinceEpoch}'));
     await dir.create(recursive: true);
@@ -135,10 +163,18 @@ class BackupService {
     try {
       await staged.dbFile.writeAsBytes(c.db, flush: true);
       _checkSqlite(staged.dbFile.path, c.schemaVersion);
+      // The archive holds plain data; encrypt it with the device keys
+      // before it replaces the live files.
+      if (vault != null) {
+        DbEncryption.prepare(staged.dbFile.path, vault.databaseKeyHex);
+      }
       await staged.attachments.create();
       for (final e in c.attachments.entries) {
-        await File(p.join(staged.attachments.path, e.key))
-            .writeAsBytes(e.value, flush: true);
+        await File(p.join(staged.attachments.path, e.key)).writeAsBytes(
+            fileKey != null
+                ? await AttachmentCipher.encrypt(e.value, fileKey)
+                : e.value,
+            flush: true);
       }
     } catch (_) {
       await dir.delete(recursive: true);

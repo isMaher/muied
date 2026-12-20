@@ -19,7 +19,7 @@ To update by hand, install the new APK over the old one. **Never uninstall first
 
 ## مُعِدّ بالعربية
 
-**مجاني دائمًا، بلا إعلانات ولا حساب، ومفتوح المصدر. سجلاتك الصحية تبقى على جوالك.** المساعد Doctor.AI اختياري، ولا يرسل إلا الأسئلة التي تكتبها، وبعد موافقتك.
+**مجاني دائمًا، بلا إعلانات ولا حساب، ومفتوح المصدر. سجلاتك الصحية تبقى على جوالك، مشفّرة.** المساعد Doctor.AI اختياري، ولا يرسل إلا الأسئلة التي تكتبها، وبعد موافقتك.
 
 مُعِدّ يذكّرك بالدواء ومواعيد الطبيب، ويجمع سجلك الطبي من كل المستشفيات في مكان واحد، وفيه صفحة طوارئ بالأرقام السعودية. المساعد ليس طبيبًا وقد يخطئ؛ في الحالات الطارئة اتصل على 997.
 
@@ -60,7 +60,7 @@ To update by hand, install the new APK over the old one. **Never uninstall first
 
 ## Privacy
 
-There is no account, no cloud, no analytics, no ads and no crash reporting. Your records, attachments and reminders stay on the phone in a local database. The developer never receives them. The database is not encrypted yet; encryption is being built.
+There is no account, no cloud, no analytics, no ads and no crash reporting. Your records, attachments and reminders stay on the phone in a local database. The database and attachments are encrypted. The key is made on the phone and kept in the Android Keystore (the Keychain on iOS). The developer never receives your data. A backup is a file you make in the app, locked with a passphrase you choose.
 
 The one exception is Doctor.AI, which is off until you set it up. When you use it, it sends the questions you type (and the recent chat) to the AI service you choose: OpenRouter (US) with your own key by default, or your own server such as Ollama. Your profile and records are not sent. Chats are not saved.
 
