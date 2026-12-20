@@ -12,11 +12,12 @@ void main() {
 
   test('details list version, OS, device and language only', () {
     expect(
-        info.details,
-        'App version: 1.0.0\n'
-        'OS: Android 15 (SDK 35)\n'
-        'Device: Google Pixel 8\n'
-        'Language: ar');
+      info.details,
+      'App version: 1.0.0\n'
+      'OS: Android 15 (SDK 35)\n'
+      'Device: Google Pixel 8\n'
+      'Language: ar',
+    );
   });
 
   test('mailto is prefilled and encoded with %20, not +', () {
@@ -30,8 +31,10 @@ void main() {
 
   test('GitHub issue URL goes to the repo with title and body', () {
     final uri = info.githubIssue('اكتب رسالتك هنا:');
-    expect(uri.toString(),
-        startsWith('https://github.com/isMaher/muied/issues/new?title='));
+    expect(
+      uri.toString(),
+      startsWith('https://github.com/isMaher/muied/issues/new?title='),
+    );
     expect(uri.queryParameters['title'], 'Muied feedback (1.0.0)');
     expect(uri.queryParameters['body'], contains('اكتب رسالتك هنا:'));
     expect(uri.queryParameters['body'], contains('OS: Android 15 (SDK 35)'));

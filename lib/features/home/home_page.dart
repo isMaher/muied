@@ -9,6 +9,7 @@ import '../../core/models/enums.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
+import '../feedback/star_prompt.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
 
@@ -77,16 +78,26 @@ class HomePage extends ConsumerWidget {
                         caption: s.untilDose,
                         actionLabel: s.taken,
                         doneLabel: s.takenDone,
-                        onAction: () => ref
-                            .read(medicinesRepositoryProvider)
-                            .markTaken(dose.medicine.id, dose.time,
-                                ref.read(clockProvider)()),
+                        onAction: () async {
+                          final at = ref.read(clockProvider)();
+                          await ref
+                              .read(medicinesRepositoryProvider)
+                              .markTaken(dose.medicine.id, dose.time, at);
+                          if (context.mounted) {
+                            await ref.read(starPromptProvider).moment(
+                                context, StarMoment.doseTaken, at,
+                                scheduled: dose.time);
+                          }
+                        },
                         dose: _DoseLogActions(
                           strings: s,
-                          onSkip: () => ref
-                              .read(medicinesRepositoryProvider)
-                              .markSkipped(dose.medicine.id, dose.time,
-                                  ref.read(clockProvider)()),
+                          onSkip: () {
+                            final at = ref.read(clockProvider)();
+                            ref.read(starPromptProvider).quiet(at);
+                            ref
+                                .read(medicinesRepositoryProvider)
+                                .markSkipped(dose.medicine.id, dose.time, at);
+                          },
                           onUndo: () => ref
                               .read(medicinesRepositoryProvider)
                               .clearDose(dose.medicine.id, dose.time),

@@ -12,6 +12,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
+import '../feedback/star_prompt.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
 import 'pdf_builder.dart';
@@ -99,6 +100,10 @@ class _SharePageState extends ConsumerState<SharePage> {
       final bytes = await ref
           .read(healthPdfBuilderProvider)(profile, chosen, meds, locale: locale);
       await ref.read(pdfSharerProvider)(bytes, sharedPdfName);
+      if (mounted) {
+        await ref.read(starPromptProvider).moment(
+            context, StarMoment.pdfShared, ref.read(clockProvider)());
+      }
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.failed)));
     } finally {
