@@ -7,7 +7,6 @@ import '../../l10n/l10n.dart';
 import '../../ui/buttons.dart';
 import '../../ui/tokens.dart';
 import '../profile/profile_page.dart';
-import 'onboarding_strings.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -36,14 +35,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final s = OnboardingStrings.of(context);
     final c = MuiedColors.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
 
     final (title, body, art) = switch (_step) {
-      0 => (s.step1Title, s.step1Body, _OnboardingArt.records),
-      1 => (s.step2Title, s.step2Body, _OnboardingArt.phone),
-      _ => (s.step3Title, s.step3Body, _OnboardingArt.check),
+      0 => (l.onboardingStep1Title, l.onboardingStep1Body, _OnboardingArt.records),
+      1 => (l.onboardingStep2Title, l.onboardingStep2Body, _OnboardingArt.phone),
+      _ => (l.onboardingStep3Title, l.onboardingStep3Body, _OnboardingArt.check),
     };
 
     return Scaffold(
@@ -104,7 +102,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       Row(
                         children: [
                           Semantics(
-                            label: s.progress(_step + 1, _steps),
+                            label: l.onboardingProgress(_step + 1, _steps),
                             child: _ProgressDots(count: _steps, index: _step),
                           ),
                           const Spacer(),
@@ -116,7 +114,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 constraints: const BoxConstraints(
                                     minHeight: 44, minWidth: 44),
                                 child: Center(
-                                  child: Text(s.back,
+                                  child: Text(l.onboardingBack,
                                       style: MuiedType.label.copyWith(
                                           color: c.inkMuted,
                                           fontWeight: FontWeight.w600)),
@@ -126,7 +124,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           const SizedBox(width: Space.m),
                           _OnboardingButton(
                             key: const Key('continueButton'),
-                            label: _last ? l.continueLabel : s.next,
+                            label: _last ? l.continueLabel : l.onboardingNext,
                             onPressed: _canContinue ? _go : null,
                           ),
                         ],
@@ -461,7 +459,7 @@ class FirstMedicinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = OnboardingStrings.of(context);
+    final l = context.l10n;
     final c = MuiedColors.of(context);
     return Scaffold(
       backgroundColor: c.background,
@@ -480,10 +478,10 @@ class FirstMedicinePage extends StatelessWidget {
                       Icon(Icons.medication_outlined,
                           size: 48, color: c.primary),
                       const SizedBox(height: Space.xl),
-                      Text(s.firstMedicineTitle,
+                      Text(l.onboardingFirstMedicineTitle,
                           style: MuiedType.title.copyWith(color: c.ink)),
                       const SizedBox(height: Space.s),
-                      Text(s.firstMedicineBody,
+                      Text(l.onboardingFirstMedicineBody,
                           style: MuiedType.body.copyWith(color: c.inkMuted)),
                     ],
                   ),
@@ -492,14 +490,14 @@ class FirstMedicinePage extends StatelessWidget {
               const SizedBox(height: Space.l),
               PrimaryButton(
                 key: const Key('addFirstMedicineButton'),
-                label: s.addFirstMedicine,
+                label: l.onboardingAddFirstMedicine,
                 expand: true,
                 onPressed: () => context.go(medicineFormPath),
               ),
               const SizedBox(height: Space.s),
               SecondaryButton(
                 key: const Key('laterButton'),
-                label: s.later,
+                label: l.onboardingLater,
                 expand: true,
                 onPressed: () => context.go('/home'),
               ),
