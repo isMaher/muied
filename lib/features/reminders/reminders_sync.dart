@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/providers.dart';
+import '../../core/notifications/notification_routes.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/schedule.dart';
 import 'data/appointments_repository.dart';
@@ -105,12 +106,16 @@ final remindersSyncProvider = Provider<RemindersSync>(
   ),
 );
 
-/// Startup hook: init notifications, ask permission, reschedule everything.
-/// Returns whether notifications are permitted.
+/// Startup hook: init notifications, reschedule everything, and open the
+/// screen of the notification that launched the app, if any.
 Future<bool> initReminders(ProviderContainer container) async {
   final service = container.read(notificationServiceProvider);
   await service.init();
   final granted = await service.requestPermission();
+  final launch = await service.launchResponse();
+  if (launch != null) {
+    await container.read(notificationResponseHandlerProvider)(launch);
+  }
   await container
       .read(remindersSyncProvider)
       .resyncAll(container.read(reminderClockProvider)());

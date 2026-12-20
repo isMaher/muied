@@ -10,9 +10,9 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../db/database.dart';
+import 'notification_routes.dart';
 import 'schedule.dart';
 import 'timezone_fallback.dart';
-import '../db/providers.dart';
 import '../../features/reminders/data/medicines_repository.dart';
 import '../../features/reminders/reminders_strings.dart';
 
@@ -37,6 +37,10 @@ abstract class NotificationService {
 
   /// Re-reads the device timezone; true when it changed since last read.
   Future<bool> refreshTimezone();
+
+  /// The notification response that launched the app from a killed state,
+  /// or null. The plugin callback does not fire for that tap.
+  Future<NotificationResponse?> launchResponse();
 }
 
 const takenActionId = 'taken';
@@ -200,6 +204,13 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
+  Future<NotificationResponse?> launchResponse() async {
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    return details.notificationResponse;
+  }
+
+  @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 
   /// Exact-alarm permission, read once per resync: every resync starts with
@@ -215,7 +226,6 @@ class LocalNotificationService implements NotificationService {
 
 final notificationServiceProvider = Provider<NotificationService>(
   (ref) => LocalNotificationService(
-    onResponse: (r) =>
-        handleNotificationResponse(r, ref.read(medicinesRepositoryProvider)),
+    onResponse: (r) => ref.read(notificationResponseHandlerProvider)(r),
   ),
 );

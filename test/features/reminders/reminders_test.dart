@@ -10,7 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
+import 'package:mouid/core/notifications/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/app/router.dart' show routerProvider;
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 
@@ -37,6 +39,9 @@ class FakeService implements NotificationService {
   Future<void> cancel(int id) async {}
   @override
   Future<bool> refreshTimezone() async => false;
+  NotificationResponse? launch;
+  @override
+  Future<NotificationResponse?> launchResponse() async => launch;
   @override
   Future<void> cancelAll() async {
     cancelAllCalls++;
@@ -511,6 +516,101 @@ void main() {
       expect(find.text('إلغاء'), findsOneWidget);
       expect(find.text('ذكّرني قبل'), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('notification taps', () {
+    test('payload maps to a screen', () {
+      expect(routeForNotificationPayload('dose|3|20:00'), '/reminders');
+      expect(routeForNotificationPayload(dosePayload(3, now)), '/reminders');
+      expect(
+        routeForNotificationPayload('appointment|7'),
+        '/reminders/appointment/7',
+      );
+      expect(routeForNotificationPayload('appointment|x'), isNull);
+      expect(routeForNotificationPayload(null), isNull);
+    });
+
+    test('a tap navigates; Taken logs and stays put', () async {
+      final c = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(c.dispose);
+      final repo = c.read(medicinesRepositoryProvider);
+      final id = await repo.add(
+        MedicinesCompanion.insert(
+          name: 'm',
+          timesOfDay: ['08:00'],
+          startDate: DateTime(2024, 1, 1),
+        ),
+      );
+      final went = <String>[];
+      await dispatchNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: 'appointment|7',
+        ),
+        repo: repo,
+        go: went.add,
+      );
+      await dispatchNotificationResponse(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: takenActionId,
+          payload: 'dose|$id|08:00',
+        ),
+        repo: repo,
+        go: went.add,
+        clock: () => now,
+      );
+      expect(went, ['/reminders/appointment/7']);
+      expect(await db.select(db.doseLogs).get(), hasLength(1));
+    });
+
+    testWidgets('cold launch from a notification opens its screen', (t) async {
+      fake.launch = const NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: 'appointment|5',
+      );
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const Text('home')),
+          GoRoute(
+            path: '/reminders',
+            builder: (_, _) => const Text('reminders'),
+            routes: [
+              GoRoute(
+                path: 'appointment/:id',
+                builder: (_, s) => Text('appt ${s.pathParameters['id']}'),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          notificationServiceProvider.overrideWithValue(fake),
+          reminderClockProvider.overrideWithValue(() => now),
+          reminderLanguageProvider.overrideWithValue(() => 'en'),
+          routerProvider.overrideWithValue(router),
+        ],
+      );
+      addTearDown(container.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      expect(find.text('home'), findsOneWidget);
+      await t.runAsync(() => initReminders(container));
+      await t.pumpAndSettle();
+      expect(find.text('appt 5'), findsOneWidget);
     });
   });
 }
