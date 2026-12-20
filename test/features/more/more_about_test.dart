@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
@@ -43,6 +44,10 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await pumpL10nPage(tester, const AboutPage(), db: db, lang: 'ar');
+    expect(find.textContaining('OpenRouter'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.textContaining('جامعة الملك سعود'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('جامعة الملك سعود'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
