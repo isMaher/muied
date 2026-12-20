@@ -16,6 +16,8 @@ import '../features/records/records_routes.dart';
 import '../features/reminders/reminders_routes.dart';
 import '../features/share/share_page.dart';
 import '../features/sos/sos_page.dart';
+import '../features/emergency_card/emergency_card_page.dart';
+import '../features/emergency_card/phone_medical_info_page.dart';
 import '../features/history/history_page.dart';
 import '../ui/gallery_page.dart';
 import 'settings.dart';
@@ -121,6 +123,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: 'about', parentNavigatorKey: rootNavigatorKey, builder: _aboutBuilder),
               GoRoute(path: 'reminder-check', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const ReminderHealthPage()),
               GoRoute(path: 'help', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const HelpPage()),
+              GoRoute(path: 'emergency-card', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const EmergencyCardPage(), routes: [
+                GoRoute(path: 'phone-steps', parentNavigatorKey: rootNavigatorKey, builder: (c, s) => const PhoneMedicalInfoPage()),
+              ]),
             ]),
           ]),
         ],
