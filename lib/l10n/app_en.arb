@@ -59,5 +59,9 @@
   "uiLessDetails": "Fewer details",
   "uiSelectDate": "Select date",
   "uiSelectTime": "Select time",
-  "uiSelect": "Select"
+  "uiSelect": "Select",
+  "settingsDiagnostics": "Diagnostics",
+  "settingsExportLog": "Export error log",
+  "settingsExportLogHint": "Errors only, no health data. It stays on this phone until you share it.",
+  "settingsExportLogEmpty": "No errors recorded"
 }
