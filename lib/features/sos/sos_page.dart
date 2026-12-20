@@ -53,6 +53,7 @@ class SosPage extends ConsumerWidget {
     return KitPage(
       title: s.title,
       band: c.danger,
+      onBand: c.onDanger,
       child: KitList(
         children: [
           Text(s.tapToCall,
@@ -128,9 +129,7 @@ class _EmergencyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final fg = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF2A0F0E)
-        : Colors.white;
+    final fg = c.onDanger;
     return Material(
       color: c.danger,
       borderRadius: BorderRadius.circular(Radii.section),

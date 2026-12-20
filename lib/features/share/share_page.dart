@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
 import '../../core/db/database.dart';
@@ -27,6 +30,31 @@ final healthPdfBuilderProvider =
 final pdfSharerProvider = Provider<Future<void> Function(Uint8List, String)>(
     (ref) => (bytes, name) => Printing.sharePdf(bytes: bytes, filename: name));
 
+/// File name of the shared summary.
+const sharedPdfName = 'mouid-summary.pdf';
+
+/// Deletes the plain copy of the shared PDF that the share sheet needs.
+/// Overridable in tests.
+final sharedPdfCleanerProvider =
+    Provider<Future<void> Function(String name)>((ref) => clearSharedPdfCopies);
+
+/// `printing` writes the PDF to `<cache>/share/<name>` on Android and
+/// `<tmp>/<name>` on iOS, and never removes it. The receiving app may still
+/// be reading it right after the share sheet opens, so this runs when the
+/// page closes and before the next share, not straight after sharing.
+Future<void> clearSharedPdfCopies(String name) async {
+  final candidates = <File>[
+    if (Platform.isAndroid)
+      File(p.join((await getTemporaryDirectory()).path, 'share', name)),
+    if (Platform.isIOS) File(p.join(Directory.systemTemp.path, name)),
+  ];
+  for (final f in candidates) {
+    try {
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+}
+
 final _allRecordsProvider = StreamProvider<List<Record>>(
     (ref) => ref.watch(recordsRepositoryProvider).watchAll());
 final _activeMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
@@ -44,6 +72,19 @@ class _SharePageState extends ConsumerState<SharePage> {
   /// Ids the user unchecked; new records default to checked.
   final Set<int> _excluded = {};
   bool _busy = false;
+  late final Future<void> Function(String) _cleanShared;
+
+  @override
+  void initState() {
+    super.initState();
+    _cleanShared = ref.read(sharedPdfCleanerProvider);
+  }
+
+  @override
+  void dispose() {
+    _cleanShared(sharedPdfName);
+    super.dispose();
+  }
 
   Future<void> _share(List<Record> all) async {
     final s = ShareStrings.of(context);
@@ -54,9 +95,10 @@ class _SharePageState extends ConsumerState<SharePage> {
       final profile = ref.read(homeProfileProvider).value;
       final meds = ref.read(_activeMedicinesProvider).value ?? const [];
       final chosen = all.where((r) => !_excluded.contains(r.id)).toList();
+      await _cleanShared(sharedPdfName);
       final bytes = await ref
           .read(healthPdfBuilderProvider)(profile, chosen, meds, locale: locale);
-      await ref.read(pdfSharerProvider)(bytes, 'mouid-summary.pdf');
+      await ref.read(pdfSharerProvider)(bytes, sharedPdfName);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.failed)));
     } finally {

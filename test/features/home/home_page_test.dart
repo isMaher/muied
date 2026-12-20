@@ -80,10 +80,26 @@ void main() {
     addTearDown(db.close);
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Add your first record'), findsOneWidget);
+    // The 48dp SOS pill pushes this card below the 690px fold.
+    await tester.scrollUntilVisible(find.text('Add your first reminder'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Add your first reminder'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester);
     await tester.tap(find.text('SOS'));
     await settle(tester);
     expect(find.text('at /more/sos'), findsOneWidget);
+  });
+
+  testUi('home SOS pill is at least 48dp tall', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await pumpPage(tester, const HomePage(), db: db);
+    final pill = find.ancestor(
+        of: find.text('SOS'), matching: find.byType(GestureDetector));
+    final size = tester.getSize(pill.first);
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(size.width, greaterThanOrEqualTo(48));
   });
 
   testUi('home add button sheet goes to /records/new', (tester) async {

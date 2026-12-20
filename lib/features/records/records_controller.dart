@@ -80,19 +80,31 @@ class RecordsController extends Notifier<void> {
   @override
   void build() {}
 
-  /// Deletes the attachment files from disk, then the record row.
+  /// Deletes the record row (attachment rows cascade), then its files.
+  /// Files go only after the delete commits, so a failed delete keeps them.
   Future<void> deleteRecord(int id) async {
     final repo = ref.read(recordsRepositoryProvider);
     final store = ref.read(attachmentStoreProvider);
     final attachments = await repo.watchAttachments(id).first;
-    for (final a in attachments) {
-      await store.delete(a.filePath);
-    }
     await repo.delete(id);
+    await _deleteFiles(store, attachments.map((a) => a.filePath));
+  }
+
+  /// Best-effort file removal: a leftover file is better than a failed save.
+  Future<void> _deleteFiles(AttachmentStore store, Iterable<String> paths) async {
+    for (final path in paths) {
+      try {
+        await store.delete(path);
+      } catch (_) {}
+    }
   }
 
   /// Creates ([id] null) or updates a record, imports [newFiles] and removes
   /// [removed] attachments (rows and files). Returns the record id.
+  ///
+  /// Files are copied first, then every row change runs in one transaction.
+  /// On failure the copied files are removed; on success the files of
+  /// [removed] are deleted after the commit.
   Future<int> save({
     int? id,
     required RecordType type,
@@ -111,6 +123,55 @@ class RecordsController extends Notifier<void> {
   }) async {
     final repo = ref.read(recordsRepositoryProvider);
     final store = ref.read(attachmentStoreProvider);
+    final copied = <String>[];
+    final int recordId;
+    try {
+      for (final f in newFiles) {
+        copied.add(await store.importFile(f.path, f.name));
+      }
+      recordId = await repo.transaction(() => _writeRows(
+            id: id,
+            type: type,
+            title: title,
+            date: date,
+            hospital: hospital,
+            doctor: doctor,
+            notes: notes,
+            specialty: specialty,
+            complaint: complaint,
+            investigations: investigations,
+            diagnosis: diagnosis,
+            medication: medication,
+            newFiles: newFiles,
+            copied: copied,
+            removed: removed,
+          ));
+    } catch (_) {
+      await _deleteFiles(store, copied);
+      rethrow;
+    }
+    await _deleteFiles(store, removed.map((a) => a.filePath));
+    return recordId;
+  }
+
+  Future<int> _writeRows({
+    required int? id,
+    required RecordType type,
+    required String title,
+    required DateTime date,
+    required String hospital,
+    required String doctor,
+    required String notes,
+    required String? specialty,
+    required String? complaint,
+    required String? investigations,
+    required String? diagnosis,
+    required String? medication,
+    required List<PickedAttachment> newFiles,
+    required List<String> copied,
+    required List<Attachment> removed,
+  }) async {
+    final repo = ref.read(recordsRepositoryProvider);
     final int recordId;
     if (id == null) {
       recordId = await repo.add(RecordsCompanion.insert(
@@ -145,14 +206,13 @@ class RecordsController extends Notifier<void> {
       recordId = id;
     }
     for (final a in removed) {
-      await store.delete(a.filePath);
       await repo.deleteAttachment(a.id);
     }
-    for (final f in newFiles) {
-      final rel = await store.importFile(f.path, f.name);
+    for (var i = 0; i < newFiles.length; i++) {
+      final f = newFiles[i];
       await repo.addAttachment(AttachmentsCompanion.insert(
         recordId: recordId,
-        filePath: rel,
+        filePath: copied[i],
         mimeType: Value(f.mimeType),
         originalName: Value(f.name),
       ));

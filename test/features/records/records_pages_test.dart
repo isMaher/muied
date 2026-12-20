@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/records/data/attachment_picker.dart';
+import 'package:mouid/features/records/records_controller.dart';
 
 import 'records_test_utils.dart';
 
@@ -181,6 +184,87 @@ void main() {
     expect(find.byKey(const ValueKey('image-preview')), findsOneWidget);
   });
 
+  _tw('image preview decodes at screen size, not full resolution',
+      (t) async {
+    final id = await _add(h, 'With scan');
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id,
+        filePath: 'p.png',
+        mimeType: const Value('image/png'),
+        originalName: const Value('p.png')));
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.text('With scan'));
+    await _settle(t);
+    await t.tap(find.text('p.png'));
+    await _settle(t);
+    final img = t.widget<Image>(
+        find.byKey(const ValueKey('image-preview-image')));
+    expect(img.image, isA<ResizeImage>());
+    expect((img.image as ResizeImage).width, 1600);
+  });
+
+  _tw('PDF attachment opens in the system viewer', (t) async {
+    final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('rec')))!;
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/r.pdf');
+    await t.runAsync(() => file.writeAsBytes([37, 80, 68, 70]));
+    h.store.files['r.pdf'] = file;
+    final id = await _add(h, 'With pdf');
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id,
+        filePath: 'r.pdf',
+        mimeType: const Value('application/pdf'),
+        originalName: const Value('Report.pdf')));
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.text('With pdf'));
+    await _settle(t);
+    await t.tap(find.text('Report.pdf'));
+    await _settle(t);
+    expect(h.opened, [(file.path, 'Report.pdf')]);
+  });
+
+  _tw('missing PDF file shows a message instead of failing', (t) async {
+    final id = await _add(h, 'With pdf');
+    await h.db.into(h.db.attachments).insert(AttachmentsCompanion.insert(
+        recordId: id,
+        filePath: 'gone.pdf',
+        mimeType: const Value('application/pdf'),
+        originalName: const Value('gone.pdf')));
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.tap(find.text('With pdf'));
+    await _settle(t);
+    await t.tap(find.text('gone.pdf'));
+    await _settle(t);
+    expect(h.opened, isEmpty);
+    expect(find.text('This file could not be opened.'), findsOneWidget);
+  });
+
+  _tw('save failure shows a message and keeps the form', (t) async {
+    h.picker.files = const [
+      PickedAttachment(
+          path: '/x/scan.png', name: 'scan.png', mimeType: 'image/png'),
+    ];
+    h.store.failImportAt = 0;
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Flu visit');
+    await t.ensureVisible(find.byKey(const ValueKey('add-file')));
+    await t.tap(find.byKey(const ValueKey('add-file')));
+    await _settle(t);
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    expect(find.text('The record was not saved. Try again.'), findsOneWidget);
+    expect(find.text('New record'), findsOneWidget);
+    expect(await t.runAsync(() => h.db.select(h.db.records).get()), isEmpty);
+  });
+
   _tw('more details save, show on detail and are searchable',
       (t) async {
     await t.pumpWidget(h.app());
@@ -230,6 +314,22 @@ void main() {
     await t.tap(find.byKey(const ValueKey('detail-remind')));
     await _settle(t);
     expect(find.text('reminder:$id'), findsOneWidget);
+  });
+
+  testWidgets('load error shows a friendly message, not the exception',
+      (t) async {
+    final eh = Harness(overrides: [
+      filteredRecordsProvider.overrideWith(
+          (ref) => Stream.error(StateError('SqliteException(1): boom'))),
+    ]);
+    addTearDown(eh.router.dispose);
+    await _add(eh, 'Hidden');
+    await t.pumpWidget(eh.app());
+    await _settle(t);
+    expect(find.byKey(const ValueKey('records-error')), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
   });
 
   _tw('no matches state offers to clear the filter', (t) async {
