@@ -26,7 +26,8 @@ Emergency
 Privacy
 - No account, no cloud, no analytics, no ads and no crash reporting. The developer never receives your data.
 - Optional app lock with your fingerprint, face or phone PIN.
-- The data on your phone is not encrypted yet; encryption is being built. Until then, keep a screen lock on your phone and turn on the app lock.
+- Your records and attachments are encrypted on your phone. The key is kept in the Android Keystore.
+- No cloud backup. You can make a backup file yourself, locked with a passphrase you choose, and restore it on a new phone.
 
 Doctor.AI (optional, off by default)
 A chat assistant for general health questions. It stays off until you add your own OpenRouter key or your own server, such as Ollama, and it asks before it sends your first question to an outside service. It sends only what you type in the chat. Your profile and records are not sent, and chats are not saved. Doctor.AI is not a doctor and can be wrong.
