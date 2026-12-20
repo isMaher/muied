@@ -8,6 +8,8 @@
 #
 # Env: CHECK_BASE=<ref> sets what --quick diffs against
 #      (default: the upstream branch, else origin/main).
+#      CHECK_STALL_SECS=<n> kills stuck test processes after n quiet seconds
+#      (default 180).
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -16,7 +18,7 @@ mode=full
 case "${1:-}" in
   --quick) mode=quick ;;
   "" | --full) ;;
-  -h | --help) sed -n '2,11p' "$0"; exit 0 ;;
+  -h | --help) sed -n '2,13p' "$0"; exit 0 ;;
   *) echo "Unknown option: $1 (use --quick or --full)"; exit 2 ;;
 esac
 
@@ -30,6 +32,36 @@ fi
 export PATH
 
 run() { nice -n 20 "$@"; }
+
+# flutter test with a hang breaker. On this machine a flutter_tester process
+# sometimes stays alive after its tests finish, and `flutter test` then waits
+# forever (--timeout cannot catch it). If the output stops for
+# CHECK_STALL_SECS (default 180), kill this repo's testers so the run goes on;
+# the affected file is then reported as failed.
+run_tests() {
+  local out stall=${CHECK_STALL_SECS:-180} pid last=-1 size quiet=0 status
+  out=$(mktemp -t muied-test)
+  run flutter test --timeout 60s "$@" >"$out" 2>&1 &
+  pid=$!
+  tail -f "$out" &
+  local tailer=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 10
+    size=$(wc -c <"$out")
+    if [ "$size" = "$last" ]; then quiet=$((quiet + 10)); else quiet=0; last=$size; fi
+    if [ "$quiet" -ge "$stall" ]; then
+      echo "check.sh: no test output for ${stall}s, killing stuck flutter_tester processes"
+      pkill -f "flutter_tester.*--packages=$PWD/" || true
+      quiet=0
+    fi
+  done
+  wait "$pid"; status=$?
+  sleep 1; { kill "$tailer"; wait "$tailer"; } 2>/dev/null
+  # flutter test can exit 0 after a tester was killed; trust the summary too.
+  if grep -qE 'Some tests failed|\[E\]$' "$out"; then status=1; fi
+  rm -f "$out"
+  return $status
+}
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf '\nFAILED: %s\n' "$*"; exit 1; }
 
@@ -74,7 +106,7 @@ if [ "$mode" = full ]; then
   fi
 
   step "flutter test --coverage"
-  run flutter test --timeout 60s --coverage || fail "flutter test"
+  run_tests --coverage || fail "flutter test"
   if [ -f coverage/lcov.info ]; then
     awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2}
       END{ if (f) printf "Coverage: %.1f%% (%d of %d lines)\n", 100*h/f, h, f }' \
@@ -116,5 +148,5 @@ targets=()
 while IFS= read -r t; do targets+=("$t"); done <<<"$uniq_targets"
 
 step "flutter test ${targets[*]} (changed since $base)"
-run flutter test --timeout 60s "${targets[@]}" || fail "flutter test"
+run_tests "${targets[@]}" || fail "flutter test"
 printf '\nQuick checks passed.\n'
