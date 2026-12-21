@@ -126,7 +126,7 @@ Future<pw.Document> composeHealthPdf(
   final locale = Locale(languageCode);
   final ar = locale.languageCode == 'ar';
   await initializeDateFormatting(ar ? 'ar' : 'en');
-  final s = lookupAppLocalizations(locale);
+  final s = l10nFor(locale.languageCode);
   final naskhFont = pw.Font.ttf(naskh);
   final sansFont = pw.Font.ttf(sans);
   final dir = ar ? pw.TextDirection.rtl : pw.TextDirection.ltr;

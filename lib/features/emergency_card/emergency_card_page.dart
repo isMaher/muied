@@ -70,8 +70,7 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
     setState(() => _busy = true);
     try {
       final png = await renderCardPng(_boundary);
-      await share(png, lookupAppLocalizations(Locale((_cardAr ?? ar) ? 'ar' : 'en'))
-          .emergencyCardShareText);
+      await share(png, l10nFor((_cardAr ?? ar) ? 'ar' : 'en').emergencyCardShareText);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.emergencyCardShareFailed)));
     } finally {

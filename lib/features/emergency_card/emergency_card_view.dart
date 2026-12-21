@@ -44,7 +44,7 @@ class EmergencyCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = lookupAppLocalizations(Locale(ar ? 'ar' : 'en'));
+    final t = l10nFor(ar ? 'ar' : 'en');
     String list(List<String> items) =>
         items.isEmpty ? t.emergencyCardNone : items.join(ar ? '، ' : ', ');
     const base = TextStyle(

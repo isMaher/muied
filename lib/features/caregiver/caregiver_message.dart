@@ -1,5 +1,3 @@
-import 'dart:ui' show Locale;
-
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
@@ -22,7 +20,7 @@ DateTime _midnight(DateTime t) => DateTime(t.year, t.month, t.day);
 /// its localization delegates, tests call `initializeDateFormatting`.
 class CaregiverMessage {
   CaregiverMessage({required this.lang, TimeLabel? time})
-    : _s = lookupAppLocalizations(Locale(lang)),
+    : _s = l10nFor(lang),
       _time = time ?? _hhmm;
 
   final String lang;
