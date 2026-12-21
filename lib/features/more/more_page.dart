@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../emergency_card/emergency_card_strings.dart';
 import '../backup/backup_ui.dart';
+import '../feedback/feedback_strings.dart';
 import 'more_kit.dart';
 import 'more_strings.dart';
 
@@ -96,6 +97,12 @@ class MorePage extends ConsumerWidget {
                 title: context.l10n.helpMoreRow,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/help')),
+            KitRow(
+                key: const Key('moreFeedback'),
+                icon: Icons.feedback_outlined,
+                title: FeedbackStrings.of(context).title,
+                trailing: const KitChevron(),
+                onTap: () => go('/more/feedback')),
           ]),
           const BackupGroup(),
         ],

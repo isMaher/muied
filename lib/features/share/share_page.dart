@@ -15,6 +15,7 @@ import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../history/adherence.dart';
 import '../history/history_providers.dart' show historyRepositoryProvider;
+import '../feedback/star_prompt.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
 import '../records/data/attachment_store.dart';
@@ -150,6 +151,10 @@ class _SharePageState extends ConsumerState<SharePage> {
           profile, chosen, meds,
           locale: locale, extras: extras);
       await ref.read(pdfSharerProvider)(bytes, sharedPdfName);
+      if (mounted) {
+        await ref.read(starPromptProvider).moment(
+            context, StarMoment.pdfShared, ref.read(clockProvider)());
+      }
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(s.failed)));
     } finally {
