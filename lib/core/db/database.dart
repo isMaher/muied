@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -61,6 +61,12 @@ DELETE FROM dose_logs WHERE id NOT IN (
             await m.addColumn(medicines, medicines.intervalHours);
             await m.addColumn(medicines, medicines.hoursFrom);
             await m.addColumn(medicines, medicines.hoursUntil);
+          }
+          if (from < 5) {
+            // Refill tracking stays off (pills_left null) until set.
+            await m.addColumn(medicines, medicines.pillsLeft);
+            await m.addColumn(medicines, medicines.pillsPerDose);
+            await m.addColumn(medicines, medicines.refillAt);
           }
         },
         beforeOpen: (details) async {
