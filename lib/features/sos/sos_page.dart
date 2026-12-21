@@ -76,8 +76,11 @@ class SosPage extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: Space.x3),
-          Text(s.sosEmergencyCard,
-              style: MuiedType.headline.copyWith(color: c.ink)),
+          Semantics(
+            header: true,
+            child: Text(s.sosEmergencyCard,
+                style: MuiedType.headline.copyWith(color: c.ink)),
+          ),
           const SizedBox(height: Space.m),
           _MedicalIdCard(
             name: profile?.name.trim() ?? '',
@@ -166,7 +169,14 @@ class _EmergencyTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final fg = c.onDanger;
-    return Material(
+    // Read as one action: "Call 997, Ambulance".
+    return Semantics(
+      container: true,
+      button: true,
+      label: context.l10n.a11yCallNumber(number, label),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
       color: c.danger,
       borderRadius: BorderRadius.circular(Radii.section),
       child: InkWell(
@@ -199,6 +209,7 @@ class _EmergencyTile extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -215,7 +226,10 @@ class _ContactCallTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return Material(
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
       color: c.dangerSoft,
       borderRadius: BorderRadius.circular(Radii.section),
       child: InkWell(
@@ -249,6 +263,7 @@ class _ContactCallTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
