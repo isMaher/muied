@@ -64,7 +64,8 @@ void main() {
       ),
     );
     expect(find.text('3 things to fix'), findsOneWidget);
-    expect(find.byIcon(Icons.close_rounded), findsNWidgets(3));
+    // Three rows plus the one in the intro text.
+    expect(find.byIcon(Icons.close_rounded), findsNWidgets(4));
     await tester.tap(find.byKey(const Key('check-notifications')));
     await tester.tap(find.byKey(const Key('check-exactAlarms')));
     await tester.tap(find.byKey(const Key('check-battery')));
