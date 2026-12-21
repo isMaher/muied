@@ -492,7 +492,7 @@ void main() {
       bool obscured() => t
           .widget<EditableText>(
             find.descendant(
-              of: find.widgetWithText(TextField, 'API key'),
+              of: find.widgetWithText(TextField, 'Access key'),
               matching: find.byType(EditableText),
             ),
           )

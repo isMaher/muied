@@ -117,10 +117,10 @@ class DoctorAiStrings {
   );
   String get setupStep3 => _t('Paste it below.', 'الصقه في الحقل أدناه.');
   String get privacyLine => _t(
-    'Your questions are sent to the provider you choose. Your records are not sent.',
-    'تُرسل أسئلتك إلى المزوّد الذي تختاره. لا تُرسل سجلاتك.',
+    'Your questions are sent to the AI service you choose. Your records are not sent.',
+    'تُرسل أسئلتك إلى خدمة الذكاء الاصطناعي التي تختارها. لا تُرسل سجلاتك.',
   );
-  String get apiKey => _t('API key', 'مفتاح API');
+  String get apiKey => _t('Access key', 'مفتاح الوصول');
   String get showKey => _t('Show key', 'إظهار المفتاح');
   String get hideKey => _t('Hide key', 'إخفاء المفتاح');
   String get removeKey => _t('Remove key', 'حذف المفتاح');
@@ -133,7 +133,10 @@ class DoctorAiStrings {
         'http://10.0.2.2:11434 من المحاكي.',
   );
   String get invalidKey =>
-      _t('API key is missing or invalid', 'مفتاح API غير موجود أو غير صالح');
+      _t(
+    'Access key is missing or invalid',
+    'مفتاح الوصول غير موجود أو غير صالح',
+  );
   String get rateLimited => _t(
     'Free limit reached, try again later',
     'تم بلوغ الحد المجاني، حاول لاحقاً',
@@ -158,20 +161,20 @@ class DoctorAiStrings {
   String get stop => _t('Stop', 'إيقاف');
   String get stopped => _t('Stopped', 'تم الإيقاف');
   String get errorMessage => _t(
-    'Could not reach Doctor.AI. Check the endpoint and try again.',
-    'تعذر الوصول إلى Doctor.AI. تحقق من العنوان وحاول مرة أخرى.',
+    "Doctor.AI isn't answering. Check your internet and try again.",
+    'لا يرد Doctor.AI. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.',
   );
   String get retry => _t('Try again', 'حاول مرة أخرى');
   String get notConfigured => _t(
-    'Doctor.AI is not set up yet. Add your API key first.',
-    'لم يتم إعداد Doctor.AI بعد. أضف مفتاح API أولاً.',
+    'Doctor.AI is not set up yet. Add your access key first.',
+    'لم يتم إعداد Doctor.AI بعد. أضف مفتاح الوصول أولاً.',
   );
   String get setupTitle => _t('Set up Doctor.AI', 'إعداد Doctor.AI');
   String get setupBody => _t(
-    'Doctor.AI uses free models from OpenRouter. Paste your own API key to start.',
-    'يستخدم Doctor.AI نماذج OpenRouter المجانية. الصق مفتاح API الخاص بك للبدء.',
+    'Doctor.AI uses free models from OpenRouter. Paste your own access key to start.',
+    'يستخدم Doctor.AI نماذج OpenRouter المجانية. الصق مفتاح الوصول الخاص بك للبدء.',
   );
-  String get endpoint => _t('Endpoint', 'العنوان');
+  String get endpoint => _t('Server address', 'عنوان الخادم');
   String get model => _t('Model', 'النموذج');
   String get save => _t('Save', 'حفظ');
   String get testConnection => _t('Test connection', 'اختبار الاتصال');
