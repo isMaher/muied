@@ -35,11 +35,11 @@ class RemindersStrings {
   String get addMedicine => _t('Medicine reminder', 'تذكير بدواء');
   String get addAppointment => _t('Appointment', 'موعد');
   String get addMedicineHint =>
-      _t('Doses on a schedule or as needed', 'جرعات بجدول أو عند الحاجة');
+      _t('On a schedule or as needed', 'بجدول أو عند الحاجة');
   String get addAppointmentHint =>
       _t(
-        'A doctor visit with a reminder before it',
-        'زيارة طبيب مع تذكير قبلها',
+        'Doctor visit with a reminder',
+        'زيارة طبيب مع تذكير',
       );
   String get today => _t('Today', 'اليوم');
   String get missed => _t('Missed', 'فائتة');

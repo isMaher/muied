@@ -198,7 +198,7 @@ void main() {
     await t.pump();
     await t.tap(find.byIcon(Icons.send_rounded));
     await t.pumpAndSettle();
-    expect(find.textContaining('Could not reach Doctor.AI'), findsOneWidget);
+    expect(find.textContaining("Doctor.AI isn't answering"), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 

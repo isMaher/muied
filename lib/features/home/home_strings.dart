@@ -41,12 +41,12 @@ class HomeStrings {
   String get medicineReminder => _t('Medicine reminder', 'تذكير بدواء');
   String get appointmentAdd => _t('Appointment', 'موعد');
   String get addRecordHint =>
-      _t('A visit, lab result, scan or prescription',
-          'زيارة أو نتيجة تحليل أو أشعة أو وصفة');
+      _t('Visit, lab, scan or prescription',
+          'زيارة أو تحليل أو أشعة أو وصفة');
   String get medicineHint => _t(
-      'Doses on a schedule or as needed', 'جرعات بجدول أو عند الحاجة');
+      'On a schedule or as needed', 'بجدول أو عند الحاجة');
   String get appointmentHint => _t(
-      'A doctor visit with a reminder before it', 'زيارة طبيب مع تذكير قبلها');
+      'Doctor visit with a reminder', 'زيارة طبيب مع تذكير');
   String get recordsEmpty => _t(
       'Keep visits, lab results and prescriptions together.',
       'احفظ زياراتك ونتائج التحاليل والوصفات في مكان واحد.');
