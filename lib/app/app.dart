@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/lock/lock_gate.dart';
 import '../core/time/now.dart';
+import '../features/sos/lock_emergency_panel.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 import 'settings.dart';
@@ -52,6 +53,7 @@ class MouidApp extends ConsumerWidget {
           enabled: settings.lockEnabled,
           onTurnOff: () =>
               ref.read(settingsProvider.notifier).setLockEnabled(false),
+          emergencyPanel: (onBack) => LockEmergencyPanel(onBack: onBack),
           child: child ?? const SizedBox(),
         ),
       ),

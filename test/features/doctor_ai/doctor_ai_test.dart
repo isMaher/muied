@@ -11,7 +11,7 @@ import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
 import 'package:mouid/features/doctor_ai/chat_controller.dart';
-import 'package:mouid/features/sos/sos_page.dart' show uriLauncherProvider;
+import 'package:mouid/core/platform/uri_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget app(

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
-import '../sos/sos_page.dart' show uriLauncherProvider;
+import '../../core/platform/uri_launcher.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_consent.dart';
