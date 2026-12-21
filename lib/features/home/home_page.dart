@@ -8,6 +8,7 @@ import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import '../feedback/star_prompt.dart';
 import 'home_data.dart';
@@ -315,8 +316,8 @@ class _HomeHeaderBand extends StatelessWidget {
               Text(greeting,
                   style: MuiedType.label
                       .copyWith(color: onBand.withValues(alpha: 0.8))),
-              Text(name,
-                  maxLines: 1,
+              FitWords(name,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: MuiedType.display.copyWith(color: onBand)),
               const SizedBox(height: Space.xs),
