@@ -508,7 +508,7 @@ void main() {
     await t.tap(find.text('إضافة تذكير'));
     await t.pumpAndSettle();
     expect(find.text('موعد'), findsOneWidget);
-    expect(find.text('تذكير دواء'), findsOneWidget);
+    expect(find.text('تذكير بدواء'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -566,7 +566,7 @@ void main() {
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('بعد يومين'), findsOneWidget);
-      expect(find.text('فاتت'), findsWidgets);
+      expect(find.text('فائتة'), findsWidgets);
       expect(t.takeException(), isNull);
       await t.tap(find.text('الأدوية').first);
       await t.pump(const Duration(milliseconds: 300));
@@ -578,7 +578,7 @@ void main() {
       await pump(t, lang: 'ar');
       await t.tap(find.text('إضافة تذكير'));
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.text('تذكير دواء'), findsOneWidget);
+      expect(find.text('تذكير بدواء'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 

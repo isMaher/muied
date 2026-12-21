@@ -32,14 +32,17 @@ class RemindersStrings {
   String get undo => _t('Undo', 'تراجع');
   String get doseTakenSnack => _t('Dose marked as taken', 'سُجّلت الجرعة');
   String get doseSkippedSnack => _t('Dose skipped', 'تم تخطي الجرعة');
-  String get addMedicine => _t('Medicine reminder', 'تذكير دواء');
+  String get addMedicine => _t('Medicine reminder', 'تذكير بدواء');
   String get addAppointment => _t('Appointment', 'موعد');
   String get addMedicineHint =>
       _t('Doses on a schedule or as needed', 'جرعات بجدول أو عند الحاجة');
   String get addAppointmentHint =>
-      _t('A visit with a date and time', 'زيارة بتاريخ ووقت محددين');
+      _t(
+        'A doctor visit with a reminder before it',
+        'زيارة طبيب مع تذكير قبلها',
+      );
   String get today => _t('Today', 'اليوم');
-  String get missed => _t('Missed', 'فاتت');
+  String get missed => _t('Missed', 'فائتة');
   String get later => _t('Later', 'لاحقاً');
   String get upcomingAppointments =>
       _t('Upcoming appointments', 'المواعيد القادمة');
@@ -68,7 +71,7 @@ class RemindersStrings {
   String get all => _t('All', 'الكل');
   String get noReminders => _t('No reminders yet.', 'لا توجد تذكيرات بعد.');
   String get frequency => _t('Times of day', 'أوقات الجرعات');
-  String get remarks => _t('Remarks', 'ملاحظات');
+  String get remarks => _t('Notes', 'ملاحظات');
   String get pastAppointment => _t('Past', 'انتهى');
   String fromRecord(String title) =>
       _ar ? 'من السجل: $title' : 'From record: $title';
@@ -88,11 +91,11 @@ class RemindersStrings {
       _t('Add at least one time', 'أضف وقتاً واحداً على الأقل');
   String get endBeforeStart =>
       _t('End date is before start date', 'تاريخ الانتهاء قبل تاريخ البدء');
-  String get pickDate => _t('Pick a date', 'اختر التاريخ');
-  String get pickTime => _t('Pick a time', 'اختر الوقت');
+  String get pickDate => _t('Select date', 'اختر التاريخ');
+  String get pickTime => _t('Select time', 'اختر الوقت');
   String get dateTime => _t('Date and time', 'التاريخ والوقت');
   String get chooseDateTime =>
-      _t('Choose date and time', 'اختر التاريخ والوقت');
+      _t('Select date and time', 'اختر التاريخ والوقت');
   String get mustBeFuture => _t(
     'Pick a date and time in the future',
     'اختر تاريخاً ووقتاً في المستقبل',

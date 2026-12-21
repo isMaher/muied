@@ -20,8 +20,8 @@ class SettingsStrings {
   String get themeDark => _t('Dark', 'داكن');
   String get appLock => _t('App lock', 'قفل التطبيق');
   String get appLockHint => _t(
-    'Ask for fingerprint, face or device PIN when the app opens',
-    'يطلب البصمة أو الوجه أو رمز الجهاز عند فتح التطبيق',
+    'Ask for fingerprint, face or phone PIN when the app opens',
+    'يطلب البصمة أو الوجه أو رمز الهاتف عند فتح التطبيق',
   );
   String get lockReason =>
       _t('Confirm to turn on app lock', 'أكّد لتفعيل قفل التطبيق');

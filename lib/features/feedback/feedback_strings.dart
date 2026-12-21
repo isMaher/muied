@@ -33,7 +33,7 @@ class FeedbackStrings {
     'Technical errors only, no health data. Opens the share sheet.',
     'أخطاء تقنية فقط دون بيانات صحية. تُفتح قائمة المشاركة.',
   );
-  String get noLog => _t('No errors logged yet', 'لا توجد أخطاء مسجلة بعد');
+  String get noLog => _t('No errors recorded', 'لا توجد أخطاء مسجّلة');
   String get openFailed => _t('Could not open the link', 'تعذر فتح الرابط');
   String get loading =>
       _t('Reading device details…', 'جارٍ قراءة تفاصيل الجهاز…');

@@ -38,12 +38,15 @@ class HomeStrings {
       'Add a medicine or an appointment and it will show here.',
       'أضف دواءً أو موعداً وسيظهر هنا.');
   String get addRecord => _t('Add record', 'إضافة سجل');
-  String get medicineReminder => _t('Medicine reminder', 'تذكير دواء');
+  String get medicineReminder => _t('Medicine reminder', 'تذكير بدواء');
   String get appointmentAdd => _t('Appointment', 'موعد');
   String get addRecordHint =>
-      _t('Visits, labs, prescriptions', 'زيارات وتحاليل ووصفات');
-  String get medicineHint => _t('Daily doses', 'جرعات يومية');
-  String get appointmentHint => _t('One-off visit', 'زيارة واحدة');
+      _t('A visit, lab result, scan or prescription',
+          'زيارة أو نتيجة تحليل أو أشعة أو وصفة');
+  String get medicineHint => _t(
+      'Doses on a schedule or as needed', 'جرعات بجدول أو عند الحاجة');
+  String get appointmentHint => _t(
+      'A doctor visit with a reminder before it', 'زيارة طبيب مع تذكير قبلها');
   String get recordsEmpty => _t(
       'Keep visits, lab results and prescriptions together.',
       'احفظ زياراتك ونتائج التحاليل والوصفات في مكان واحد.');

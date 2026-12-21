@@ -32,14 +32,14 @@ class RecordsStrings {
   String get specialty => _t('Specialty', 'التخصص');
   String get moreDetails => _t('More details', 'تفاصيل أكثر');
   String get complaint => _t('Complaint', 'الشكوى');
-  String get investigations => _t('Investigations', 'الفحوصات');
+  String get investigations => _t('Tests', 'الفحوصات');
   String get diagnosis => _t('Diagnosis', 'التشخيص');
-  String get medication => _t('Medication', 'الأدوية');
+  String get medication => _t('Medicines', 'الأدوية');
   String get remind => _t('Remind', 'ذكّرني');
   String get type => _t('Type', 'النوع');
   String get date => _t('Date', 'التاريخ');
   String get hospital => _t('Hospital', 'المستشفى');
-  String get doctor => _t('Doctor name', 'اسم الطبيب');
+  String get doctor => _t('Doctor', 'الطبيب');
   String get notes => _t('Notes', 'ملاحظات');
   String get requiredField => _t('Required', 'مطلوب');
   String get save => _t('Save', 'حفظ');
