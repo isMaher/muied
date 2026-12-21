@@ -7,11 +7,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
+import '../../core/text/split_items.dart';
 import '../../core/time/now.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
-import '../more/more_strings.dart' show splitItems;
 import '../sos/emergency_numbers.dart';
 import 'emergency_card_strings.dart';
 import 'emergency_card_view.dart';

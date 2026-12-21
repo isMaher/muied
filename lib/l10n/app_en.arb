@@ -289,5 +289,35 @@
   "settingsDoctorAi": "Doctor.AI",
   "settingsDates": "Dates",
   "settingsShowHijri": "Show Hijri dates",
-  "settingsShowHijriHint": "Umm al-Qura date beside the Gregorian date on appointments and records"
+  "settingsShowHijriHint": "Umm al-Qura date beside the Gregorian date on appointments and records",
+  "moreHealth": "Health",
+  "moreSafety": "Safety",
+  "moreApp": "App",
+  "moreAppLock": "App lock",
+  "moreOn": "On",
+  "moreOff": "Off",
+  "moreAiSettings": "Doctor.AI settings",
+  "moreLanguage": "Language",
+  "moreTheme": "Theme",
+  "moreSetUpProfile": "Set up your profile",
+  "moreSetUpProfileHint": "Name, blood type and allergies for your emergency card",
+  "moreAge": "Age",
+  "moreBloodType": "Blood type",
+  "moreAllergies": "Allergies",
+  "moreAllergyCount": "{count, plural, =0{None} other{{count}}}",
+  "@moreAllergyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileCancel": "Cancel",
+  "profileBasics": "Basics",
+  "profileBody": "Body",
+  "profileMedical": "Medical",
+  "profileEmergency": "Emergency contact",
+  "profileTypeAndAdd": "Type, then tap Add",
+  "profileAdd": "Add",
+  "profileNoneYet": "None added"
 }
