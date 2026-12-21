@@ -759,10 +759,12 @@ class _WeekdayPicker extends StatelessWidget {
               final bit = weekdayBit(d.weekday);
               final on = mask & bit != 0;
               return Semantics(
+                container: true,
                 button: true,
                 selected: on,
                 label: full.format(d),
                 excludeSemantics: true,
+                onTap: () => onChanged(mask ^ bit),
                 child: InkWell(
                   key: Key('weekday-${d.weekday}'),
                   customBorder: const CircleBorder(),
