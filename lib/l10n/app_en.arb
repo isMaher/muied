@@ -641,5 +641,91 @@
     }
   },
   "homeUntilDose": "until your next dose",
-  "homeUntilAppointment": "until your appointment"
+  "homeUntilAppointment": "until your appointment",
+  "caregiverShareAction": "Share status",
+  "caregiverSheetTitle": "Share with family",
+  "caregiverToday": "Today's status",
+  "caregiverTodayHint": "Doses taken, missed and next",
+  "caregiverWeek": "Weekly summary",
+  "caregiverWeekHint": "Doses taken over the last 7 days",
+  "caregiverPrivacy": "This shares medicine names with the person you choose.",
+  "caregiverAppName": "Muied",
+  "caregiverNothingDueToday": "No doses due yet today.",
+  "caregiverAllTakenToday": "{count, plural, =1{The 1 dose due so far is taken.} other{All {count} doses due so far are taken.}}",
+  "@caregiverAllTakenToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverTakenOf": "{due, plural, =1{{taken} of 1 dose taken.} other{{taken} of {due} doses taken.}}",
+  "@caregiverTakenOf": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverMissed": "Missed: {list}.",
+  "@caregiverMissed": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverMissedMore": "Missed: {list} and {more} more.",
+  "@caregiverMissedMore": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverNext": "Next: {what}.",
+  "@caregiverNext": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverNextTomorrow": "Next: {what} tomorrow.",
+  "@caregiverNextTomorrow": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverNothingDueWeek": "No doses were due.",
+  "caregiverAllTakenWeek": "{count, plural, =1{The 1 dose due was taken.} other{All {count} doses due were taken.}}",
+  "@caregiverAllTakenWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverTakenOfWeek": "{due, plural, =1{{taken} of 1 dose taken ({pct}%).} other{{taken} of {due} doses taken ({pct}%).}}",
+  "@caregiverTakenOfWeek": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -4,11 +4,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/db/database.dart';
 import '../../core/time/time_format.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/ui.dart';
 import '../history/history_providers.dart' show historyRepositoryProvider;
 import '../reminders/reminders_sync.dart' show reminderClockProvider;
 import 'caregiver_message.dart';
-import 'caregiver_strings.dart';
 
 /// Opens the system share sheet with plain text; overridable in tests.
 final textSharerProvider = Provider<Future<void> Function(String text)>(
@@ -24,12 +24,10 @@ class CaregiverShareButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = CaregiverStrings.byCode(
-      Localizations.localeOf(context).languageCode,
-    );
+    final s = context.l10n;
     return IconButton(
       key: const ValueKey('caregiver-share'),
-      tooltip: s.shareAction,
+      tooltip: s.caregiverShareAction,
       icon: const Icon(Icons.ios_share),
       onPressed: () => shareCaregiverStatus(context, ref),
     );
@@ -40,7 +38,7 @@ class CaregiverShareButton extends ConsumerWidget {
 /// share sheet. Nothing leaves the device unless the user picks a target.
 Future<void> shareCaregiverStatus(BuildContext context, WidgetRef ref) async {
   final lang = Localizations.localeOf(context).languageCode;
-  final s = CaregiverStrings.byCode(lang);
+  final s = context.l10n;
   final c = MuiedColors.of(context);
   final choice = await showModalBottomSheet<CaregiverReport>(
     context: context,
@@ -66,18 +64,21 @@ Future<void> shareCaregiverStatus(BuildContext context, WidgetRef ref) async {
             Semantics(
               header: true,
               child: Text(
-                s.sheetTitle,
+                s.caregiverSheetTitle,
                 style: MuiedType.headline.copyWith(color: c.ink),
               ),
             ),
             const SizedBox(height: Space.xs),
-            Text(s.privacy, style: MuiedType.label.copyWith(color: c.inkMuted)),
+            Text(
+              s.caregiverPrivacy,
+              style: MuiedType.label.copyWith(color: c.inkMuted),
+            ),
             const SizedBox(height: Space.m),
             MuiedTile(
               key: const ValueKey('caregiver-today'),
               icon: Icons.today_outlined,
-              title: s.today,
-              subtitle: s.todayHint,
+              title: s.caregiverToday,
+              subtitle: s.caregiverTodayHint,
               subtitleMaxLines: 2,
               showChevron: true,
               onTap: () => Navigator.of(sheet).pop(CaregiverReport.today),
@@ -86,8 +87,8 @@ Future<void> shareCaregiverStatus(BuildContext context, WidgetRef ref) async {
             MuiedTile(
               key: const ValueKey('caregiver-week'),
               icon: Icons.date_range_outlined,
-              title: s.week,
-              subtitle: s.weekHint,
+              title: s.caregiverWeek,
+              subtitle: s.caregiverWeekHint,
               subtitleMaxLines: 2,
               showChevron: true,
               onTap: () => Navigator.of(sheet).pop(CaregiverReport.week),
