@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,6 +58,25 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     ref.read(chatControllerProvider.notifier).send(text, arabic: arabic);
   }
 
+  void _announce(DoctorAiStrings s, ChatState chat) {
+    final String text;
+    if (chat.error) {
+      text = s.errorFor(chat.errorDetail);
+    } else if (chat.messages.isEmpty ||
+        chat.messages.last.role != 'assistant') {
+      return;
+    } else if (chat.messages.last.stopped) {
+      text = '${chat.messages.last.content}\n${s.stopped}';
+    } else {
+      text = chat.messages.last.content;
+    }
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      text,
+      Directionality.of(context),
+    );
+  }
+
   void _openSos() {
     final cb = widget.onOpenSos;
     if (cb != null) {
@@ -90,16 +110,17 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
       _times[m] ??= now;
     }
 
-    ref.listen(chatControllerProvider, (_, _) {
+    ref.listen(chatControllerProvider, (prev, next) {
+      if (prev != null && prev.loading && !next.loading) _announce(s, next);
+      final streaming = next.loading && next.draft.isNotEmpty;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(
-            _scroll.position.maxScrollExtent,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : Motion.fast,
-            curve: Motion.curve,
-          );
+        if (!_scroll.hasClients) return;
+        final end = _scroll.position.maxScrollExtent;
+        if (streaming || MediaQuery.disableAnimationsOf(context)) {
+          // Follow the growing answer without stacking animations.
+          _scroll.jumpTo(end);
+        } else {
+          _scroll.animateTo(end, duration: Motion.fast, curve: Motion.curve);
         }
       });
     });
@@ -129,13 +150,26 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
                 if (!configured) _SetupGuide(s: s),
                 if (showStarters) _Starters(s: s, onPick: (t) => _send(t)),
                 for (final m in chat.messages)
-                  _Bubble(message: m, time: _times[m] ?? now),
+                  _Bubble(message: m, time: _times[m] ?? now, s: s),
                 if (chat.notConfigured && !configured)
                   _Bubble(
                     message: ChatMessage('assistant', s.notConfigured),
                     time: now,
+                    s: s,
                   ),
-                if (chat.loading) const _Typing(),
+                if (chat.loading && chat.draft.isEmpty) const _Typing(),
+                if (chat.loading && chat.draft.isNotEmpty)
+                  // Screen readers hear the answer once, when it is complete.
+                  Semantics(
+                    label: s.answering,
+                    liveRegion: false,
+                    excludeSemantics: true,
+                    child: _Bubble(
+                      message: ChatMessage('assistant', chat.draft),
+                      time: now,
+                      s: s,
+                    ),
+                  ),
                 if (chat.error)
                   _ErrorBubble(
                     s: s,
@@ -157,8 +191,10 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
             controller: _input,
             hint: s.inputHint,
             tooltip: s.send,
+            stopTooltip: s.stop,
             busy: chat.loading,
             onSend: () => _send(),
+            onStop: () => ref.read(chatControllerProvider.notifier).stop(),
           ),
         ],
       ),
@@ -243,9 +279,10 @@ String _hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.time});
+  const _Bubble({required this.message, required this.time, required this.s});
   final ChatMessage message;
   final DateTime time;
+  final DoctorAiStrings s;
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +325,7 @@ class _Bubble extends StatelessWidget {
             ),
             const SizedBox(height: Space.xs),
             Text(
-              _hhmm(time),
+              message.stopped ? '${_hhmm(time)} · ${s.stopped}' : _hhmm(time),
               style: MuiedType.caption.copyWith(
                 color: fg.withValues(alpha: user ? 0.7 : 0.55),
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -590,13 +627,15 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.tooltip,
+    required this.stopTooltip,
     required this.busy,
     required this.onSend,
+    required this.onStop,
   });
   final TextEditingController controller;
-  final String hint, tooltip;
+  final String hint, tooltip, stopTooltip;
   final bool busy;
-  final VoidCallback onSend;
+  final VoidCallback onSend, onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -652,10 +691,10 @@ class _Composer extends StatelessWidget {
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (_, v, _) {
-              final enabled = v.text.trim().isNotEmpty && !busy;
+              final enabled = busy || v.text.trim().isNotEmpty;
               return IconButton(
-                tooltip: tooltip,
-                onPressed: enabled ? onSend : null,
+                tooltip: busy ? stopTooltip : tooltip,
+                onPressed: enabled ? (busy ? onStop : onSend) : null,
                 style: IconButton.styleFrom(
                   backgroundColor: _headerColor(context),
                   disabledBackgroundColor: c.surfaceMuted,
@@ -666,7 +705,10 @@ class _Composer extends StatelessWidget {
                     borderRadius: BorderRadius.circular(Radii.control),
                   ),
                 ),
-                icon: const Icon(Icons.send_rounded, size: 20),
+                icon: Icon(
+                  busy ? Icons.stop_rounded : Icons.send_rounded,
+                  size: 20,
+                ),
               );
             },
           ),

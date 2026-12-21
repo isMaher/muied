@@ -154,6 +154,9 @@ class DoctorAiStrings {
     _ => errorMessage,
   };
   String get thinking => _t('Thinking…', 'جارٍ التفكير…');
+  String get answering => _t('Doctor.AI is answering…', 'Doctor.AI يكتب الرد…');
+  String get stop => _t('Stop', 'إيقاف');
+  String get stopped => _t('Stopped', 'تم الإيقاف');
   String get errorMessage => _t(
     'Could not reach Doctor.AI. Check the endpoint and try again.',
     'تعذر الوصول إلى Doctor.AI. تحقق من العنوان وحاول مرة أخرى.',
