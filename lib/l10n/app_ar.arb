@@ -587,5 +587,10 @@
   "remindersNotifDoseBodyPrivate": "افتح مُعِدّ لمعرفة الدواء",
   "remindersNotifAppointmentBodyPrivate": "افتح مُعِدّ لمعرفة التفاصيل",
   "remindersChannelDoses": "تذكيرات الأدوية",
-  "remindersChannelAppointments": "تذكيرات المواعيد"
+  "remindersChannelAppointments": "تذكيرات المواعيد",
+  "widgetHeader": "الجرعة التالية",
+  "widgetSos": "طوارئ",
+  "widgetEmpty": "لا جرعات متبقية اليوم",
+  "widgetStale": "افتح التطبيق للتحديث",
+  "widgetNextDoseAt": "الجرعة التالية الساعة {time}"
 }

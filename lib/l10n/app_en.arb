@@ -941,5 +941,17 @@
   "remindersNotifDoseBodyPrivate": "Open Muied to see which one",
   "remindersNotifAppointmentBodyPrivate": "Open Muied for the details",
   "remindersChannelDoses": "Medicine reminders",
-  "remindersChannelAppointments": "Appointment reminders"
+  "remindersChannelAppointments": "Appointment reminders",
+  "widgetHeader": "Next dose",
+  "widgetSos": "SOS",
+  "widgetEmpty": "No doses left today",
+  "widgetStale": "Open the app to update",
+  "widgetNextDoseAt": "Next dose at {time}",
+  "@widgetNextDoseAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,28 +1,7 @@
 import 'dart:convert';
 
 import '../../core/db/database.dart';
-
-/// Strings shown on the home-screen widget (en + ar). The widget follows the
-/// app language, which may differ from the phone language, so the app sends
-/// these texts instead of relying on Android resources alone.
-class WidgetStrings {
-  const WidgetStrings._(this._ar);
-
-  final bool _ar;
-
-  static WidgetStrings byCode(String code) => WidgetStrings._(code == 'ar');
-
-  String _t(String en, String ar) => _ar ? ar : en;
-
-  bool get rtl => _ar;
-  String get header => _t('Next dose', 'الجرعة التالية');
-  String get sos => _t('SOS', 'طوارئ');
-  String get empty => _t('No doses left today', 'لا جرعات متبقية اليوم');
-  String get stale => _t('Open the app to update', 'افتح التطبيق للتحديث');
-  String nextDoseAt(String time) =>
-      _t('Next dose at $time', 'الجرعة التالية الساعة $time');
-  String get separator => _t(', ', '، ');
-}
+import '../../l10n/l10n.dart';
 
 /// One dose time shown on the widget. Doses at the same minute share one
 /// entry.
@@ -63,7 +42,11 @@ class WidgetData {
 
   /// Remaining doses today and all of tomorrow's, in time order.
   final List<WidgetDoseEntry> entries;
-  final WidgetStrings strings;
+
+  /// Widget texts in the app language, which may differ from the phone
+  /// language, so the app sends them instead of relying on Android
+  /// resources alone.
+  final AppLocalizations strings;
   final DateTime validUntil;
 
   /// The entry the widget shows at [now], or null for "no doses left today".
@@ -85,11 +68,11 @@ class WidgetData {
   Map<String, Object> toStorage() => {
     'doses': jsonEncode([for (final e in entries) e.toJson()]),
     'valid_until': validUntil.millisecondsSinceEpoch,
-    'header': strings.header,
-    'empty': strings.empty,
-    'stale': strings.stale,
-    'sos': strings.sos,
-    'rtl': strings.rtl,
+    'header': strings.widgetHeader,
+    'empty': strings.widgetEmpty,
+    'stale': strings.widgetStale,
+    'sos': strings.widgetSos,
+    'rtl': strings.localeName == 'ar',
   };
 
   /// When the widget must redraw: each dose time and each midnight.
@@ -118,7 +101,7 @@ WidgetData buildWidgetData({
   required bool locked,
   required String languageCode,
 }) {
-  final s = WidgetStrings.byCode(languageCode);
+  final s = l10nFor(languageCode);
   final logged = {
     for (final l in logs)
       if (l.takenAt != null || l.skippedAt != null)
@@ -161,12 +144,12 @@ WidgetData buildWidgetData({
         locked
             ? WidgetDoseEntry(
                 at: t,
-                primary: s.nextDoseAt(_hhmm(t)),
+                primary: s.widgetNextDoseAt(_hhmm(t)),
                 secondary: '',
               )
             : WidgetDoseEntry(
                 at: t,
-                primary: byTime[t]!.join(s.separator),
+                primary: byTime[t]!.join(s.localeName == 'ar' ? '، ' : ', '),
                 secondary: _hhmm(t),
               ),
     ],
