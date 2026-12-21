@@ -1,6 +1,5 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +12,7 @@ import 'package:mouid/features/reminders/medicine_form_page.dart'
     show nextFullHour;
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
+import 'package:mouid/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reminders_test.dart' show FakeService;
@@ -67,7 +67,7 @@ void main() {
           routerConfig: router,
           locale: Locale(lang),
           supportedLocales: const [Locale('en'), Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
         ),
       ),
     );
@@ -116,7 +116,7 @@ void main() {
     final m = await saveAndRead(t);
     expect(m.scheduleType, ScheduleType.daily);
     expect(m.timesOfDay, ['13:00']);
-    expect(fake.scheduled.single.daily, isTrue);
+    expect(fake.main.single.daily, isTrue);
   });
 
   testWidgets('specific days saves the weekday mask and uses one-offs', (
@@ -133,10 +133,10 @@ void main() {
     expect(m.scheduleType, ScheduleType.weekdays);
     expect(m.weekdays, 1); // Monday only
     expect(m.intervalDays, isNull);
-    expect(fake.scheduled, isNotEmpty);
-    expect(fake.scheduled.every((e) => !e.daily), isTrue);
+    expect(fake.main, isNotEmpty);
+    expect(fake.main.every((e) => !e.daily), isTrue);
     expect(
-      fake.scheduled.every((e) => e.at.weekday == DateTime.monday),
+      fake.main.every((e) => e.at.weekday == DateTime.monday),
       isTrue,
     );
   });
@@ -163,7 +163,7 @@ void main() {
     final m = await saveAndRead(t);
     expect(m.scheduleType, ScheduleType.everyNDays);
     expect(m.intervalDays, 3);
-    expect(fake.scheduled.map((e) => e.at).take(2), [
+    expect(fake.main.map((e) => e.at).take(2), [
       DateTime(2024, 6, 15, 13),
       DateTime(2024, 6, 18, 13),
     ]);
@@ -179,8 +179,8 @@ void main() {
     expect(m.intervalHours, 8);
     expect((m.hoursFrom, m.hoursUntil), ('08:00', '22:00'));
     expect(m.timesOfDay, ['08:00', '16:00']);
-    expect(fake.scheduled.first.at, DateTime(2024, 6, 15, 16));
-    expect(fake.scheduled.every((e) => !e.daily), isTrue);
+    expect(fake.main.first.at, DateTime(2024, 6, 15, 16));
+    expect(fake.main.every((e) => !e.daily), isTrue);
   });
 
   testWidgets('as needed has no alarm and is logged from Reminders', (t) async {
@@ -190,7 +190,7 @@ void main() {
     final m = await saveAndRead(t);
     expect(m.scheduleType, ScheduleType.asNeeded);
     expect(m.timesOfDay, isEmpty);
-    expect(fake.scheduled, isEmpty);
+    expect(fake.main, isEmpty);
     // Back on the Reminders page.
     await settle(t);
     expect(find.text('As needed'), findsOneWidget);

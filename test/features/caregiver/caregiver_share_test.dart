@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
@@ -9,6 +8,7 @@ import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/features/caregiver/caregiver_share.dart';
 import 'package:mouid/features/history/history_page.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
+import 'package:mouid/l10n/app_localizations.dart';
 
 // Saturday 15 June 2024, 21:00.
 final now = DateTime(2024, 6, 15, 21);
@@ -45,7 +45,7 @@ void main() {
         child: MaterialApp(
           locale: Locale(lang),
           supportedLocales: const [Locale('en'), Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: MediaQuery(
             data: const MediaQueryData(alwaysUse24HourFormat: true),
             child: const HistoryPage(),

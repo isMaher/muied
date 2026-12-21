@@ -293,7 +293,9 @@ void main() {
         med(type: ScheduleType.weekdays, weekdays: mon | fri, times: ['20:00']),
       ]);
       expect(p.every((r) => !r.daily), isTrue);
-      expect(p.map((r) => r.at).toList(), [
+      // Today's 20:00 dose also gets its 20:30 follow-up; doses only here.
+      final doses = p.where((r) => !r.followUp);
+      expect(doses.map((r) => r.at).toList(), [
         DateTime(2024, 6, 3, 20),
         DateTime(2024, 6, 7, 20),
         DateTime(2024, 6, 10, 20),
@@ -311,7 +313,8 @@ void main() {
           times: ['09:00'],
         ),
       ]);
-      expect(p.map((r) => r.at).take(3).toList(), [
+      final doses = p.where((r) => !r.followUp);
+      expect(doses.map((r) => r.at).take(3).toList(), [
         DateTime(2024, 6, 4, 9),
         DateTime(2024, 6, 7, 9),
         DateTime(2024, 6, 10, 9),

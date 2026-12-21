@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/router.dart';
+import '../../app/settings.dart';
 import '../../features/reminders/data/medicines_repository.dart';
 import '../db/providers.dart';
 import 'notification_service.dart';
@@ -28,6 +29,7 @@ Future<void> dispatchNotificationResponse(
   NotificationService? service,
   String Function()? languageCode,
   DateTime Function()? clock,
+  bool Function()? hideNames,
 }) async {
   if (response.actionId == takenActionId ||
       response.actionId == snoozeActionId) {
@@ -37,6 +39,7 @@ Future<void> dispatchNotificationResponse(
       service: service,
       languageCode: languageCode,
       clock: clock,
+      hideNames: hideNames,
     );
     return;
   }
@@ -58,5 +61,7 @@ final notificationResponseHandlerProvider =
             go: (location) => ref.read(routerProvider).go(location),
             service: ref.read(notificationServiceProvider),
             languageCode: ref.read(reminderLanguageProvider),
+            hideNames: () =>
+                ref.read(settingsProvider).value?.lockEnabled ?? false,
           ),
     );

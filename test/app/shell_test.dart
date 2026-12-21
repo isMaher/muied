@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mouid/features/more/about_page.dart';
+import 'package:mouid/features/more/more_page.dart';
 import 'package:mouid/ui/bottom_nav.dart';
 
 import '../helpers/test_app.dart';
@@ -33,10 +34,13 @@ void main() {
     await pumpMouid(tester, locale: 'en');
     await tester.tap(find.byType(MuiedNavItem).at(4));
     await tester.pumpAndSettle();
-    // The About row sits below the fold at 360x690: bring it into view
-    // first, or the tap misses, the page never opens and the expectations
-    // below fail.
-    await tester.ensureVisible(find.text('About'));
+    // The About row sits below the fold at 360x690, past what the lazy list
+    // builds: scroll to it first, or the tap misses and the page never opens.
+    await tester.scrollUntilVisible(find.text('About'), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(MorePage), matching: find.byType(Scrollable))
+            .first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();

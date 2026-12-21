@@ -1,19 +1,26 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
-    show NotificationResponse, PendingNotificationRequest;
+    show
+        NotificationResponse,
+        NotificationResponseType,
+        PendingNotificationRequest;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/app/settings.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
+import 'package:mouid/core/notifications/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
+import 'package:mouid/core/notifications/schedule.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Records the text of every scheduled notification.
+/// Keeps the text of each pending notification by id, like the plugin:
+/// scheduling an id again replaces it.
 class _TextService implements NotificationService {
-  final texts = <(String, String)>[];
+  final byId = <int, (String, String)>{};
+  List<(String, String)> get texts => byId.values.toList();
   @override
   Future<void> init() async {}
   @override
@@ -26,11 +33,11 @@ class _TextService implements NotificationService {
     DateTime at, {
     String? payload,
     bool daily = false,
-  }) async => texts.add((title, body));
+  }) async => byId[id] = (title, body);
   @override
-  Future<void> cancel(int id) async {}
+  Future<void> cancel(int id) async => byId.remove(id);
   @override
-  Future<void> cancelAll() async => texts.clear();
+  Future<void> cancelAll() async => byId.clear();
   @override
   Future<bool> refreshTimezone() async => false;
   @override
@@ -138,5 +145,65 @@ void main() {
       service.texts.map((t) => t.$2),
       contains('Open Muied to see which one'),
     );
+  });
+
+  test('lock on: the follow-up is generic too', () async {
+    final c = await container(lock: true);
+    await c.read(remindersSyncProvider).resyncAll(now);
+    final id = (await db.select(db.medicines).getSingle()).id;
+    final follow = service.byId[followUpNotificationId(id, 0)];
+    expect(follow, isNotNull);
+    expect(follow!.$2, 'Open Muied to see which one');
+  });
+
+  test('lock off: the follow-up names the medicine', () async {
+    final c = await container(lock: false);
+    await c.read(remindersSyncProvider).resyncAll(now);
+    final id = (await db.select(db.medicines).getSingle()).id;
+    expect(
+      service.byId[followUpNotificationId(id, 0)]!.$2,
+      'Metformin - 500 mg',
+    );
+  });
+
+  group('snooze', () {
+    NotificationResponse snooze(int id) => NotificationResponse(
+      notificationResponseType:
+          NotificationResponseType.selectedNotificationAction,
+      actionId: snoozeActionId,
+      payload: 'dose|$id|20:00',
+    );
+
+    Future<String> snoozedBody({required bool lock}) async {
+      final c = await container(lock: lock);
+      final id = (await db.select(db.medicines).getSingle()).id;
+      // As in the background isolate: no providers, the saved lock decides.
+      await handleNotificationResponse(
+        snooze(id),
+        c.read(medicinesRepositoryProvider),
+        service: service,
+        languageCode: () => 'en',
+        clock: () => DateTime(2024, 6, 15, 20, 2),
+      );
+      return service.byId[snoozeNotificationId(id)]!.$2;
+    }
+
+    test('lock on: the snooze from the background is generic', () async {
+      expect(await snoozedBody(lock: true), 'Open Muied to see which one');
+    });
+
+    test('lock off: the snooze names the medicine', () async {
+      expect(await snoozedBody(lock: false), 'Metformin - 500 mg');
+    });
+
+    test('lock on: the snooze in the running app is generic', () async {
+      final c = await container(lock: true);
+      final id = (await db.select(db.medicines).getSingle()).id;
+      await c.read(notificationResponseHandlerProvider)(snooze(id));
+      expect(
+        service.byId[snoozeNotificationId(id)]!.$2,
+        'Open Muied to see which one',
+      );
+    });
   });
 }
