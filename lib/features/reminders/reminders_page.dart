@@ -11,6 +11,7 @@ import '../../core/notifications/schedule.dart'
 import '../../core/time/hijri.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import '../../l10n/l10n.dart';
 import 'countdown.dart';
@@ -145,15 +146,17 @@ class RemindersPage extends ConsumerWidget {
                   Space.xl,
                 ),
                 children: [
-                  Row(
+                  // Wraps so large text moves History below the title
+                  // instead of breaking the title mid-word.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            s.title,
-                            style: MuiedType.display.copyWith(color: c.ink),
-                          ),
+                      Semantics(
+                        header: true,
+                        child: FitWords(
+                          s.title,
+                          style: MuiedType.display.copyWith(color: c.ink),
                         ),
                       ),
                       TextButton.icon(
