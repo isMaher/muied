@@ -13,6 +13,7 @@ import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/features/history/history_page.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
+import 'package:mouid/features/reminders/reminder_notifications.dart';
 
 class _NoNotifications implements NotificationService {
   @override

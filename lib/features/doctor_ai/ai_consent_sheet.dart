@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/tokens.dart';
-import '../sos/sos_page.dart' show uriLauncherProvider;
+import '../../core/platform/uri_launcher.dart';
 import 'ai_config.dart';
 import 'ai_consent.dart';
 import 'doctor_ai_strings.dart';

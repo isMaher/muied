@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/sos/emergency_numbers.dart';
-import '../../features/sos/sos_page.dart' show uriLauncherProvider;
-import '../../features/sos/sos_strings.dart';
 import 'lock_service.dart';
 
 /// Shows [child] only after the user authenticated. Does nothing while
@@ -19,11 +16,15 @@ import 'lock_service.dart';
 /// When unlocking fails because the phone no longer has a screen lock or
 /// biometrics (for example the passcode was removed), the lock screen offers
 /// [onTurnOff] instead of locking the user out for good.
+///
+/// The lock screen's Emergency button shows [emergencyPanel], which must not
+/// show profile or medicine data.
 class LockGate extends ConsumerStatefulWidget {
   const LockGate({
     super.key,
     required this.enabled,
     required this.child,
+    required this.emergencyPanel,
     this.grace = const Duration(seconds: 30),
     this.clock = DateTime.now,
     this.onTurnOff,
@@ -36,6 +37,10 @@ class LockGate extends ConsumerStatefulWidget {
 
   /// Turns the app lock off; offered when authentication is unavailable.
   final Future<void> Function()? onTurnOff;
+
+  /// Builds the panel shown from the lock screen's Emergency button;
+  /// [onBack] returns to the lock screen.
+  final Widget Function(VoidCallback onBack) emergencyPanel;
 
   @override
   ConsumerState<LockGate> createState() => _LockGateState();
@@ -131,9 +136,6 @@ class _LockGateState extends ConsumerState<LockGate>
     if (mounted) setState(() => _unavailable = false);
   }
 
-  Future<void> _call(String number) =>
-      ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: number));
-
   @override
   Widget build(BuildContext context) {
     final locked = _locked;
@@ -147,9 +149,8 @@ class _LockGateState extends ConsumerState<LockGate>
         ),
         if (locked)
           _emergency
-              ? _EmergencyPanel(
-                  onCall: _call,
-                  onBack: () => setState(() => _emergency = false))
+              ? widget.emergencyPanel(
+                  () => setState(() => _emergency = false))
               : _LockScreen(
                   onUnlock: _auth,
                   onEmergency: () => setState(() => _emergency = true),
@@ -271,56 +272,6 @@ class _LockScreenState extends State<_LockScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Emergency numbers only: no profile or medicine data while locked.
-class _EmergencyPanel extends ConsumerWidget {
-  const _EmergencyPanel({required this.onCall, required this.onBack});
-  final void Function(String) onCall;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = SosStrings.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      key: const Key('lock-emergency-panel'),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsetsDirectional.all(24),
-          children: [
-            Text(s.tapToCall,
-                style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 16),
-            for (final n in ref.watch(emergencyNumbersProvider).numbers)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(bottom: 12),
-                child: FilledButton.icon(
-                  key: ValueKey('lock-sos-${n.number}'),
-                  style: FilledButton.styleFrom(
-                    elevation: 0,
-                    backgroundColor: scheme.error,
-                    foregroundColor: scheme.onError,
-                    minimumSize: const Size.fromHeight(56),
-                    alignment: AlignmentDirectional.centerStart,
-                  ),
-                  onPressed: () => onCall(n.number),
-                  icon: const Icon(Icons.call),
-                  label: Text('${n.number}  ·  ${n.label(ar: s.ar)}'),
-                ),
-              ),
-            const SizedBox(height: 8),
-            TextButton(
-              key: const Key('lock-emergency-back'),
-              onPressed: onBack,
-              child: Text(s.ar ? 'رجوع' : 'Back'),
-            ),
-          ],
         ),
       ),
     );

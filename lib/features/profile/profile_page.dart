@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
 import '../more/more_strings.dart';
+import 'data/profile_repository.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});

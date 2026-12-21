@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/db/providers.dart';
 
 class MedicinesRepository {
   MedicinesRepository(this._db);
@@ -148,3 +150,7 @@ class MedicinesRepository {
         .watch();
   }
 }
+
+final medicinesRepositoryProvider = Provider<MedicinesRepository>(
+  (ref) => MedicinesRepository(ref.watch(appDatabaseProvider)),
+);

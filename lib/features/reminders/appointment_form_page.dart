@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/discard_changes_guard.dart';
@@ -13,6 +12,8 @@ import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
+import '../records/data/records_repository.dart';
+import 'data/appointments_repository.dart';
 
 const _remindOptions = [15, 30, 60, 120, 1440];
 

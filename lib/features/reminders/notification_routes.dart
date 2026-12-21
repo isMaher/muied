@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/router.dart';
 import '../../app/settings.dart';
-import '../../features/reminders/data/medicines_repository.dart';
-import '../db/providers.dart';
-import 'notification_service.dart';
+import '../../core/notifications/notification_service.dart';
+import 'data/medicines_repository.dart';
+import 'reminder_notifications.dart';
 
 /// Screen to open for a tapped notification, or null when unknown.
 String? routeForNotificationPayload(String? payload) {

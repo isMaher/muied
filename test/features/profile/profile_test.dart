@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
-import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/profile/profile_page.dart';
 
 import '../../support/harness.dart';
 import '../more/l10n_harness.dart';
+import 'package:mouid/features/profile/data/profile_repository.dart';
 
 void main() {
   testUi('profile form saves blood type and allergies as chips', (tester) async {

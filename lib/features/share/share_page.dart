@@ -22,6 +22,8 @@ import '../records/data/attachment_store.dart';
 import 'pdf_builder.dart';
 import 'pdf_photos.dart';
 import 'share_strings.dart';
+import '../records/data/records_repository.dart';
+import '../reminders/data/medicines_repository.dart';
 
 typedef HealthPdfBuilder = Future<Uint8List> Function(
   Profile? profile,

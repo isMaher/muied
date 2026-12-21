@@ -344,13 +344,6 @@ class ThinkFilter {
   }
 }
 
-/// Removes `<think>…</think>` blocks (and an unclosed one cut off by the token
-/// limit) that some models put inside the answer.
-String stripThinking(String text) => text
-    .replaceAll(RegExp(r'<think(ing)?>[\s\S]*?</think(ing)?>'), '')
-    .replaceAll(RegExp(r'<think(ing)?>[\s\S]*$'), '')
-    .trim();
-
 /// How many recent chat messages go with each request.
 const maxHistoryMessages = 12;
 

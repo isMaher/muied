@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
-import '../../core/db/providers.dart';
 import '../../ui/discard_changes_guard.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'records_controller.dart';
 import 'records_strings.dart';
 import 'widgets/records_ui.dart';
+import 'data/records_repository.dart';
 
 /// Create ([recordId] null) or edit a record.
 class RecordFormPage extends ConsumerStatefulWidget {

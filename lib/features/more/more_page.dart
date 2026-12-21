@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/settings.dart';
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../emergency_card/emergency_card_strings.dart';
@@ -12,6 +11,7 @@ import '../backup/backup_ui.dart';
 import '../feedback/feedback_strings.dart';
 import 'more_kit.dart';
 import 'more_strings.dart';
+import '../profile/data/profile_repository.dart';
 
 final _moreProfileProvider = StreamProvider<Profile?>(
     (ref) => ref.watch(profileRepositoryProvider).watch());

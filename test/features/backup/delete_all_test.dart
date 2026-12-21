@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/harness.dart' show memoryDb, settle, testUi;
 import '../more/l10n_harness.dart';
+import 'package:mouid/features/reminders/reminder_notifications.dart';
 
 class _Notifications implements NotificationService {
   int cancelAllCalls = 0;

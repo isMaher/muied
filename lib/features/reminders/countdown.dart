@@ -56,26 +56,6 @@ String inDays(int n, bool ar) {
   };
 }
 
-/// Chip labels for a medicine: next dose countdown plus doses left today.
-List<String> medicineChips(Medicine m, DateTime now, bool ar) {
-  final today = dosesOnDay(m, now).where((t) => t.isAfter(now)).toList();
-  if (today.isNotEmpty) {
-    return [
-      durationLeft(today.first.difference(now), ar),
-      if (today.length > 1) timesLeft(today.length, ar),
-    ];
-  }
-  final next = nextDoseTimes(m, now, days: 30);
-  if (next.isEmpty) return const [];
-  final n = next.first;
-  final days = DateTime(
-    n.year,
-    n.month,
-    n.day,
-  ).difference(DateTime(now.year, now.month, now.day)).inDays;
-  return [inDays(days, ar)];
-}
-
 /// Chip label for an appointment; null when it is in the past.
 String? appointmentChip(Appointment a, DateTime now, bool ar) {
   final at = a.scheduledAt;

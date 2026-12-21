@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
-import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/medicine_form_page.dart'
     show nextFullHour;
@@ -17,6 +16,7 @@ import 'package:mouid/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reminders_test.dart' show FakeService;
+import 'package:mouid/features/reminders/reminder_notifications.dart';
 
 // Saturday noon.
 final now = DateTime(2024, 6, 15, 12);
