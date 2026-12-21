@@ -56,13 +56,15 @@ const doseCategoryId = 'dose';
 
 /// Handles the dose actions. "Taken" logs the dose (idempotent) and cancels
 /// its pending follow-up and snooze. "Snooze" shows the same reminder again
-/// [snoozeDelay] later, with the same payload.
+/// [snoozeDelay] later, with the same payload; while the app lock is on
+/// ([hideNames], by default the saved lock setting) its text is generic.
 Future<void> handleNotificationResponse(
   NotificationResponse response,
   MedicinesRepository repo, {
   NotificationService? service,
   String Function()? languageCode,
   DateTime Function()? clock,
+  bool Function()? hideNames,
 }) async {
   final action = response.actionId;
   if (action != takenActionId && action != snoozeActionId) return;
@@ -80,16 +82,29 @@ Future<void> handleNotificationResponse(
   final m = await repo.byId(dose.medicineId);
   if (m == null || !m.active) return;
   final s = RemindersStrings.byCode((languageCode ?? _systemLanguage)());
+  final private = hideNames != null ? hideNames() : await _savedLockEnabled();
   await service.schedule(
     snoozeNotificationId(m.id),
     s.notifDoseTitle,
-    s.notifDoseBody(m.name, m.dose),
+    private ? s.notifDoseBodyPrivate : s.notifDoseBody(m.name, m.dose),
     at.add(snoozeDelay),
     payload: response.payload,
   );
 }
 
 String _systemLanguage() => PlatformDispatcher.instance.locale.languageCode;
+
+/// The app lock saved by the settings ('lockEnabled', see [AppSettings]).
+/// For isolates without providers; on doubt, hide the names.
+Future<bool> _savedLockEnabled() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    return prefs.getBool('lockEnabled') ?? false;
+  } catch (_) {
+    return true;
+  }
+}
 
 /// True for a pending snooze of the medicine named in its own [payload].
 /// Resync keeps these: they are not part of the plan.
