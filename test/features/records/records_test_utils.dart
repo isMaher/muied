@@ -79,9 +79,9 @@ class FakePicker implements AttachmentPicker {
 
 class Harness {
   Harness({this.locale = const Locale('en'), this.overrides = const []})
-      : db = AppDatabase.forTesting(NativeDatabase.memory()),
-        store = FakeAttachmentStore(),
-        picker = FakePicker();
+    : db = AppDatabase.forTesting(NativeDatabase.memory()),
+      store = FakeAttachmentStore(),
+      picker = FakePicker();
 
   final AppDatabase db;
   final FakeAttachmentStore store;
@@ -102,25 +102,27 @@ class Harness {
       GoRoute(
         path: '/reminders/medicine/new',
         builder: (_, state) => Scaffold(
-            body: Text('reminder:${state.uri.queryParameters['recordId']}')),
+          body: Text('reminder:${state.uri.queryParameters['recordId']}'),
+        ),
       ),
     ],
   );
 
   Widget app() => ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          attachmentStoreProvider.overrideWithValue(store),
-          attachmentPickerProvider.overrideWithValue(picker),
-          attachmentOpenerProvider.overrideWithValue(
-              (file, name) async => opened.add((file.path, name))),
-          ...overrides,
-        ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-        ),
-      );
+    overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      attachmentStoreProvider.overrideWithValue(store),
+      attachmentPickerProvider.overrideWithValue(picker),
+      attachmentOpenerProvider.overrideWithValue(
+        (file, name) async => opened.add((file.path, name)),
+      ),
+      ...overrides,
+    ],
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+    ),
+  );
 }

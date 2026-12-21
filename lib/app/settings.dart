@@ -29,14 +29,13 @@ class AppSettings {
     bool? onboarded,
     bool? lockEnabled,
     bool? showHijri,
-  }) =>
-      AppSettings(
-        locale: clearLocale ? null : (locale ?? this.locale),
-        themeMode: themeMode ?? this.themeMode,
-        onboarded: onboarded ?? this.onboarded,
-        lockEnabled: lockEnabled ?? this.lockEnabled,
-        showHijri: showHijri ?? this.showHijri,
-      );
+  }) => AppSettings(
+    locale: clearLocale ? null : (locale ?? this.locale),
+    themeMode: themeMode ?? this.themeMode,
+    onboarded: onboarded ?? this.onboarded,
+    lockEnabled: lockEnabled ?? this.lockEnabled,
+    showHijri: showHijri ?? this.showHijri,
+  );
 }
 
 class SettingsNotifier extends AsyncNotifier<AppSettings> {
@@ -73,10 +72,9 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     } else {
       await _prefs.setString(_kLocale, locale.languageCode);
     }
-    state = AsyncData(_current.copyWith(
-      locale: locale,
-      clearLocale: locale == null,
-    ));
+    state = AsyncData(
+      _current.copyWith(locale: locale, clearLocale: locale == null),
+    );
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -100,5 +98,6 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
   }
 }
 
-final settingsProvider =
-    AsyncNotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+final settingsProvider = AsyncNotifierProvider<SettingsNotifier, AppSettings>(
+  SettingsNotifier.new,
+);

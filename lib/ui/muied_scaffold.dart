@@ -73,7 +73,8 @@ class MuiedScaffold extends StatelessWidget {
     final c = context.colors;
     final theme = Theme.of(context);
     final canPop = showBack ?? (ModalRoute.of(context)?.canPop ?? false);
-    final hasRow = title != null || actions.isNotEmpty || leading != null || canPop;
+    final hasRow =
+        title != null || actions.isNotEmpty || leading != null || canPop;
     final hero = variant == MuiedScaffoldVariant.hero;
 
     final bandTheme = theme.copyWith(
@@ -93,7 +94,8 @@ class MuiedScaffold extends StatelessWidget {
 
     Widget? row;
     if (hasRow) {
-      final lead = leading ??
+      final lead =
+          leading ??
           (canPop
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),
@@ -251,7 +253,9 @@ class BandPatternPainter extends CustomPainter {
       ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
     // Only the band area matters; the sheet covers the rest.
-    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, math.min(size.height, 320)));
+    canvas.clipRect(
+      Rect.fromLTWH(0, 0, size.width, math.min(size.height, 320)),
+    );
     for (final (dx, dy, w, turn) in _docs) {
       final h = w * 1.3;
       final x = rtl ? dx : size.width - dx - w;
@@ -260,7 +264,10 @@ class BandPatternPainter extends CustomPainter {
       canvas.rotate(rtl ? -turn : turn);
       canvas.translate(-w / 2, -h / 2);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), Radius.circular(w * 0.14)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, w, h),
+          Radius.circular(w * 0.14),
+        ),
         paint,
       );
       for (var i = 0; i < 3; i++) {
@@ -275,5 +282,6 @@ class BandPatternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BandPatternPainter old) => old.color != color || old.rtl != rtl;
+  bool shouldRepaint(BandPatternPainter old) =>
+      old.color != color || old.rtl != rtl;
 }

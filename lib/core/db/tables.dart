@@ -21,15 +21,14 @@ class Profiles extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
   TextColumn get name => text().withDefault(const Constant(''))();
   DateTimeColumn get birthDate => dateTime().nullable()();
-  TextColumn get sex => textEnum<Sex>().withDefault(
-      Constant(Sex.unspecified.name))();
-  TextColumn get bloodType => textEnum<BloodType>()
-      .withDefault(Constant(BloodType.unknown.name))();
+  TextColumn get sex =>
+      textEnum<Sex>().withDefault(Constant(Sex.unspecified.name))();
+  TextColumn get bloodType =>
+      textEnum<BloodType>().withDefault(Constant(BloodType.unknown.name))();
   RealColumn get heightCm => real().nullable()();
   RealColumn get weightKg => real().nullable()();
   TextColumn get allergies => text().withDefault(const Constant(''))();
-  TextColumn get chronicConditions =>
-      text().withDefault(const Constant(''))();
+  TextColumn get chronicConditions => text().withDefault(const Constant(''))();
   TextColumn get emergencyContactName =>
       text().withDefault(const Constant(''))();
   TextColumn get emergencyContactPhone =>
@@ -77,13 +76,15 @@ class Medicines extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
   TextColumn get remarks => text().nullable()();
-  IntColumn get recordId => integer()
-      .nullable()
-      .references(Records, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recordId => integer().nullable().references(
+    Records,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   // Schema v4: flexible schedules. See ScheduleType for which fields apply.
-  TextColumn get scheduleType => textEnum<ScheduleType>()
-      .withDefault(Constant(ScheduleType.daily.name))();
+  TextColumn get scheduleType =>
+      textEnum<ScheduleType>().withDefault(Constant(ScheduleType.daily.name))();
 
   /// everyNDays: repeat every N days (N >= 2), counted from startDate.
   IntColumn get intervalDays => integer().nullable()();
@@ -118,13 +119,14 @@ class DoseLogs extends Table {
       integer().references(Medicines, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get scheduledAt => dateTime()();
   DateTimeColumn get takenAt => dateTime().nullable()();
+
   /// Set when the user chose Skip; a row has at most one of taken/skipped.
   DateTimeColumn get skippedAt => dateTime().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {medicineId, scheduledAt},
-      ];
+    {medicineId, scheduledAt},
+  ];
 }
 
 class Appointments extends Table {
@@ -136,7 +138,9 @@ class Appointments extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   IntColumn get remindBeforeMinutes =>
       integer().withDefault(const Constant(60))();
-  IntColumn get recordId => integer()
-      .nullable()
-      .references(Records, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recordId => integer().nullable().references(
+    Records,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }

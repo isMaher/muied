@@ -33,20 +33,25 @@ class AddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = context.colors;
-    Widget choice(String key, IconData icon, String title, String hint, String route) =>
-        MuiedTile(
-          key: ValueKey(key),
-          icon: icon,
-          title: title,
-          subtitle: hint,
-          subtitleMaxLines: 2,
-          showChevron: true,
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: Space.screen,
-            vertical: Space.l,
-          ),
-          onTap: () => Navigator.of(context).pop(route),
-        );
+    Widget choice(
+      String key,
+      IconData icon,
+      String title,
+      String hint,
+      String route,
+    ) => MuiedTile(
+      key: ValueKey(key),
+      icon: icon,
+      title: title,
+      subtitle: hint,
+      subtitleMaxLines: 2,
+      showChevron: true,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: Space.screen,
+        vertical: Space.l,
+      ),
+      onTap: () => Navigator.of(context).pop(route),
+    );
     return SafeArea(
       top: false,
       child: Padding(
@@ -64,17 +69,35 @@ class AddSheet extends StatelessWidget {
               ),
               child: Semantics(
                 header: true,
-                child: Text(l.uiAdd, style: MuiedType.title.copyWith(color: c.ink)),
+                child: Text(
+                  l.uiAdd,
+                  style: MuiedType.title.copyWith(color: c.ink),
+                ),
               ),
             ),
-            choice('add-record', Icons.description_outlined, l.uiAddRecord,
-                l.uiAddRecordHint, AddRoutes.record),
+            choice(
+              'add-record',
+              Icons.description_outlined,
+              l.uiAddRecord,
+              l.uiAddRecordHint,
+              AddRoutes.record,
+            ),
             const Divider(indent: 72),
-            choice('add-medicine', Icons.medication_outlined, l.uiAddMedicine,
-                l.uiAddMedicineHint, AddRoutes.medicine),
+            choice(
+              'add-medicine',
+              Icons.medication_outlined,
+              l.uiAddMedicine,
+              l.uiAddMedicineHint,
+              AddRoutes.medicine,
+            ),
             const Divider(indent: 72),
-            choice('add-appointment', Icons.event_outlined, l.uiAddAppointment,
-                l.uiAddAppointmentHint, AddRoutes.appointment),
+            choice(
+              'add-appointment',
+              Icons.event_outlined,
+              l.uiAddAppointment,
+              l.uiAddAppointmentHint,
+              AddRoutes.appointment,
+            ),
           ],
         ),
       ),

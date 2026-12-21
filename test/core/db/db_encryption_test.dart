@@ -16,18 +16,38 @@ const _otherKey =
 /// Writes a real plain database with the app schema and some rows.
 Future<void> _plainDb(String path) async {
   final db = AppDatabase.forTesting(NativeDatabase(File(path)));
-  await db.into(db.records).insert(RecordsCompanion.insert(
-      type: RecordType.visit, title: 'Clinic', date: DateTime(2026, 1, 2)));
-  await db.into(db.records).insert(RecordsCompanion.insert(
-      type: RecordType.lab, title: 'CBC', date: DateTime(2026, 1, 3)));
-  await db.into(db.appointments).insert(AppointmentsCompanion.insert(
-      title: 'Dentist', scheduledAt: DateTime(2026, 2, 1)));
+  await db
+      .into(db.records)
+      .insert(
+        RecordsCompanion.insert(
+          type: RecordType.visit,
+          title: 'Clinic',
+          date: DateTime(2026, 1, 2),
+        ),
+      );
+  await db
+      .into(db.records)
+      .insert(
+        RecordsCompanion.insert(
+          type: RecordType.lab,
+          title: 'CBC',
+          date: DateTime(2026, 1, 3),
+        ),
+      );
+  await db
+      .into(db.appointments)
+      .insert(
+        AppointmentsCompanion.insert(
+          title: 'Dentist',
+          scheduledAt: DateTime(2026, 2, 1),
+        ),
+      );
   await db.close();
 }
 
-AppDatabase _openEncrypted(String path, String key) =>
-    AppDatabase.forTesting(
-        NativeDatabase(File(path), setup: Vault.unlocker(key)));
+AppDatabase _openEncrypted(String path, String key) => AppDatabase.forTesting(
+  NativeDatabase(File(path), setup: Vault.unlocker(key)),
+);
 
 void main() {
   late Directory dir;
@@ -57,15 +77,18 @@ void main() {
 
     final db = _openEncrypted(path, _key);
     addTearDown(db.close);
-    final titles =
-        (await db.select(db.records).get()).map((r) => r.title).toList();
+    final titles = (await db.select(db.records).get())
+        .map((r) => r.title)
+        .toList();
     expect(titles, ['Clinic', 'CBC']);
     expect(await db.select(db.appointments).get(), hasLength(1));
     // Schema version survived, so drift runs no migration.
     expect(
-        (await db.customSelect('PRAGMA user_version').getSingle())
-            .read<int>('user_version'),
-        db.schemaVersion);
+      (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+        'user_version',
+      ),
+      db.schemaVersion,
+    );
 
     // A second prepare is a no-op on an encrypted file.
     final bytes = File(path).readAsBytesSync();
@@ -79,13 +102,17 @@ void main() {
 
     final plain = sqlite3.open(path);
     addTearDown(plain.close);
-    expect(() => plain.select('SELECT count(*) FROM records'),
-        throwsA(isA<SqliteException>()));
+    expect(
+      () => plain.select('SELECT count(*) FROM records'),
+      throwsA(isA<SqliteException>()),
+    );
 
     final wrong = sqlite3.open(path);
     addTearDown(wrong.close);
-    expect(() => DbEncryption.unlock(wrong, _otherKey),
-        throwsA(isA<SqliteException>()));
+    expect(
+      () => DbEncryption.unlock(wrong, _otherKey),
+      throwsA(isA<SqliteException>()),
+    );
 
     // No plain text from the rows is on disk.
     final raw = String.fromCharCodes(File(path).readAsBytesSync());
@@ -95,14 +122,23 @@ void main() {
 
   test('a new database is created encrypted', () async {
     final db = _openEncrypted(path, _key);
-    await db.into(db.records).insert(RecordsCompanion.insert(
-        type: RecordType.visit, title: 'New', date: DateTime(2026)));
+    await db
+        .into(db.records)
+        .insert(
+          RecordsCompanion.insert(
+            type: RecordType.visit,
+            title: 'New',
+            date: DateTime(2026),
+          ),
+        );
     await db.close();
     expect(DbEncryption.isPlaintext(File(path)), isFalse);
     final plain = sqlite3.open(path);
     addTearDown(plain.close);
-    expect(() => plain.select('SELECT * FROM records'),
-        throwsA(isA<SqliteException>()));
+    expect(
+      () => plain.select('SELECT * FROM records'),
+      throwsA(isA<SqliteException>()),
+    );
   });
 
   test('failed migration rolls back to the original plain file', () async {
@@ -136,40 +172,47 @@ void main() {
     DbEncryption.prepare(path, _key);
 
     expect(File(DbEncryption.backupPath(path)).existsSync(), isFalse);
-    expect(File(path).readAsBytesSync(), File('${dir.path}/enc').readAsBytesSync());
+    expect(
+      File(path).readAsBytesSync(),
+      File('${dir.path}/enc').readAsBytesSync(),
+    );
   });
 
-  test('crash before the swap: the rollback copy is restored and migrated',
-      () async {
-    await _plainDb(path);
-    File(path).renameSync(DbEncryption.backupPath(path));
+  test(
+    'crash before the swap: the rollback copy is restored and migrated',
+    () async {
+      await _plainDb(path);
+      File(path).renameSync(DbEncryption.backupPath(path));
 
-    DbEncryption.prepare(path, _key);
+      DbEncryption.prepare(path, _key);
 
-    expect(File(DbEncryption.backupPath(path)).existsSync(), isFalse);
-    final db = _openEncrypted(path, _key);
-    addTearDown(db.close);
-    expect(await db.select(db.records).get(), hasLength(2));
-  });
+      expect(File(DbEncryption.backupPath(path)).existsSync(), isFalse);
+      final db = _openEncrypted(path, _key);
+      addTearDown(db.close);
+      expect(await db.select(db.records).get(), hasLength(2));
+    },
+  );
 
-  test('export: VACUUM INTO stays encrypted, decryptInPlace makes it plain',
-      () async {
-    await _plainDb(path);
-    DbEncryption.prepare(path, _key);
-    final out = '${dir.path}/export.db';
+  test(
+    'export: VACUUM INTO stays encrypted, decryptInPlace makes it plain',
+    () async {
+      await _plainDb(path);
+      DbEncryption.prepare(path, _key);
+      final out = '${dir.path}/export.db';
 
-    final db = sqlite3.open(path);
-    DbEncryption.unlock(db, _key);
-    db.execute("VACUUM INTO '$out'");
-    db.close();
+      final db = sqlite3.open(path);
+      DbEncryption.unlock(db, _key);
+      db.execute("VACUUM INTO '$out'");
+      db.close();
 
-    expect(DbEncryption.isPlaintext(File(out)), isFalse);
-    DbEncryption.decryptInPlace(out, _key);
-    expect(DbEncryption.isPlaintext(File(out)), isTrue);
-    final plain = sqlite3.open(out);
-    addTearDown(plain.close);
-    expect(plain.select('SELECT count(*) AS c FROM records').first['c'], 2);
-  });
+      expect(DbEncryption.isPlaintext(File(out)), isFalse);
+      DbEncryption.decryptInPlace(out, _key);
+      expect(DbEncryption.isPlaintext(File(out)), isTrue);
+      final plain = sqlite3.open(out);
+      addTearDown(plain.close);
+      expect(plain.select('SELECT count(*) AS c FROM records').first['c'], 2);
+    },
+  );
 
   group('keys', () {
     test('secret is created once and derives stable, distinct keys', () async {
@@ -186,22 +229,25 @@ void main() {
       expect(VaultKeys.fromSecret(List.filled(16, 0)), throwsArgumentError);
     });
 
-    test('lost secret: the unreadable DB is moved aside, not deleted',
-        () async {
-      await _plainDb(path);
-      DbEncryption.prepare(path, _key);
+    test(
+      'lost secret: the unreadable DB is moved aside, not deleted',
+      () async {
+        await _plainDb(path);
+        DbEncryption.prepare(path, _key);
 
-      final keys =
-          await Vault.loadKeysForTest(MemoryVaultSecretStore(), path);
+        final keys = await Vault.loadKeysForTest(
+          MemoryVaultSecretStore(),
+          path,
+        );
 
-      expect(File(path).existsSync(), isFalse);
-      final aside = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.contains('.unreadable-'));
-      expect(aside, hasLength(1));
-      expect(keys.databaseKeyHex, isNot(_key));
-    });
+        expect(File(path).existsSync(), isFalse);
+        final aside = dir.listSync().whereType<File>().where(
+          (f) => f.path.contains('.unreadable-'),
+        );
+        expect(aside, hasLength(1));
+        expect(keys.databaseKeyHex, isNot(_key));
+      },
+    );
 
     test('plain DB with no secret yet is kept for migration', () async {
       await _plainDb(path);

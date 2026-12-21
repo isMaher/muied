@@ -11,10 +11,10 @@ import '../../core/db/vault.dart';
 /// picker copies, backup snapshots, decrypted attachments left open in
 /// `attachments-open/`) and application support.
 Future<List<Directory>> deviceWipeFolders() async => [
-      await getApplicationDocumentsDirectory(),
-      await getTemporaryDirectory(),
-      await getApplicationSupportDirectory(),
-    ];
+  await getApplicationDocumentsDirectory(),
+  await getTemporaryDirectory(),
+  await getApplicationSupportDirectory(),
+];
 
 /// Removes every piece of user data the app keeps on the device.
 class DataWipe {
@@ -25,9 +25,9 @@ class DataWipe {
     Future<void> Function()? clearPrefs,
     Future<void> Function()? clearSecure,
     Future<void> Function()? clearVault,
-  })  : clearPrefs = clearPrefs ?? _clearPrefs,
-        clearSecure = clearSecure ?? _clearSecure,
-        clearVault = clearVault ?? Vault.forget;
+  }) : clearPrefs = clearPrefs ?? _clearPrefs,
+       clearSecure = clearSecure ?? _clearSecure,
+       clearVault = clearVault ?? Vault.forget;
 
   final Future<List<Directory>> Function() folders;
   final Future<void> Function() cancelNotifications;
@@ -42,7 +42,8 @@ class DataWipe {
   static Future<void> _clearPrefs() async =>
       (await SharedPreferences.getInstance()).clear();
 
-  static Future<void> _clearSecure() => const FlutterSecureStorage().deleteAll();
+  static Future<void> _clearSecure() =>
+      const FlutterSecureStorage().deleteAll();
 
   /// Runs every step even if one fails, then rethrows the first error.
   Future<void> run() async {

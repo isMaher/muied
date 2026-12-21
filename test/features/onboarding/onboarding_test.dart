@@ -42,17 +42,21 @@ void main() {
     expect(find.byType(MuiedBottomNav), findsNothing);
   });
 
-  testWidgets('three steps, terms checkboxes gate the last one',
-      (tester) async {
+  testWidgets('three steps, terms checkboxes gate the last one', (
+    tester,
+  ) async {
     await pumpMouid(tester, onboarded: false, locale: 'en');
     await _toLastStep(tester);
     expect(find.text('One last thing'), findsOneWidget);
     bool enabled() => tester
-        .widget<Semantics>(find
-            .descendant(
+        .widget<Semantics>(
+          find
+              .descendant(
                 of: find.byKey(const Key('continueButton')),
-                matching: find.byType(Semantics))
-            .first)
+                matching: find.byType(Semantics),
+              )
+              .first,
+        )
         .properties
         .enabled!;
     expect(enabled(), isFalse);
@@ -65,25 +69,27 @@ void main() {
   });
 
   testWidgets(
-      'after onboarding lands on profile setup, first medicine, then home',
-      (tester) async {
-    await pumpMouid(tester, onboarded: false, locale: 'en');
-    await _toProfileSetup(tester);
-    expect(find.text('Set up your profile'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('skipButton')));
-    await tester.pumpAndSettle();
-    expect(find.byType(FirstMedicinePage), findsOneWidget);
-    expect(find.text('Add your first medicine'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('laterButton')));
-    await tester.pumpAndSettle();
-    // The shell uses MuiedBottomNav, not Material's NavigationBar.
-    expect(find.byType(MuiedBottomNav), findsOneWidget);
-    expect(find.byType(HomePage), findsOneWidget);
-    final container = ProviderScope.containerOf(
-        tester.element(find.byType(MuiedBottomNav)));
-    expect(container.read(settingsProvider).value!.onboarded, isTrue);
-    await _unmount(tester);
-  });
+    'after onboarding lands on profile setup, first medicine, then home',
+    (tester) async {
+      await pumpMouid(tester, onboarded: false, locale: 'en');
+      await _toProfileSetup(tester);
+      expect(find.text('Set up your profile'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('skipButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FirstMedicinePage), findsOneWidget);
+      expect(find.text('Add your first medicine'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('laterButton')));
+      await tester.pumpAndSettle();
+      // The shell uses MuiedBottomNav, not Material's NavigationBar.
+      expect(find.byType(MuiedBottomNav), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MuiedBottomNav)),
+      );
+      expect(container.read(settingsProvider).value!.onboarded, isTrue);
+      await _unmount(tester);
+    },
+  );
 
   testWidgets('first medicine step opens the medicine form', (tester) async {
     await pumpMouid(tester, onboarded: false, locale: 'en');
@@ -93,18 +99,25 @@ void main() {
     await tester.tap(find.byKey(const Key('addFirstMedicineButton')));
     await tester.pumpAndSettle();
     expect(find.byType(MedicineFormPage), findsOneWidget);
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(MedicineFormPage)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MedicineFormPage)),
+    );
     expect(container.read(settingsProvider).value!.onboarded, isTrue);
     expect(
-        container.read(routerProvider).routerDelegate.currentConfiguration
-            .uri.path,
-        '/reminders/medicine/new');
+      container
+          .read(routerProvider)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path,
+      '/reminders/medicine/new',
+    );
     await _unmount(tester);
   });
 
-  testWidgets('first medicine step renders in ar without overflow',
-      (tester) async {
+  testWidgets('first medicine step renders in ar without overflow', (
+    tester,
+  ) async {
     await pumpMouid(tester, onboarded: false, locale: 'ar');
     await _toProfileSetup(tester);
     await tester.tap(find.byKey(const Key('skipButton')));
@@ -124,13 +137,15 @@ void main() {
   });
 
   testWidgets('renders in dark mode', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData(brightness: Brightness.dark),
-      locale: const Locale('en'),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: const OnboardingPage(),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark),
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: const OnboardingPage(),
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 }

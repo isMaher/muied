@@ -11,7 +11,16 @@ import 'pdf_builder.dart';
 /// Longest side of a photo in the PDF, in pixels.
 const pdfPhotoMaxSide = 1200;
 
-const _imageExtensions = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp', '.gif', '.bmp'};
+const _imageExtensions = {
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.heic',
+  '.heif',
+  '.webp',
+  '.gif',
+  '.bmp',
+};
 
 /// Whether [a] should be drawn as a picture rather than listed by name.
 bool isImageAttachment(Attachment a) {
@@ -27,15 +36,21 @@ String attachmentLabel(Attachment a) =>
 
 bool _isJpeg(Uint8List b) => b.length > 2 && b[0] == 0xFF && b[1] == 0xD8;
 bool _isPng(Uint8List b) =>
-    b.length > 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47;
+    b.length > 4 &&
+    b[0] == 0x89 &&
+    b[1] == 0x50 &&
+    b[2] == 0x4E &&
+    b[3] == 0x47;
 
 /// Shrinks [bytes] so the longest side is at most [maxSide].
 ///
 /// Small JPEG and PNG files go in as they are; anything larger, or in a
 /// format the PDF cannot embed, is decoded by the engine and passed on as
 /// raw RGBA. Returns null when the bytes are not a readable image.
-Future<PdfPhoto?> preparePdfPhoto(Uint8List bytes,
-    {int maxSide = pdfPhotoMaxSide}) async {
+Future<PdfPhoto?> preparePdfPhoto(
+  Uint8List bytes, {
+  int maxSide = pdfPhotoMaxSide,
+}) async {
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? desc;
   try {
@@ -50,11 +65,16 @@ Future<PdfPhoto?> preparePdfPhoto(Uint8List bytes,
     final scale = math.min(1.0, maxSide / longest);
     final tw = math.max(1, (w * scale).round());
     final th = math.max(1, (h * scale).round());
-    final codec = await desc.instantiateCodec(targetWidth: tw, targetHeight: th);
+    final codec = await desc.instantiateCodec(
+      targetWidth: tw,
+      targetHeight: th,
+    );
     final frame = await codec.getNextFrame();
     codec.dispose();
     final image = frame.image;
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
     final iw = image.width, ih = image.height;
     image.dispose();
     if (data == null) return null;
@@ -71,7 +91,7 @@ Future<PdfPhoto?> preparePdfPhoto(Uint8List bytes,
 ///
 /// Images that cannot be read are listed by name, like PDF files.
 Future<({Map<int, List<PdfPhoto>> photos, Map<int, List<String>> files})>
-    collectPdfAttachments(
+collectPdfAttachments(
   List<Attachment> attachments,
   AttachmentStore store, {
   Future<PdfPhoto?> Function(Uint8List bytes) prepare = preparePdfPhoto,

@@ -15,10 +15,11 @@ void main() {
       for (final brightness in Brightness.values) {
         final name = '${screen.name}_${lang}_${brightness.name}';
         testWidgets(name, (tester) async {
-          await pumpScreen(tester, screen,
-              lang: lang, brightness: brightness);
+          await pumpScreen(tester, screen, lang: lang, brightness: brightness);
           await expectLater(
-              find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
+            find.byType(MaterialApp),
+            matchesGoldenFile('goldens/$name.png'),
+          );
           await unmount(tester);
         });
       }

@@ -17,31 +17,34 @@ class BackupGroup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.l10n;
-    return KitGroup(title: s.backupGroup, children: [
-      KitRow(
-        key: const Key('backupNow'),
-        icon: Icons.cloud_upload_outlined,
-        title: s.backupBackUpNow,
-        subtitle: s.backupBackUpHint,
-        trailing: const KitChevron(),
-        onTap: () => runBackup(context, ref),
-      ),
-      KitRow(
-        key: const Key('restoreBackup'),
-        icon: Icons.settings_backup_restore,
-        title: s.backupRestore,
-        trailing: const KitChevron(),
-        onTap: () => runRestore(context, ref),
-      ),
-      KitRow(
-        key: const Key('deleteAllData'),
-        icon: Icons.delete_forever_outlined,
-        title: s.backupDeleteAll,
-        danger: true,
-        trailing: const KitChevron(),
-        onTap: () => runDeleteAll(context, ref),
-      ),
-    ]);
+    return KitGroup(
+      title: s.backupGroup,
+      children: [
+        KitRow(
+          key: const Key('backupNow'),
+          icon: Icons.cloud_upload_outlined,
+          title: s.backupBackUpNow,
+          subtitle: s.backupBackUpHint,
+          trailing: const KitChevron(),
+          onTap: () => runBackup(context, ref),
+        ),
+        KitRow(
+          key: const Key('restoreBackup'),
+          icon: Icons.settings_backup_restore,
+          title: s.backupRestore,
+          trailing: const KitChevron(),
+          onTap: () => runRestore(context, ref),
+        ),
+        KitRow(
+          key: const Key('deleteAllData'),
+          icon: Icons.delete_forever_outlined,
+          title: s.backupDeleteAll,
+          danger: true,
+          trailing: const KitChevron(),
+          onTap: () => runDeleteAll(context, ref),
+        ),
+      ],
+    );
   }
 }
 
@@ -54,9 +57,12 @@ Future<void> runBackup(BuildContext context, WidgetRef ref) async {
   );
   if (pass == null || !context.mounted) return;
   final done = await _withProgress(
-      context, () => ref.read(backupActionsProvider).exportNow(pass));
+    context,
+    () => ref.read(backupActionsProvider).exportNow(pass),
+  );
   messenger.showSnackBar(
-      SnackBar(content: Text(done.error == null ? s.backupDone : s.backupFailed)));
+    SnackBar(content: Text(done.error == null ? s.backupDone : s.backupFailed)),
+  );
 }
 
 Future<void> runRestore(BuildContext context, WidgetRef ref) async {
@@ -73,7 +79,9 @@ Future<void> runRestore(BuildContext context, WidgetRef ref) async {
     );
     if (pass == null || !context.mounted) return;
     final r = await _withProgress(
-        context, () => ref.read(backupActionsProvider).restore(bytes, pass));
+      context,
+      () => ref.read(backupActionsProvider).restore(bytes, pass),
+    );
     final e = r.error;
     if (e == null) {
       messenger.showSnackBar(SnackBar(content: Text(s.backupRestoreDone)));
@@ -99,7 +107,9 @@ Future<void> runDeleteAll(BuildContext context, WidgetRef ref) async {
   );
   if (ok != true || !context.mounted) return;
   final r = await _withProgress(
-      context, () => ref.read(backupActionsProvider).deleteAll());
+    context,
+    () => ref.read(backupActionsProvider).deleteAll(),
+  );
   if (r.error != null) {
     messenger.showSnackBar(SnackBar(content: Text(s.backupDeleteFailed)));
   }
@@ -107,7 +117,9 @@ Future<void> runDeleteAll(BuildContext context, WidgetRef ref) async {
 }
 
 Future<({Object? error})> _withProgress(
-    BuildContext context, Future<void> Function() work) async {
+  BuildContext context,
+  Future<void> Function() work,
+) async {
   final nav = Navigator.of(context, rootNavigator: true);
   final s = context.l10n;
   final route = DialogRoute<void>(
@@ -116,12 +128,17 @@ Future<({Object? error})> _withProgress(
     builder: (c) => PopScope(
       canPop: false,
       child: AlertDialog(
-        content: Row(children: [
-          const SizedBox(
-              width: 24, height: 24, child: CircularProgressIndicator()),
-          const SizedBox(width: Space.l),
-          Expanded(child: Text(s.backupWorking)),
-        ]),
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(),
+            ),
+            const SizedBox(width: Space.l),
+            Expanded(child: Text(s.backupWorking)),
+          ],
+        ),
       ),
     ),
   );
@@ -193,15 +210,19 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       backgroundColor: c.surface,
       elevation: 0,
       shape: _dialogShape,
-      title: Text(widget.confirm ? s.backupExportTitle : s.backupRestore,
-          style: MuiedType.headline.copyWith(color: c.ink)),
+      title: Text(
+        widget.confirm ? s.backupExportTitle : s.backupRestore,
+        style: MuiedType.headline.copyWith(color: c.ink),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.confirm ? s.backupExportBody : s.backupRestoreBody,
-                style: MuiedType.body.copyWith(color: c.inkMuted)),
+            Text(
+              widget.confirm ? s.backupExportBody : s.backupRestoreBody,
+              style: MuiedType.body.copyWith(color: c.inkMuted),
+            ),
             const SizedBox(height: Space.l),
             TextField(
               key: const Key('passphraseField'),
@@ -225,7 +246,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
                 enableSuggestions: false,
                 autocorrect: false,
                 decoration: InputDecoration(
-                    labelText: s.backupConfirmPassphrase, errorText: _error),
+                  labelText: s.backupConfirmPassphrase,
+                  errorText: _error,
+                ),
                 onSubmitted: (_) => _submit(),
               ),
             ],
@@ -234,8 +257,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(s.backupCancel)),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(s.backupCancel),
+        ),
         TextButton(
           key: const Key('passphraseSubmit'),
           onPressed: _submit,
@@ -277,15 +301,19 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
       backgroundColor: c.surface,
       elevation: 0,
       shape: _dialogShape,
-      title: Text(s.backupDeleteTitle,
-          style: MuiedType.headline.copyWith(color: c.danger)),
+      title: Text(
+        s.backupDeleteTitle,
+        style: MuiedType.headline.copyWith(color: c.danger),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(s.backupDeleteBody,
-                style: MuiedType.body.copyWith(color: c.inkMuted)),
+            Text(
+              s.backupDeleteBody,
+              style: MuiedType.body.copyWith(color: c.inkMuted),
+            ),
             const SizedBox(height: Space.l),
             TextField(
               key: const Key('deleteConfirmField'),
@@ -300,8 +328,9 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(s.backupCancel)),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(s.backupCancel),
+        ),
         TextButton(
           key: const Key('deleteConfirmButton'),
           style: TextButton.styleFrom(foregroundColor: c.danger),
@@ -315,12 +344,11 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
 
 extension on AppLocalizations {
   String backupError(BackupError e) => switch (e) {
-        BackupError.wrongPassphrase => backupErrorWrongPassphrase,
-        BackupError.notABackup => backupErrorNotABackup,
-        BackupError.unsupportedVersion ||
-        BackupError.newerSchema =>
-          backupErrorNewer,
-        BackupError.corrupted => backupErrorCorrupted,
-        BackupError.restoreFailed => backupErrorRestoreFailed,
-      };
+    BackupError.wrongPassphrase => backupErrorWrongPassphrase,
+    BackupError.notABackup => backupErrorNotABackup,
+    BackupError.unsupportedVersion ||
+    BackupError.newerSchema => backupErrorNewer,
+    BackupError.corrupted => backupErrorCorrupted,
+    BackupError.restoreFailed => backupErrorRestoreFailed,
+  };
 }

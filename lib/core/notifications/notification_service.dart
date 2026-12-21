@@ -266,21 +266,13 @@ class LocalNotificationService implements NotificationService {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           isDose ? 'doses' : 'appointments',
-          isDose
-              ? texts(lang).channelDoses
-              : texts(lang).channelAppointments,
+          isDose ? texts(lang).channelDoses : texts(lang).channelAppointments,
           importance: Importance.high,
           priority: Priority.high,
           actions: isDose
               ? [
-                  AndroidNotificationAction(
-                    takenActionId,
-                    texts(lang).taken,
-                  ),
-                  AndroidNotificationAction(
-                    snoozeActionId,
-                    texts(lang).snooze,
-                  ),
+                  AndroidNotificationAction(takenActionId, texts(lang).taken),
+                  AndroidNotificationAction(snoozeActionId, texts(lang).snooze),
                 ]
               : null,
         ),

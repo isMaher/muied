@@ -12,11 +12,10 @@ class HistoryRepository {
 
   /// Dose logs scheduled in [from, to).
   Stream<List<DoseLog>> watchLogsBetween(DateTime from, DateTime to) =>
-      (_db.select(_db.doseLogs)
-            ..where(
-              (d) =>
-                  d.scheduledAt.isBiggerOrEqualValue(from) &
-                  d.scheduledAt.isSmallerThanValue(to),
-            ))
+      (_db.select(_db.doseLogs)..where(
+            (d) =>
+                d.scheduledAt.isBiggerOrEqualValue(from) &
+                d.scheduledAt.isSmallerThanValue(to),
+          ))
           .watch();
 }

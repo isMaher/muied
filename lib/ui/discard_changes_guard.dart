@@ -17,18 +17,18 @@ class DiscardChangesGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: listenable,
-        child: child,
-        builder: (context, child) => PopScope<Object?>(
-          canPop: !isDirty(),
-          onPopInvokedWithResult: (didPop, result) async {
-            if (didPop) return;
-            final discard = await confirmDiscardChanges(context);
-            if (discard && context.mounted) Navigator.of(context).pop(result);
-          },
-          child: child!,
-        ),
-      );
+    listenable: listenable,
+    child: child,
+    builder: (context, child) => PopScope<Object?>(
+      canPop: !isDirty(),
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final discard = await confirmDiscardChanges(context);
+        if (discard && context.mounted) Navigator.of(context).pop(result);
+      },
+      child: child!,
+    ),
+  );
 }
 
 /// Asks "Discard changes?". True when the user chooses Discard.
@@ -39,8 +39,9 @@ Future<bool> confirmDiscardChanges(BuildContext context) async {
     context: context,
     builder: (c) => AlertDialog(
       title: Text(t('Discard changes?', 'تجاهل التغييرات؟')),
-      content: Text(t('What you entered will not be saved.',
-          'لن يُحفظ ما أدخلته.')),
+      content: Text(
+        t('What you entered will not be saved.', 'لن يُحفظ ما أدخلته.'),
+      ),
       actions: [
         TextButton(
           key: const ValueKey('discard-keep'),

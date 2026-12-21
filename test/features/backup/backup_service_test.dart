@@ -23,7 +23,8 @@ void main() {
   late BackupService service;
   AppDatabase? live;
 
-  AppDatabase open() => live = AppDatabase.forTesting(NativeDatabase(loc.dbFile));
+  AppDatabase open() =>
+      live = AppDatabase.forTesting(NativeDatabase(loc.dbFile));
 
   Future<void> closeLive() async => live?.close();
 
@@ -46,22 +47,52 @@ void main() {
   });
 
   Future<void> seed(AppDatabase db) async {
-    await db.into(db.profiles).insert(ProfilesCompanion.insert(
-        name: const Value('Salma'), allergies: const Value('Dust')));
-    final r = await db.into(db.records).insert(RecordsCompanion.insert(
-        type: RecordType.values.first,
-        title: 'Blood test',
-        date: DateTime(2026, 1, 2)));
-    await db.into(db.attachments).insert(AttachmentsCompanion.insert(
-        recordId: r, filePath: 'a1.pdf', originalName: const Value('lab.pdf')));
-    await db.into(db.medicines).insert(MedicinesCompanion.insert(
-        name: 'Metformin', timesOfDay: ['08:00', '20:00'],
-        startDate: DateTime(2026, 1, 1),
-        pillsLeft: const Value(23),
-        pillsPerDose: const Value(2),
-        refillAt: const Value(5)));
-    await db.into(db.appointments).insert(AppointmentsCompanion.insert(
-        title: 'Clinic', scheduledAt: DateTime(2026, 2, 1, 10)));
+    await db
+        .into(db.profiles)
+        .insert(
+          ProfilesCompanion.insert(
+            name: const Value('Salma'),
+            allergies: const Value('Dust'),
+          ),
+        );
+    final r = await db
+        .into(db.records)
+        .insert(
+          RecordsCompanion.insert(
+            type: RecordType.values.first,
+            title: 'Blood test',
+            date: DateTime(2026, 1, 2),
+          ),
+        );
+    await db
+        .into(db.attachments)
+        .insert(
+          AttachmentsCompanion.insert(
+            recordId: r,
+            filePath: 'a1.pdf',
+            originalName: const Value('lab.pdf'),
+          ),
+        );
+    await db
+        .into(db.medicines)
+        .insert(
+          MedicinesCompanion.insert(
+            name: 'Metformin',
+            timesOfDay: ['08:00', '20:00'],
+            startDate: DateTime(2026, 1, 1),
+            pillsLeft: const Value(23),
+            pillsPerDose: const Value(2),
+            refillAt: const Value(5),
+          ),
+        );
+    await db
+        .into(db.appointments)
+        .insert(
+          AppointmentsCompanion.insert(
+            title: 'Clinic',
+            scheduledAt: DateTime(2026, 2, 1, 10),
+          ),
+        );
     await loc.attachments.create();
     await File(p.join(loc.attachments.path, 'a1.pdf'))
         .writeAsBytes(List.generate(5000, (i) => i % 251));
@@ -69,7 +100,8 @@ void main() {
         .writeAsBytes([1, 2, 3, 4]);
   }
 
-  Future<Map<String, List<Map<String, Object?>>>> dump(AppDatabase db) async => {
+  Future<Map<String, List<Map<String, Object?>>>> dump(AppDatabase db) async =>
+      {
         for (final t in [
           'profiles',
           'records',
@@ -84,16 +116,24 @@ void main() {
       };
 
   Future<Map<String, List<int>>> files() async => {
-        if (await loc.attachments.exists())
-          for (final f in loc.attachments.listSync().whereType<File>())
-            p.basename(f.path): await f.readAsBytes(),
-      };
+    if (await loc.attachments.exists())
+      for (final f in loc.attachments.listSync().whereType<File>())
+        p.basename(f.path): await f.readAsBytes(),
+  };
 
   Future<void> restore(Uint8List bytes, String passphrase) async {
-    final staged = await service.stage(bytes, passphrase, currentSchema: schema);
-    await service.apply(staged, closeDb: closeLive, openAndVerify: () async {
-      await open().customSelect('SELECT COUNT(*) FROM records').get();
-    });
+    final staged = await service.stage(
+      bytes,
+      passphrase,
+      currentSchema: schema,
+    );
+    await service.apply(
+      staged,
+      closeDb: closeLive,
+      openAndVerify: () async {
+        await open().customSelect('SELECT COUNT(*) FROM records').get();
+      },
+    );
   }
 
   test('round trip restores equal rows and attachment bytes', () async {
@@ -120,9 +160,10 @@ void main() {
     expect((m.pillsLeft, m.pillsPerDose, m.refillAt), (23, 2, 5));
     expect(await files(), beforeFiles);
     // No staging or rollback copies left behind.
-    expect(
-        loc.documents.listSync().map((e) => p.basename(e.path)).toSet(),
-        {BackupLocations.dbName, 'attachments'});
+    expect(loc.documents.listSync().map((e) => p.basename(e.path)).toSet(), {
+      BackupLocations.dbName,
+      'attachments',
+    });
     expect(loc.temp.listSync(), isEmpty);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
@@ -134,8 +175,13 @@ void main() {
 
     await expectLater(
       service.stage(out.bytes, 'wrong passphrase', currentSchema: schema),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.wrongPassphrase)),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.wrongPassphrase,
+        ),
+      ),
     );
     expect(await dump(db), before);
   }, timeout: const Timeout(Duration(seconds: 60)));
@@ -149,26 +195,50 @@ void main() {
     flipped[flipped.length - 40] ^= 0x01;
     await expectLater(
       service.stage(flipped, pass, currentSchema: schema),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.corrupted)),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.corrupted,
+        ),
+      ),
     );
 
-    final truncated = Uint8List.sublistView(out.bytes, 0, out.bytes.length - 100);
+    final truncated = Uint8List.sublistView(
+      out.bytes,
+      0,
+      out.bytes.length - 100,
+    );
     await expectLater(
       service.stage(truncated, pass, currentSchema: schema),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.corrupted)),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.corrupted,
+        ),
+      ),
     );
 
     await expectLater(
-      service.stage(Uint8List.fromList(List.filled(200, 7)), pass,
-          currentSchema: schema),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.notABackup)),
+      service.stage(
+        Uint8List.fromList(List.filled(200, 7)),
+        pass,
+        currentSchema: schema,
+      ),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.notABackup,
+        ),
+      ),
     );
     // Nothing staged on disk.
-    expect(loc.documents.listSync().map((e) => p.basename(e.path)),
-        isNot(contains(startsWith('.restore'))));
+    expect(
+      loc.documents.listSync().map((e) => p.basename(e.path)),
+      isNot(contains(startsWith('.restore'))),
+    );
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('backup from a newer schema is rejected', () async {
@@ -177,8 +247,13 @@ void main() {
     final out = await service.export(db, pass);
     await expectLater(
       service.stage(out.bytes, pass, currentSchema: schema - 1),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.newerSchema)),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.newerSchema,
+        ),
+      ),
     );
   }, timeout: const Timeout(Duration(seconds: 60)));
 
@@ -187,15 +262,20 @@ void main() {
     // The real v1 shape, from the drift_schemas snapshot.
     final old = DatabaseAtV1(NativeDatabase(v1));
     await old.customStatement(
-        "INSERT INTO medicines (name, times_of_day, start_date) "
-        "VALUES ('Old med', '[\"08:00\"]', 0)");
+      "INSERT INTO medicines (name, times_of_day, start_date) "
+      "VALUES ('Old med', '[\"08:00\"]', 0)",
+    );
     await old.close();
-    final zip = packBackup(BackupContents(
-      schemaVersion: 1,
-      createdAt: DateTime(2025),
-      db: await v1.readAsBytes(),
-      attachments: {'x.pdf': Uint8List.fromList([5, 6])},
-    ));
+    final zip = packBackup(
+      BackupContents(
+        schemaVersion: 1,
+        createdAt: DateTime(2025),
+        db: await v1.readAsBytes(),
+        attachments: {
+          'x.pdf': Uint8List.fromList([5, 6]),
+        },
+      ),
+    );
     final bytes = await const BackupCrypto().encrypt(zip, pass);
 
     await seed(open());
@@ -204,7 +284,9 @@ void main() {
     final m = await live!.select(live!.medicines).getSingle();
     expect(m.name, 'Old med');
     expect(m.remarks, isNull); // v2 column added by the migration
-    expect(await files(), {'x.pdf': [5, 6]});
+    expect(await files(), {
+      'x.pdf': [5, 6],
+    });
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('failed open after swap puts the old data back', () async {
@@ -218,17 +300,27 @@ void main() {
     final staged = await service.stage(out.bytes, pass, currentSchema: schema);
     var calls = 0;
     await expectLater(
-      service.apply(staged, closeDb: closeLive, openAndVerify: () async {
-        open();
-        if (calls++ == 0) throw StateError('boom');
-      }),
-      throwsA(isA<BackupException>()
-          .having((e) => e.error, 'error', BackupError.restoreFailed)),
+      service.apply(
+        staged,
+        closeDb: closeLive,
+        openAndVerify: () async {
+          open();
+          if (calls++ == 0) throw StateError('boom');
+        },
+      ),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.error,
+          'error',
+          BackupError.restoreFailed,
+        ),
+      ),
     );
     expect(await dump(live!), before);
     expect(await files(), beforeFiles);
-    expect(
-        loc.documents.listSync().map((e) => p.basename(e.path)).toSet(),
-        {BackupLocations.dbName, 'attachments'});
+    expect(loc.documents.listSync().map((e) => p.basename(e.path)).toSet(), {
+      BackupLocations.dbName,
+      'attachments',
+    });
   }, timeout: const Timeout(Duration(seconds: 60)));
 }

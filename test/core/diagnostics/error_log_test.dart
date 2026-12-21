@@ -15,8 +15,11 @@ void main() {
 
   test('appends type, message and stack', () async {
     final log = ErrorLog(() async => dir);
-    await log.append(StateError('boom'), StackTrace.fromString('#0 main'),
-        at: DateTime.utc(2026, 1, 2, 3, 4, 5));
+    await log.append(
+      StateError('boom'),
+      StackTrace.fromString('#0 main'),
+      at: DateTime.utc(2026, 1, 2, 3, 4, 5),
+    );
     await log.append(const FormatException('bad'), null);
     final text = await (await log.readyFile())!.readAsString();
     expect(text, startsWith('--- 2026-01-02T03:04:05.000Z StateError\n'));
@@ -32,8 +35,7 @@ void main() {
     expect(text, contains('…'));
   });
 
-  test('file stays under the cap and keeps the newest whole entries',
-      () async {
+  test('file stays under the cap and keeps the newest whole entries', () async {
     final log = ErrorLog(() async => dir, maxChars: 400);
     for (var i = 0; i < 50; i++) {
       await log.append(Exception('error $i'), StackTrace.fromString('#0 f$i'));

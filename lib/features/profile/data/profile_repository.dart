@@ -9,9 +9,9 @@ class ProfileRepository {
 
   final AppDatabase _db;
 
-  Stream<Profile?> watch() => (_db.select(_db.profiles)
-        ..where((p) => p.id.equals(1)))
-      .watchSingleOrNull();
+  Stream<Profile?> watch() => (_db.select(
+    _db.profiles,
+  )..where((p) => p.id.equals(1))).watchSingleOrNull();
 
   /// Upserts the single profile row (id = 1); absent fields keep their value.
   Future<void> save(ProfilesCompanion profile) async {

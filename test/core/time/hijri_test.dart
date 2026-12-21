@@ -44,8 +44,11 @@ void main() {
     }
 
     test('ignores the time of day', () {
-      expect(toHijri(DateTime(2026, 12, 15, 23, 59)),
-          (year: 1448, month: 7, day: 6));
+      expect(toHijri(DateTime(2026, 12, 15, 23, 59)), (
+        year: 1448,
+        month: 7,
+        day: 6,
+      ));
     });
   });
 
@@ -59,8 +62,10 @@ void main() {
 
     test('English', () {
       expect(formatHijri(d, ar: false), '6 Rajab 1448 AH');
-      expect(formatHijri(DateTime(2026, 5, 27), ar: false),
-          '10 Dhu al-Hijjah 1447 AH');
+      expect(
+        formatHijri(DateTime(2026, 5, 27), ar: false),
+        '10 Dhu al-Hijjah 1447 AH',
+      );
     });
 
     test('short form drops the year', () {
@@ -69,12 +74,18 @@ void main() {
     });
 
     test('withHijri puts Hijri before Gregorian only when on', () {
-      expect(withHijri('Dec 15, 2026', d, ar: false, show: true),
-          '6 Rajab 1448 AH · Dec 15, 2026');
-      expect(withHijri('15 ديسمبر 2026', d, ar: true, show: true),
-          '6 رجب 1448 هـ · 15 ديسمبر 2026');
-      expect(withHijri('Dec 15, 2026', d, ar: false, show: false),
-          'Dec 15, 2026');
+      expect(
+        withHijri('Dec 15, 2026', d, ar: false, show: true),
+        '6 Rajab 1448 AH · Dec 15, 2026',
+      );
+      expect(
+        withHijri('15 ديسمبر 2026', d, ar: true, show: true),
+        '6 رجب 1448 هـ · 15 ديسمبر 2026',
+      );
+      expect(
+        withHijri('Dec 15, 2026', d, ar: false, show: false),
+        'Dec 15, 2026',
+      );
     });
   });
 

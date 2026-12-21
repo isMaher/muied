@@ -28,26 +28,32 @@ class RecordTypesNotifier extends Notifier<Set<RecordType>> {
   void clear() => state = const {};
 }
 
-final recordQueryProvider =
-    NotifierProvider<RecordQueryNotifier, String>(RecordQueryNotifier.new);
+final recordQueryProvider = NotifierProvider<RecordQueryNotifier, String>(
+  RecordQueryNotifier.new,
+);
 final recordTypesProvider =
     NotifierProvider<RecordTypesNotifier, Set<RecordType>>(
-        RecordTypesNotifier.new);
+      RecordTypesNotifier.new,
+    );
 
 /// Records matching the selected types, newest first, filtered by the query
 /// in Dart so Arabic and accented text match.
-final filteredRecordsProvider =
-    StreamProvider.autoDispose<List<Record>>((ref) {
+final filteredRecordsProvider = StreamProvider.autoDispose<List<Record>>((ref) {
   final types = ref.watch(recordTypesProvider);
   final query = normalizeForSearch(ref.watch(recordQueryProvider).trim());
   return ref
       .watch(recordsRepositoryProvider)
       .watchAll(types: types)
-      .map((all) => query.isEmpty ? all : all.where((r) => matchesQuery(r, query)).toList());
+      .map(
+        (all) => query.isEmpty
+            ? all
+            : all.where((r) => matchesQuery(r, query)).toList(),
+      );
 });
 
-final allRecordsCountProvider = StreamProvider.autoDispose<int>((ref) =>
-    ref.watch(recordsRepositoryProvider).watchAll().map((l) => l.length));
+final allRecordsCountProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(recordsRepositoryProvider).watchAll().map((l) => l.length),
+);
 
 bool matchesQuery(Record r, String normalizedQuery) {
   for (final field in [
@@ -64,15 +70,19 @@ bool matchesQuery(Record r, String normalizedQuery) {
   return false;
 }
 
-final recordProvider = StreamProvider.autoDispose.family<Record?, int>((ref, id) {
+final recordProvider = StreamProvider.autoDispose.family<Record?, int>((
+  ref,
+  id,
+) {
   // Re-emit whenever the list changes so detail reflects edits and deletes.
   final repo = ref.watch(recordsRepositoryProvider);
   return repo.watchAll().asyncMap((_) => repo.get(id));
 });
 
-final recordAttachmentsProvider =
-    StreamProvider.autoDispose.family<List<Attachment>, int>((ref, id) =>
-        ref.watch(recordsRepositoryProvider).watchAttachments(id));
+final recordAttachmentsProvider = StreamProvider.autoDispose
+    .family<List<Attachment>, int>(
+      (ref, id) => ref.watch(recordsRepositoryProvider).watchAttachments(id),
+    );
 
 String? _nn(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
 
@@ -91,7 +101,10 @@ class RecordsController extends Notifier<void> {
   }
 
   /// Best-effort file removal: a leftover file is better than a failed save.
-  Future<void> _deleteFiles(AttachmentStore store, Iterable<String> paths) async {
+  Future<void> _deleteFiles(
+    AttachmentStore store,
+    Iterable<String> paths,
+  ) async {
     for (final path in paths) {
       try {
         await store.delete(path);
@@ -129,23 +142,25 @@ class RecordsController extends Notifier<void> {
       for (final f in newFiles) {
         copied.add(await store.importFile(f.path, f.name));
       }
-      recordId = await repo.transaction(() => _writeRows(
-            id: id,
-            type: type,
-            title: title,
-            date: date,
-            hospital: hospital,
-            doctor: doctor,
-            notes: notes,
-            specialty: specialty,
-            complaint: complaint,
-            investigations: investigations,
-            diagnosis: diagnosis,
-            medication: medication,
-            newFiles: newFiles,
-            copied: copied,
-            removed: removed,
-          ));
+      recordId = await repo.transaction(
+        () => _writeRows(
+          id: id,
+          type: type,
+          title: title,
+          date: date,
+          hospital: hospital,
+          doctor: doctor,
+          notes: notes,
+          specialty: specialty,
+          complaint: complaint,
+          investigations: investigations,
+          diagnosis: diagnosis,
+          medication: medication,
+          newFiles: newFiles,
+          copied: copied,
+          removed: removed,
+        ),
+      );
     } catch (_) {
       await _deleteFiles(store, copied);
       rethrow;
@@ -174,35 +189,39 @@ class RecordsController extends Notifier<void> {
     final repo = ref.read(recordsRepositoryProvider);
     final int recordId;
     if (id == null) {
-      recordId = await repo.add(RecordsCompanion.insert(
-        type: type,
-        title: title,
-        date: date,
-        hospital: Value(hospital),
-        doctor: Value(doctor),
-        notes: Value(notes),
-        specialty: Value(_nn(specialty)),
-        complaint: Value(_nn(complaint)),
-        investigations: Value(_nn(investigations)),
-        diagnosis: Value(_nn(diagnosis)),
-        medication: Value(_nn(medication)),
-      ));
+      recordId = await repo.add(
+        RecordsCompanion.insert(
+          type: type,
+          title: title,
+          date: date,
+          hospital: Value(hospital),
+          doctor: Value(doctor),
+          notes: Value(notes),
+          specialty: Value(_nn(specialty)),
+          complaint: Value(_nn(complaint)),
+          investigations: Value(_nn(investigations)),
+          diagnosis: Value(_nn(diagnosis)),
+          medication: Value(_nn(medication)),
+        ),
+      );
     } else {
       final existing = await repo.get(id);
       if (existing == null) throw StateError('Record $id not found');
-      await repo.update(existing.copyWith(
-        type: type,
-        title: title,
-        date: date,
-        hospital: hospital,
-        doctor: doctor,
-        notes: notes,
-        specialty: Value(_nn(specialty)),
-        complaint: Value(_nn(complaint)),
-        investigations: Value(_nn(investigations)),
-        diagnosis: Value(_nn(diagnosis)),
-        medication: Value(_nn(medication)),
-      ));
+      await repo.update(
+        existing.copyWith(
+          type: type,
+          title: title,
+          date: date,
+          hospital: hospital,
+          doctor: doctor,
+          notes: notes,
+          specialty: Value(_nn(specialty)),
+          complaint: Value(_nn(complaint)),
+          investigations: Value(_nn(investigations)),
+          diagnosis: Value(_nn(diagnosis)),
+          medication: Value(_nn(medication)),
+        ),
+      );
       recordId = id;
     }
     for (final a in removed) {
@@ -210,16 +229,19 @@ class RecordsController extends Notifier<void> {
     }
     for (var i = 0; i < newFiles.length; i++) {
       final f = newFiles[i];
-      await repo.addAttachment(AttachmentsCompanion.insert(
-        recordId: recordId,
-        filePath: copied[i],
-        mimeType: Value(f.mimeType),
-        originalName: Value(f.name),
-      ));
+      await repo.addAttachment(
+        AttachmentsCompanion.insert(
+          recordId: recordId,
+          filePath: copied[i],
+          mimeType: Value(f.mimeType),
+          originalName: Value(f.name),
+        ),
+      );
     }
     return recordId;
   }
 }
 
-final recordsControllerProvider =
-    NotifierProvider<RecordsController, void>(RecordsController.new);
+final recordsControllerProvider = NotifierProvider<RecordsController, void>(
+  RecordsController.new,
+);

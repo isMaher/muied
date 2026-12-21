@@ -47,14 +47,19 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
   /// Form values when opened, to tell whether Back would drop changes.
   String? _initial;
 
-  List<TextEditingController> get _texts => [_title, _hospital, _doctor, _notes];
+  List<TextEditingController> get _texts => [
+    _title,
+    _hospital,
+    _doctor,
+    _notes,
+  ];
 
   String _snapshot() => [
-        for (final c in _texts) c.text,
-        _at?.millisecondsSinceEpoch,
-        _remind,
-        _recordId,
-      ].join('\u0000');
+    for (final c in _texts) c.text,
+    _at?.millisecondsSinceEpoch,
+    _remind,
+    _recordId,
+  ].join('\u0000');
 
   bool _isDirty() => _initial != null && _snapshot() != _initial;
 
@@ -138,7 +143,9 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
     final dateOk = unchanged || isFutureAppointment(_at, now);
     setState(() {
       _dateError = !dateOk;
-      _dateMessage = _at == null ? s.remindersRequired : s.remindersMustBeFuture;
+      _dateMessage = _at == null
+          ? s.remindersRequired
+          : s.remindersMustBeFuture;
     });
     if (!ok || !dateOk) return;
     final repo = ref.read(appointmentsRepositoryProvider);
@@ -178,8 +185,14 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
       builder: (c) => AlertDialog(
         content: Text(s.remindersDeleteConfirm),
         actions: [
-          TextButton(onPressed: () => c.pop(false), child: Text(s.remindersCancel)),
-          TextButton(onPressed: () => c.pop(true), child: Text(s.remindersDelete)),
+          TextButton(
+            onPressed: () => c.pop(false),
+            child: Text(s.remindersCancel),
+          ),
+          TextButton(
+            onPressed: () => c.pop(true),
+            child: Text(s.remindersDelete),
+          ),
         ],
       ),
     );
@@ -195,10 +208,10 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
 
   @override
   Widget build(BuildContext context) => DiscardChangesGuard(
-        isDirty: _isDirty,
-        listenable: Listenable.merge(_texts),
-        child: _page(context),
-      );
+    isDirty: _isDirty,
+    listenable: Listenable.merge(_texts),
+    child: _page(context),
+  );
 
   Widget _page(BuildContext context) {
     final s = context.l10n;
@@ -268,7 +281,10 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
                             label: s.remindersHospital,
                             controller: _hospital,
                           ),
-                          RemLabeledField(label: s.remindersDoctor, controller: _doctor),
+                          RemLabeledField(
+                            label: s.remindersDoctor,
+                            controller: _doctor,
+                          ),
                           RemDropdownField<int>(
                             label: s.remindersRemindBefore,
                             value: _remindOptions.contains(_remind)
@@ -319,7 +335,11 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
                   label: s.remindersCancel,
                   onPressed: () => Navigator.maybePop(context),
                 ),
-                RemButton(label: s.remindersSave, primary: true, onPressed: _save),
+                RemButton(
+                  label: s.remindersSave,
+                  primary: true,
+                  onPressed: _save,
+                ),
               ],
             ),
           ],

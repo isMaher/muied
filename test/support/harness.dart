@@ -26,31 +26,38 @@ Future<void> pumpPage(
   tester.view.physicalSize = const Size(360, 690);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final router = GoRouter(routes: [
-    GoRoute(path: '/', builder: (_, _) => page),
-    GoRoute(
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => page),
+      GoRoute(
         path: '/:a',
-        builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
-    GoRoute(
+        builder: (_, s) => Scaffold(body: Text('at ${s.uri}')),
+      ),
+      GoRoute(
         path: '/:a/:b',
-        builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
-    GoRoute(
+        builder: (_, s) => Scaffold(body: Text('at ${s.uri}')),
+      ),
+      GoRoute(
         path: '/:a/:b/:c',
-        builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
-  ]);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      appDatabaseProvider.overrideWithValue(db),
-      clockProvider.overrideWithValue(() => testNow),
-      ...overrides,
+        builder: (_, s) => Scaffold(body: Text('at ${s.uri}')),
+      ),
     ],
-    child: MaterialApp.router(
-      routerConfig: router,
-      locale: Locale(lang),
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(() => testNow),
+        ...overrides,
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: Locale(lang),
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+      ),
     ),
-  ));
+  );
   await settle(tester);
 }
 
@@ -58,7 +65,8 @@ Future<void> pumpPage(
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)));
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     await tester.pump();
   }
 }

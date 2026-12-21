@@ -22,9 +22,10 @@ class LockEmergencyPanel extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsetsDirectional.all(24),
           children: [
-            Text(s.sosTapToCall,
-                style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w600)),
+            Text(
+              s.sosTapToCall,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 16),
             for (final n in ref.watch(emergencyNumbersProvider).numbers)
               Padding(
@@ -39,7 +40,8 @@ class LockEmergencyPanel extends ConsumerWidget {
                     alignment: AlignmentDirectional.centerStart,
                   ),
                   onPressed: () => ref.read(uriLauncherProvider)(
-                      Uri(scheme: 'tel', path: n.number)),
+                    Uri(scheme: 'tel', path: n.number),
+                  ),
                   icon: const Icon(Icons.call),
                   label: Text('${n.number}  ·  ${n.label(ar: ar)}'),
                 ),

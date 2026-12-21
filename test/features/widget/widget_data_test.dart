@@ -107,27 +107,34 @@ void main() {
       final at14 = DateTime(2026, 12, 20, 14);
       final e = d.entryAt(at14)!;
       expect(e.at, at14);
-      expect(d.secondaryAt(e, at14.subtract(const Duration(minutes: 1))),
-          '14:00');
+      expect(
+        d.secondaryAt(e, at14.subtract(const Duration(minutes: 1))),
+        '14:00',
+      );
       expect(d.secondaryAt(e, at14), 'Due now · 14:00');
       final plus2 = at14.add(const Duration(minutes: 2));
       expect(d.entryAt(plus2)!.at, at14);
       expect(d.entryAt(at14.add(const Duration(minutes: 59)))!.at, at14);
-      expect(d.entryAt(at14.add(const Duration(minutes: 61)))!.secondary,
-          '18:00');
+      expect(
+        d.entryAt(at14.add(const Duration(minutes: 61)))!.secondary,
+        '18:00',
+      );
     });
 
-    test('built after the time: the due dose is kept, a logged one is not',
-        () {
+    test('built after the time: the due dose is kept, a logged one is not', () {
       final plus2 = DateTime(2026, 12, 20, 15, 2);
-      final meds = [med('A', times: ['15:00'])];
+      final meds = [
+        med('A', times: ['15:00']),
+      ];
       final due = build(meds, at: plus2);
       expect(due.entryAt(plus2)!.at, DateTime(2026, 12, 20, 15));
       expect(due.secondaryAt(due.entryAt(plus2)!, plus2), 'Due now · 15:00');
       for (final skipped in [false, true]) {
-        final logged = build(meds,
-            at: plus2,
-            logs: [log(1, DateTime(2026, 12, 20, 15), skipped: skipped)]);
+        final logged = build(
+          meds,
+          at: plus2,
+          logs: [log(1, DateTime(2026, 12, 20, 15), skipped: skipped)],
+        );
         expect(logged.entryAt(plus2), isNull);
         expect(logged.entries.single.at, DateTime(2026, 12, 21, 15));
       }
@@ -142,8 +149,11 @@ void main() {
         med('B', id: 2, times: ['15:30']),
       ];
       expect(build(meds, at: now).entryAt(now)!.primary, 'A');
-      final after = build(meds,
-          at: now, logs: [log(1, DateTime(2026, 12, 20, 15))]);
+      final after = build(
+        meds,
+        at: now,
+        logs: [log(1, DateTime(2026, 12, 20, 15))],
+      );
       expect(after.entryAt(now)!.primary, 'B');
     });
 

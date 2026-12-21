@@ -33,19 +33,36 @@ void paintMuiedMark(
   canvas.saveLayer(Rect.fromLTWH(0, 0, s, s), Paint());
   // Document.
   canvas.drawRRect(
-    RRect.fromLTRBR(s * 0.27, s * 0.25, s * 0.73, s * 0.83, Radius.circular(s * 0.07)),
+    RRect.fromLTRBR(
+      s * 0.27,
+      s * 0.25,
+      s * 0.73,
+      s * 0.83,
+      Radius.circular(s * 0.07),
+    ),
     stroke,
   );
   // Two lines.
-  canvas.drawLine(Offset(s * 0.38, s * 0.54), Offset(s * 0.62, s * 0.54), stroke);
-  canvas.drawLine(Offset(s * 0.38, s * 0.67), Offset(s * 0.52, s * 0.67), stroke);
+  canvas.drawLine(
+    Offset(s * 0.38, s * 0.54),
+    Offset(s * 0.62, s * 0.54),
+    stroke,
+  );
+  canvas.drawLine(
+    Offset(s * 0.38, s * 0.67),
+    Offset(s * 0.52, s * 0.67),
+    stroke,
+  );
   // Paperclip over the top edge; knock out the document line under it.
   final clip = Path()
     ..moveTo(s * 0.55, s * 0.33)
     ..lineTo(s * 0.55, s * 0.19)
     ..arcToPoint(Offset(s * 0.63, s * 0.19), radius: Radius.circular(s * 0.04))
     ..lineTo(s * 0.63, s * 0.36)
-    ..arcToPoint(Offset(s * 0.495, s * 0.36), radius: Radius.circular(s * 0.0675))
+    ..arcToPoint(
+      Offset(s * 0.495, s * 0.36),
+      radius: Radius.circular(s * 0.0675),
+    )
     ..lineTo(s * 0.495, s * 0.22);
   canvas.drawPath(
     clip,
@@ -109,11 +126,11 @@ class _MarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => paintMuiedMark(
-        canvas,
-        Offset.zero & size,
-        foreground: foreground,
-        background: background,
-      );
+    canvas,
+    Offset.zero & size,
+    foreground: foreground,
+    background: background,
+  );
 
   @override
   bool shouldRepaint(_MarkPainter old) =>

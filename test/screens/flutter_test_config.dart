@@ -16,7 +16,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 Future<void> loadAppFonts() async {
   final manifest = json.decode(
-          await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+    await rootBundle.loadString('FontManifest.json'),
+  ) as List<dynamic>;
   for (final entry in manifest.cast<Map<String, dynamic>>()) {
     final family = entry['family'] as String;
     final loader = FontLoader(family);

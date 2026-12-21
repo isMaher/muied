@@ -32,7 +32,8 @@ class EmptyState extends StatelessWidget {
     final c = context.colors;
     final artSize = compact ? 72.0 : 112.0;
     return Padding(
-      padding: padding ??
+      padding:
+          padding ??
           EdgeInsetsDirectional.symmetric(
             horizontal: Space.x3,
             vertical: compact ? Space.l : Space.x3,
@@ -57,8 +58,10 @@ class EmptyState extends StatelessWidget {
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: (compact ? MuiedType.label : MuiedType.body)
-                  .copyWith(color: c.inkMuted, fontWeight: FontWeight.w400),
+              style: (compact ? MuiedType.label : MuiedType.body).copyWith(
+                color: c.inkMuted,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
           if (actionLabel != null) ...[
@@ -106,7 +109,13 @@ class EmptyArtPainter extends CustomPainter {
     switch (art) {
       case EmptyArt.records:
         canvas.drawRRect(
-          RRect.fromLTRBR(s * 0.30, s * 0.24, s * 0.70, s * 0.80, Radius.circular(s * 0.06)),
+          RRect.fromLTRBR(
+            s * 0.30,
+            s * 0.24,
+            s * 0.70,
+            s * 0.80,
+            Radius.circular(s * 0.06),
+          ),
           ln,
         );
         canvas.drawLine(p(0.39, 0.50), p(0.61, 0.50), ln);
@@ -131,8 +140,15 @@ class EmptyArtPainter extends CustomPainter {
         canvas.drawLine(p(0.64, 0.78), p(0.68, 0.84), ln);
       case EmptyArt.chat:
         final bubble = Path()
-          ..addRRect(RRect.fromLTRBR(
-              s * 0.24, s * 0.28, s * 0.76, s * 0.68, Radius.circular(s * 0.09)))
+          ..addRRect(
+            RRect.fromLTRBR(
+              s * 0.24,
+              s * 0.28,
+              s * 0.76,
+              s * 0.68,
+              Radius.circular(s * 0.09),
+            ),
+          )
           ..moveTo(s * 0.36, s * 0.68)
           ..lineTo(s * 0.36, s * 0.80)
           ..lineTo(s * 0.48, s * 0.68);
@@ -144,5 +160,8 @@ class EmptyArtPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(EmptyArtPainter old) =>
-      old.art != art || old.line != line || old.accent != accent || old.soft != soft;
+      old.art != art ||
+      old.line != line ||
+      old.accent != accent ||
+      old.soft != soft;
 }

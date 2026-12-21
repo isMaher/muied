@@ -33,14 +33,16 @@ class RecordsPage extends ConsumerWidget {
       title: s.recordsTitle,
       bottom: isEmpty || total == null
           ? null
-          : RecordsBottomActionBar(children: [
-              ThinButton(
-                key: const ValueKey('records-add'),
-                label: s.recordsAdd,
-                kind: ThinButtonKind.primary,
-                onPressed: add,
-              ),
-            ]),
+          : RecordsBottomActionBar(
+              children: [
+                ThinButton(
+                  key: const ValueKey('records-add'),
+                  label: s.recordsAdd,
+                  kind: ThinButtonKind.primary,
+                  onPressed: add,
+                ),
+              ],
+            ),
       body: isEmpty
           ? RecordsEmptyState(
               title: s.recordsEmptyTitle,
@@ -72,10 +74,13 @@ class RecordsPage extends ConsumerWidget {
                       key: const ValueKey('records-error'),
                       child: Padding(
                         padding: const EdgeInsets.all(Space.xl),
-                        child: Text(s.recordsLoadError,
-                            textAlign: TextAlign.center,
-                            style: MuiedType.body
-                                .copyWith(color: MuiedColors.of(context).inkMuted)),
+                        child: Text(
+                          s.recordsLoadError,
+                          textAlign: TextAlign.center,
+                          style: MuiedType.body.copyWith(
+                            color: MuiedColors.of(context).inkMuted,
+                          ),
+                        ),
                       ),
                     ),
                     data: (list) => list.isEmpty
@@ -117,8 +122,9 @@ class _SearchAndFilter extends ConsumerStatefulWidget {
 }
 
 class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
-  late final _controller =
-      TextEditingController(text: ref.read(recordQueryProvider));
+  late final _controller = TextEditingController(
+    text: ref.read(recordQueryProvider),
+  );
   Timer? _debounce;
 
   @override
@@ -130,8 +136,10 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
 
   void _onChanged(String value) {
     _debounce?.cancel();
-    _debounce = Timer(searchDebounce,
-        () => ref.read(recordQueryProvider.notifier).set(value));
+    _debounce = Timer(
+      searchDebounce,
+      () => ref.read(recordQueryProvider.notifier).set(value),
+    );
   }
 
   void _clear() {
@@ -155,7 +163,11 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
     final c = MuiedColors.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
-          Space.screen, Space.xl, Space.screen, Space.s),
+        Space.screen,
+        Space.xl,
+        Space.screen,
+        Space.s,
+      ),
       child: Column(
         children: [
           TextField(
@@ -179,7 +191,9 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
                       ),
               ),
               contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: Space.l, vertical: Space.m + 2),
+                horizontal: Space.l,
+                vertical: Space.m + 2,
+              ),
             ),
           ),
           const SizedBox(height: Space.m),
@@ -220,29 +234,31 @@ class _MonthGroupedList extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         for (final (month, items) in groups)
-          SliverMainAxisGroup(slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _MonthHeaderDelegate(
-                label: s.formatMonth(month),
-                color: c.background,
-                textColor: c.inkMuted,
-                lineColor: c.line,
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _MonthHeaderDelegate(
+                  label: s.formatMonth(month),
+                  color: c.background,
+                  textColor: c.inkMuted,
+                  lineColor: c.line,
+                ),
               ),
-            ),
-            SliverList.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => Divider(
-                height: 1,
-                thickness: 1,
-                color: c.line,
-                indent: Space.screen + 40 + Space.m,
-                endIndent: Space.screen,
+              SliverList.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, _) => Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: c.line,
+                  indent: Space.screen + 40 + Space.m,
+                  endIndent: Space.screen,
+                ),
+                itemBuilder: (_, i) =>
+                    RecordTile(record: items[i], onTap: () => onOpen(items[i])),
               ),
-              itemBuilder: (_, i) =>
-                  RecordTile(record: items[i], onTap: () => onOpen(items[i])),
-            ),
-          ]),
+            ],
+          ),
         const SliverToBoxAdapter(child: SizedBox(height: Space.xxl)),
       ],
     );
@@ -276,9 +292,13 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
       ),
       child: Semantics(
         header: true,
-        child: Text(label,
-            style: MuiedType.label
-                .copyWith(color: textColor, fontWeight: FontWeight.w600)),
+        child: Text(
+          label,
+          style: MuiedType.label.copyWith(
+            color: textColor,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }

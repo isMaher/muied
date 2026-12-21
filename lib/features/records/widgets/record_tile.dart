@@ -33,44 +33,59 @@ class RecordTile extends StatelessWidget {
       container: true,
       button: true,
       child: InkWell(
-      key: ValueKey('record-${record.id}'),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: Space.screen, vertical: Space.m),
-        child: Row(
-          children: [
-            RecordTypeGlyph(type: record.type),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(record.title,
+        key: ValueKey('record-${record.id}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: Space.screen,
+            vertical: Space.m,
+          ),
+          child: Row(
+            children: [
+              RecordTypeGlyph(type: record.type),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      record.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: MuiedType.body.copyWith(
-                          color: c.ink, fontWeight: FontWeight.w600)),
-                  Text(sub,
+                        color: c.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MuiedType.label
-                          .copyWith(color: c.inkMuted, fontWeight: FontWeight.w400)),
-                ],
+                      style: MuiedType.label.copyWith(
+                        color: c.inkMuted,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: Space.m),
-            Consumer(
-              builder: (context, ref, _) => Text(
-                  dateWithHijri(context, ref, record.date,
-                      s.formatShort(record.date),
-                      withYear: false),
-                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
-            ),
-          ],
+              const SizedBox(width: Space.m),
+              Consumer(
+                builder: (context, ref, _) => Text(
+                  dateWithHijri(
+                    context,
+                    ref,
+                    record.date,
+                    s.formatShort(record.date),
+                    withYear: false,
+                  ),
+                  style: MuiedType.caption.copyWith(color: c.inkMuted),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }

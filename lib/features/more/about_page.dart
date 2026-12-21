@@ -60,19 +60,25 @@ class AboutPage extends ConsumerWidget {
           const SizedBox(height: Space.s),
           const Center(child: _AppMark(size: 88)),
           const SizedBox(height: Space.l),
-          Text(l.appName,
-              textAlign: TextAlign.center,
-              style: MuiedType.display.copyWith(color: c.ink)),
+          Text(
+            l.appName,
+            textAlign: TextAlign.center,
+            style: MuiedType.display.copyWith(color: c.ink),
+          ),
           if (version != null) ...[
             const SizedBox(height: Space.xs),
-            Text(l.aboutVersion(version),
-                key: const Key('aboutVersion'),
-                textAlign: TextAlign.center,
-                style: MuiedType.label.copyWith(color: c.inkMuted)),
+            Text(
+              l.aboutVersion(version),
+              key: const Key('aboutVersion'),
+              textAlign: TextAlign.center,
+              style: MuiedType.label.copyWith(color: c.inkMuted),
+            ),
           ],
           const SizedBox(height: Space.x3),
-          Text(l.aboutPurpose,
-              style: MuiedType.body.copyWith(color: c.ink, height: 1.6)),
+          Text(
+            l.aboutPurpose,
+            style: MuiedType.body.copyWith(color: c.ink, height: 1.6),
+          ),
           const SizedBox(height: Space.l),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,9 +86,10 @@ class AboutPage extends ConsumerWidget {
               Icon(Icons.lock_outline, size: 20, color: c.primary),
               const SizedBox(width: Space.m),
               Expanded(
-                child: Text(l.aboutPrivacy,
-                    style: MuiedType.body
-                        .copyWith(color: c.ink, height: 1.6)),
+                child: Text(
+                  l.aboutPrivacy,
+                  style: MuiedType.body.copyWith(color: c.ink, height: 1.6),
+                ),
               ),
             ],
           ),
@@ -97,38 +104,48 @@ class AboutPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.aboutCredit,
-                      style: MuiedType.label
-                          .copyWith(color: c.inkMuted, height: 1.7)),
+                  Text(
+                    l.aboutCredit,
+                    style: MuiedType.label.copyWith(
+                      color: c.inkMuted,
+                      height: 1.7,
+                    ),
+                  ),
                   const SizedBox(height: Space.m),
-                  Text(l.aboutNotAffiliated,
-                      style: MuiedType.label
-                          .copyWith(color: c.inkMuted, height: 1.7)),
+                  Text(
+                    l.aboutNotAffiliated,
+                    style: MuiedType.label.copyWith(
+                      color: c.inkMuted,
+                      height: 1.7,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: Space.xxl),
-          KitGroup(children: [
-            KitRow(
-              key: const Key('aboutLicences'),
-              icon: Icons.description_outlined,
-              title: l.aboutLicences,
-              trailing: const KitChevron(),
-              onTap: () {
-                registerFontLicences();
-                showLicensePage(
-                  context: context,
-                  applicationName: l.appName,
-                  applicationVersion: version,
-                  applicationIcon: const Padding(
-                    padding: EdgeInsetsDirectional.all(Space.m),
-                    child: _AppMark(size: 48),
-                  ),
-                );
-              },
-            ),
-          ]),
+          KitGroup(
+            children: [
+              KitRow(
+                key: const Key('aboutLicences'),
+                icon: Icons.description_outlined,
+                title: l.aboutLicences,
+                trailing: const KitChevron(),
+                onTap: () {
+                  registerFontLicences();
+                  showLicensePage(
+                    context: context,
+                    applicationName: l.appName,
+                    applicationVersion: version,
+                    applicationIcon: const Padding(
+                      padding: EdgeInsetsDirectional.all(Space.m),
+                      child: _AppMark(size: 48),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -162,13 +179,17 @@ class _MarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final u = s.width / 100;
     canvas.drawRRect(
-        RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(24 * u)),
-        Paint()..color = bg);
+      RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(24 * u)),
+      Paint()..color = bg,
+    );
     final white = Paint()..color = Colors.white;
     canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(28 * u, 22 * u, 44 * u, 58 * u), Radius.circular(8 * u)),
-        white);
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(28 * u, 22 * u, 44 * u, 58 * u),
+        Radius.circular(8 * u),
+      ),
+      white,
+    );
     final line = Paint()
       ..color = bg
       ..strokeWidth = 4 * u
@@ -183,11 +204,17 @@ class _MarkPainter extends CustomPainter {
     final path = Path()
       ..moveTo(62 * u, 36 * u)
       ..lineTo(62 * u, 20 * u)
-      ..arcToPoint(Offset(52 * u, 20 * u),
-          radius: Radius.circular(5 * u), clockwise: false)
+      ..arcToPoint(
+        Offset(52 * u, 20 * u),
+        radius: Radius.circular(5 * u),
+        clockwise: false,
+      )
       ..lineTo(52 * u, 38 * u)
-      ..arcToPoint(Offset(62 * u, 38 * u),
-          radius: Radius.circular(5 * u), clockwise: true);
+      ..arcToPoint(
+        Offset(62 * u, 38 * u),
+        radius: Radius.circular(5 * u),
+        clockwise: true,
+      );
     canvas.drawPath(path, clip);
   }
 

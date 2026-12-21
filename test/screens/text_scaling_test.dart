@@ -10,8 +10,9 @@ import 'screens_harness.dart';
 void main() {
   for (final screen in Screen.values) {
     for (final lang in ['en', 'ar']) {
-      testWidgets('${screen.name} at 200% text has no overflow ($lang)',
-          (tester) async {
+      testWidgets('${screen.name} at 200% text has no overflow ($lang)', (
+        tester,
+      ) async {
         // Describe each error while its element is still mounted.
         final errors = <String>[];
         final cut = <String>{};
@@ -39,11 +40,14 @@ void main() {
         }
         final messages = [
           for (final e in errors)
-            e.split('\n').where((l) {
-              return l.contains('overflowed') ||
-                  l.contains('error-causing widget') ||
-                  l.contains('file://');
-            }).join('\n'),
+            e
+                .split('\n')
+                .where((l) {
+                  return l.contains('overflowed') ||
+                      l.contains('error-causing widget') ||
+                      l.contains('file://');
+                })
+                .join('\n'),
         ];
         expect(messages, isEmpty, reason: messages.join('\n---\n'));
         expect(cut, isEmpty, reason: cut.join('\n'));
@@ -58,7 +62,9 @@ void main() {
 Iterable<String> cutTitles(WidgetTester tester) sync* {
   final filters = find
       .descendant(
-          of: find.byType(RemSegmentedFilter), matching: find.byType(RichText))
+        of: find.byType(RemSegmentedFilter),
+        matching: find.byType(RichText),
+      )
       .evaluate()
       .map((e) => e.renderObject)
       .toSet();

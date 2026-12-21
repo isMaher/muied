@@ -28,29 +28,30 @@ class RecordsRepository {
   Future<T> transaction<T>(Future<T> Function() action) =>
       _db.transaction(action);
 
-  Future<Record?> get(int id) => (_db.select(_db.records)
-        ..where((r) => r.id.equals(id)))
-      .getSingleOrNull();
+  Future<Record?> get(int id) => (_db.select(
+    _db.records,
+  )..where((r) => r.id.equals(id))).getSingleOrNull();
 
   Future<int> add(RecordsCompanion record) =>
       _db.into(_db.records).insert(record);
 
   Future<void> update(Record record) async {
-    await (_db.update(_db.records)..where((r) => r.id.equals(record.id)))
-        .write(RecordsCompanion(
-      type: Value(record.type),
-      title: Value(record.title),
-      date: Value(record.date),
-      hospital: Value(record.hospital),
-      doctor: Value(record.doctor),
-      notes: Value(record.notes),
-      specialty: Value(record.specialty),
-      complaint: Value(record.complaint),
-      investigations: Value(record.investigations),
-      diagnosis: Value(record.diagnosis),
-      medication: Value(record.medication),
-      updatedAt: Value(DateTime.now()),
-    ));
+    await (_db.update(_db.records)..where((r) => r.id.equals(record.id))).write(
+      RecordsCompanion(
+        type: Value(record.type),
+        title: Value(record.title),
+        date: Value(record.date),
+        hospital: Value(record.hospital),
+        doctor: Value(record.doctor),
+        notes: Value(record.notes),
+        specialty: Value(record.specialty),
+        complaint: Value(record.complaint),
+        investigations: Value(record.investigations),
+        diagnosis: Value(record.diagnosis),
+        medication: Value(record.medication),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<void> delete(int id) async {

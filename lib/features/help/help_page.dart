@@ -29,20 +29,22 @@ class HelpPage extends StatelessWidget {
       title: s.helpTitle,
       child: KitList(
         children: [
-          KitGroup(children: [
-            _FaqTile(
-              faq: first,
-              extra: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: KitSecondaryButton(
-                  key: const Key('helpOpenCheck'),
-                  label: s.helpOpenCheck,
-                  onPressed: () => context.push('/more/reminder-check'),
+          KitGroup(
+            children: [
+              _FaqTile(
+                faq: first,
+                extra: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: KitSecondaryButton(
+                    key: const Key('helpOpenCheck'),
+                    label: s.helpOpenCheck,
+                    onPressed: () => context.push('/more/reminder-check'),
+                  ),
                 ),
               ),
-            ),
-            for (final f in rest) _FaqTile(faq: f),
-          ]),
+              for (final f in rest) _FaqTile(faq: f),
+            ],
+          ),
         ],
       ),
     );
@@ -62,21 +64,24 @@ class _FaqTile extends StatelessWidget {
       collapsedShape: const Border(),
       iconColor: c.primary,
       collapsedIconColor: c.inkMuted,
-      tilePadding:
-          const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
+      tilePadding: const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
       childrenPadding: const EdgeInsetsDirectional.fromSTEB(
-          Space.l, 0, Space.l, Space.l),
+        Space.l,
+        0,
+        Space.l,
+        Space.l,
+      ),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      title: Text(faq.q,
-          style: MuiedType.body
-              .copyWith(fontWeight: FontWeight.w600, color: c.ink)),
+      title: Text(
+        faq.q,
+        style: MuiedType.body.copyWith(
+          fontWeight: FontWeight.w600,
+          color: c.ink,
+        ),
+      ),
       children: [
-        Text(faq.a,
-            style: MuiedType.body.copyWith(color: c.ink, height: 1.6)),
-        if (extra != null) ...[
-          const SizedBox(height: Space.m),
-          extra!,
-        ],
+        Text(faq.a, style: MuiedType.body.copyWith(color: c.ink, height: 1.6)),
+        if (extra != null) ...[const SizedBox(height: Space.m), extra!],
       ],
     );
   }

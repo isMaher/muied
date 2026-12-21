@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 
 /// Width of the widest word of [text] in [style] at the context's text
 /// scale: the narrowest box it fits without breaking a word.
-double longestWordWidth(BuildContext context, String text, TextStyle? style,
-    {TextDirection? textDirection}) {
+double longestWordWidth(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  TextDirection? textDirection,
+}) {
   final painter = TextPainter(
     text: TextSpan(
-        text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
     textDirection: textDirection ?? Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
     locale: Localizations.maybeLocaleOf(context),
@@ -31,8 +37,12 @@ TextScaler fitWordsScaler(
   if (!maxWidth.isFinite || maxWidth <= 0) return scaler;
   var ratio = 1.0;
   for (final (text, style) in texts) {
-    final word = longestWordWidth(context, text, style,
-        textDirection: textDirection);
+    final word = longestWordWidth(
+      context,
+      text,
+      style,
+      textDirection: textDirection,
+    );
     if (word > maxWidth) ratio = math.min(ratio, maxWidth / word);
   }
   return scaledBy(scaler, ratio);
@@ -78,8 +88,12 @@ class FitWords extends StatelessWidget {
         overflow: overflow,
         textAlign: textAlign,
         textDirection: textDirection,
-        textScaler: fitWordsScaler(context, [(data, style)], box.maxWidth,
-            textDirection: textDirection),
+        textScaler: fitWordsScaler(
+          context,
+          [(data, style)],
+          box.maxWidth,
+          textDirection: textDirection,
+        ),
       ),
     );
   }

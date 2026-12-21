@@ -33,7 +33,8 @@ class BackupException implements Exception {
   final String? detail;
 
   @override
-  String toString() => 'BackupException(${error.name}${detail == null ? '' : ': $detail'})';
+  String toString() =>
+      'BackupException(${error.name}${detail == null ? '' : ': $detail'})';
 }
 
 /// Passphrase encryption for backup files.
@@ -88,7 +89,10 @@ Uint8List _random(int n) {
 }
 
 Future<({List<int> key, List<int> check})> _derive(
-    String passphrase, List<int> salt, int iterations) async {
+  String passphrase,
+  List<int> salt,
+  int iterations,
+) async {
   final kdf = DartPbkdf2(
     macAlgorithm: const DartHmac(DartSha256()),
     iterations: iterations,
@@ -106,7 +110,10 @@ Future<({List<int> key, List<int> check})> _derive(
 }
 
 Future<Uint8List> _encrypt(
-    Uint8List plain, String passphrase, int iterations) async {
+  Uint8List plain,
+  String passphrase,
+  int iterations,
+) async {
   if (iterations < BackupCrypto.minIterations) {
     throw ArgumentError.value(iterations, 'iterations', 'too low');
   }
@@ -151,10 +158,8 @@ Future<Uint8List> _decrypt(Uint8List data, String passphrase) async {
   }
   final iterations = ByteData.sublistView(data, 10, 14).getUint32(0);
   final saltLen = data[14];
-  final headerLen = fixed +
-      saltLen +
-      BackupCrypto.nonceLength +
-      BackupCrypto.checkLength;
+  final headerLen =
+      fixed + saltLen + BackupCrypto.nonceLength + BackupCrypto.checkLength;
   if (iterations < BackupCrypto.minIterations ||
       iterations > BackupCrypto.maxIterations ||
       saltLen < 16 ||
@@ -181,8 +186,11 @@ Future<Uint8List> _decrypt(Uint8List data, String passphrase) async {
     mac: Mac(body.sublist(body.length - BackupCrypto.tagLength)),
   );
   try {
-    final clear = await DartAesGcm.with256bits()
-        .decrypt(box, secretKey: SecretKey(d.key), aad: header);
+    final clear = await DartAesGcm.with256bits().decrypt(
+      box,
+      secretKey: SecretKey(d.key),
+      aad: header,
+    );
     return Uint8List.fromList(clear);
   } on SecretBoxAuthenticationError {
     throw const BackupException(BackupError.corrupted, 'tag');

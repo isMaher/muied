@@ -59,17 +59,13 @@ class WidgetSync {
     // all, which reopen the database.
     final clock = c.read(clockProvider);
     StreamSubscription<Object?>? doses;
-    c.listen<MedicinesRepository>(
-      medicinesRepositoryProvider,
-      (_, repo) {
-        unawaited(doses?.cancel());
-        doses = repo
-            .watchDosesForDay(clock())
-            .skip(1)
-            .listen((_) => _refreshNow(), onError: (Object _) {});
-      },
-      fireImmediately: true,
-    );
+    c.listen<MedicinesRepository>(medicinesRepositoryProvider, (_, repo) {
+      unawaited(doses?.cancel());
+      doses = repo
+          .watchDosesForDay(clock())
+          .skip(1)
+          .listen((_) => _refreshNow(), onError: (Object _) {});
+    }, fireImmediately: true);
     HomeWidget.launches(routeForWidgetUri).listen(
       (route) => c.read(routerProvider).go(route),
       onError: (Object _) {},

@@ -52,10 +52,17 @@ class AttachmentCipher {
       Isolate.run(() async {
         final rnd = Random.secure();
         final nonce = List<int>.generate(_nonceLength, (_) => rnd.nextInt(256));
-        final box = await AesGcm.with256bits()
-            .encrypt(plain, secretKey: SecretKey(key), nonce: nonce);
-        return Uint8List.fromList(
-            [...magic, ...box.nonce, ...box.cipherText, ...box.mac.bytes]);
+        final box = await AesGcm.with256bits().encrypt(
+          plain,
+          secretKey: SecretKey(key),
+          nonce: nonce,
+        );
+        return Uint8List.fromList([
+          ...magic,
+          ...box.nonce,
+          ...box.cipherText,
+          ...box.mac.bytes,
+        ]);
       });
 
   /// Decrypts [data]; throws when it was changed or the key is wrong.
@@ -70,8 +77,10 @@ class AttachmentCipher {
           nonce: data.sublist(magic.length, nonceEnd),
           mac: Mac(data.sublist(data.length - _macLength)),
         );
-        final plain = await AesGcm.with256bits()
-            .decrypt(box, secretKey: SecretKey(key));
+        final plain = await AesGcm.with256bits().decrypt(
+          box,
+          secretKey: SecretKey(key),
+        );
         return Uint8List.fromList(plain);
       });
 }
@@ -81,10 +90,11 @@ class LocalAttachmentStore implements AttachmentStore {
     Future<Directory> Function()? rootProvider,
     Future<Directory> Function()? tempProvider,
     Future<List<int>> Function()? keyProvider,
-  })  : _rootProvider = rootProvider ?? getApplicationDocumentsDirectory,
-        _tempProvider = tempProvider ?? getTemporaryDirectory,
-        _keyProvider = keyProvider ??
-            (() async => (await Vault.keys()).fileKey.extractBytes());
+  }) : _rootProvider = rootProvider ?? getApplicationDocumentsDirectory,
+       _tempProvider = tempProvider ?? getTemporaryDirectory,
+       _keyProvider =
+           keyProvider ??
+           (() async => (await Vault.keys()).fileKey.extractBytes());
 
   final Future<Directory> Function() _rootProvider;
   final Future<Directory> Function() _tempProvider;
@@ -143,10 +153,15 @@ class LocalAttachmentStore implements AttachmentStore {
   }
 
   Future<void> _writeEncrypted(
-      String path, List<int> plain, List<int> key) async {
+    String path,
+    List<int> plain,
+    List<int> key,
+  ) async {
     final tmp = File('$path$_tmpSuffix');
-    await tmp.writeAsBytes(await AttachmentCipher.encrypt(plain, key),
-        flush: true);
+    await tmp.writeAsBytes(
+      await AttachmentCipher.encrypt(plain, key),
+      flush: true,
+    );
     await tmp.rename(path);
   }
 
@@ -154,7 +169,9 @@ class LocalAttachmentStore implements AttachmentStore {
   Future<String> importFile(String sourcePath, String originalName) async {
     await ensureReady();
     final dir = await _dir();
-    final ext = p.extension(originalName.isNotEmpty ? originalName : sourcePath);
+    final ext = p.extension(
+      originalName.isNotEmpty ? originalName : sourcePath,
+    );
     final name = '${DateTime.now().microsecondsSinceEpoch}_${_counter++}$ext';
     final plain = await File(sourcePath).readAsBytes();
     await _writeEncrypted(p.join(dir.path, name), plain, await _keyProvider());
@@ -172,7 +189,9 @@ class LocalAttachmentStore implements AttachmentStore {
     await ensureReady();
     final file = File(p.join((await _dir()).path, relativePath));
     return AttachmentCipher.decrypt(
-        await file.readAsBytes(), await _keyProvider());
+      await file.readAsBytes(),
+      await _keyProvider(),
+    );
   }
 
   @override
@@ -200,10 +219,12 @@ class LocalAttachmentStore implements AttachmentStore {
 /// Overridable in tests.
 final attachmentOpenerProvider =
     Provider<Future<void> Function(File file, String name)>(
-        (ref) => (file, name) async {
-              final bytes = await file.readAsBytes();
-              await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
-            });
+      (ref) => (file, name) async {
+        final bytes = await file.readAsBytes();
+        await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+      },
+    );
 
-final attachmentStoreProvider =
-    Provider<AttachmentStore>((ref) => LocalAttachmentStore());
+final attachmentStoreProvider = Provider<AttachmentStore>(
+  (ref) => LocalAttachmentStore(),
+);

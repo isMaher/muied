@@ -19,18 +19,27 @@ import 'emergency_card_view.dart';
 /// Shares a PNG with a short instruction; overridable in tests.
 final cardImageSharerProvider =
     Provider<Future<void> Function(Uint8List png, String text)>(
-        (ref) => (png, text) => SharePlus.instance.share(ShareParams(
+      (ref) =>
+          (png, text) => SharePlus.instance.share(
+            ShareParams(
               text: text,
               files: [
-                XFile.fromData(png,
-                    mimeType: 'image/png', name: 'emergency-card.png')
+                XFile.fromData(
+                  png,
+                  mimeType: 'image/png',
+                  name: 'emergency-card.png',
+                ),
               ],
               fileNameOverrides: const ['emergency-card.png'],
-            )));
+            ),
+          ),
+    );
 
-final _cardMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
-    .watch(medicinesRepositoryProvider)
-    .watchActive(ref.watch(todayProvider)));
+final _cardMedicinesProvider = StreamProvider<List<Medicine>>(
+  (ref) => ref
+      .watch(medicinesRepositoryProvider)
+      .watchActive(ref.watch(todayProvider)),
+);
 
 /// Card data from the profile, active medicines and the emergency numbers.
 final emergencyCardDataProvider = Provider<EmergencyCardData>((ref) {
@@ -38,11 +47,13 @@ final emergencyCardDataProvider = Provider<EmergencyCardData>((ref) {
   final meds = ref.watch(_cardMedicinesProvider).value ?? const [];
   return EmergencyCardData(
     name: p?.name.trim() ?? '',
-    bloodType: p == null || p.bloodType.name == 'unknown' ? '' : p.bloodType.label,
+    bloodType: p == null || p.bloodType.name == 'unknown'
+        ? ''
+        : p.bloodType.label,
     allergies: p == null ? const [] : splitItems(p.allergies),
     conditions: p == null ? const [] : splitItems(p.chronicConditions),
     medicines: [
-      for (final m in meds) m.dose.isEmpty ? m.name : '${m.name} ${m.dose}'
+      for (final m in meds) m.dose.isEmpty ? m.name : '${m.name} ${m.dose}',
     ],
     contactName: p?.emergencyContactName.trim() ?? '',
     contactPhone: p?.emergencyContactPhone.trim() ?? '',
@@ -70,9 +81,14 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
     setState(() => _busy = true);
     try {
       final png = await renderCardPng(_boundary);
-      await share(png, l10nFor((_cardAr ?? ar) ? 'ar' : 'en').emergencyCardShareText);
+      await share(
+        png,
+        l10nFor((_cardAr ?? ar) ? 'ar' : 'en').emergencyCardShareText,
+      );
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.emergencyCardShareFailed)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.emergencyCardShareFailed)),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -91,7 +107,10 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
       title: s.emergencyCardTitle,
       child: KitList(
         children: [
-          Text(s.emergencyCardIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(
+            s.emergencyCardIntro,
+            style: MuiedType.body.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.l),
           Center(
             child: ClipRRect(
@@ -108,8 +127,10 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
             ),
           ),
           const SizedBox(height: Space.l),
-          Text(s.emergencyCardLanguage,
-              style: MuiedType.label.copyWith(color: c.inkMuted)),
+          Text(
+            s.emergencyCardLanguage,
+            style: MuiedType.label.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.s),
           SegmentedButton<bool>(
             key: const Key('cardLanguage'),
@@ -122,17 +143,32 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
             onSelectionChanged: (v) => setState(() => _cardAr = v.first),
           ),
           const SizedBox(height: Space.l),
-          Text(s.emergencyCardCountry, style: MuiedType.label.copyWith(color: c.inkMuted)),
+          Text(
+            s.emergencyCardCountry,
+            style: MuiedType.label.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.s),
           DropdownButton<String?>(
             key: const Key('emergencyCountry'),
             isExpanded: true,
             value: chosen,
             items: [
-              DropdownMenuItem(value: null, child: Text(s.emergencyCardCountryAuto)),
-              DropdownMenuItem(value: 'SA', child: Text(s.emergencyCardCountrySa)),
-              DropdownMenuItem(value: 'SY', child: Text(s.emergencyCardCountrySy)),
-              DropdownMenuItem(value: 'OTHER', child: Text(s.emergencyCardCountryOther)),
+              DropdownMenuItem(
+                value: null,
+                child: Text(s.emergencyCardCountryAuto),
+              ),
+              DropdownMenuItem(
+                value: 'SA',
+                child: Text(s.emergencyCardCountrySa),
+              ),
+              DropdownMenuItem(
+                value: 'SY',
+                child: Text(s.emergencyCardCountrySy),
+              ),
+              DropdownMenuItem(
+                value: 'OTHER',
+                child: Text(s.emergencyCardCountryOther),
+              ),
             ],
             onChanged: (v) =>
                 ref.read(emergencyCountryOverrideProvider.notifier).set(v),

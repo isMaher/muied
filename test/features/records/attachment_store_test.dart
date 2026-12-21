@@ -12,10 +12,10 @@ void main() {
   final key = List<int>.generate(32, (i) => i);
 
   LocalAttachmentStore store([List<int>? k]) => LocalAttachmentStore(
-        rootProvider: () async => root,
-        tempProvider: () async => temp,
-        keyProvider: () async => k ?? key,
-      );
+    rootProvider: () async => root,
+    tempProvider: () async => temp,
+    keyProvider: () async => k ?? key,
+  );
 
   File source(String name, List<int> bytes) =>
       File('${src.path}/$name')..writeAsBytesSync(bytes);
@@ -37,8 +37,10 @@ void main() {
 
     final onDisk = File('${root.path}/attachments/$rel').readAsBytesSync();
     expect(AttachmentCipher.isEncrypted(onDisk), isTrue);
-    expect(utf8.decode(onDisk, allowMalformed: true).contains('asthma'),
-        isFalse);
+    expect(
+      utf8.decode(onDisk, allowMalformed: true).contains('asthma'),
+      isFalse,
+    );
     expect(await s.readBytes(rel), secret);
   });
 
@@ -46,8 +48,10 @@ void main() {
     final s = store();
     final a = await s.importFile(source('a.png', secret).path, 'a.png');
     final b = await s.importFile(source('a.png', secret).path, 'a.png');
-    expect(File('${root.path}/attachments/$a').readAsBytesSync(),
-        isNot(File('${root.path}/attachments/$b').readAsBytesSync()));
+    expect(
+      File('${root.path}/attachments/$a').readAsBytesSync(),
+      isNot(File('${root.path}/attachments/$b').readAsBytesSync()),
+    );
   });
 
   test('openTemp writes a plain copy; releaseTemp removes it', () async {
@@ -81,8 +85,12 @@ void main() {
 
     final names = dir.listSync().map((e) => e.uri.pathSegments.last).toList();
     expect(names, ['1_0.png']);
-    expect(AttachmentCipher.isEncrypted(
-        File('${dir.path}/1_0.png').readAsBytesSync()), isTrue);
+    expect(
+      AttachmentCipher.isEncrypted(
+        File('${dir.path}/1_0.png').readAsBytesSync(),
+      ),
+      isTrue,
+    );
     expect(await s.readBytes('1_0.png'), secret);
     expect(await store().migratePlainFiles(), 0);
   });

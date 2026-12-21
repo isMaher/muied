@@ -48,16 +48,25 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
   /// Form values when opened, to tell whether Back would drop changes.
   String? _initial;
 
-  List<TextEditingController> get _texts => [_title, _hospital, _doctor,
-      _notes, _specialty, _complaint, _investigations, _diagnosis, _medication];
+  List<TextEditingController> get _texts => [
+    _title,
+    _hospital,
+    _doctor,
+    _notes,
+    _specialty,
+    _complaint,
+    _investigations,
+    _diagnosis,
+    _medication,
+  ];
 
   String _snapshot() => [
-        for (final c in _texts) c.text,
-        _type.name,
-        '${_date?.year}-${_date?.month}-${_date?.day}',
-        _newFiles.length,
-        _removed.length,
-      ].join('\u0000');
+    for (final c in _texts) c.text,
+    _type.name,
+    '${_date?.year}-${_date?.month}-${_date?.day}',
+    _newFiles.length,
+    _removed.length,
+  ].join('\u0000');
 
   bool _isDirty() =>
       !_loading && !_saving && _initial != null && _snapshot() != _initial;
@@ -91,8 +100,12 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
         _investigations.text = r.investigations ?? '';
         _diagnosis.text = r.diagnosis ?? '';
         _medication.text = r.medication ?? '';
-        _moreOpen = [r.complaint, r.investigations, r.diagnosis, r.medication]
-            .any((v) => v != null && v.isNotEmpty);
+        _moreOpen = [
+          r.complaint,
+          r.investigations,
+          r.diagnosis,
+          r.medication,
+        ].any((v) => v != null && v.isNotEmpty);
         _type = r.type;
         _date = r.date;
       }
@@ -150,27 +163,30 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     setState(() => _saving = true);
     final int id;
     try {
-      id = await ref.read(recordsControllerProvider.notifier).save(
-          id: widget.recordId,
-          type: _type,
-          title: _title.text.trim(),
-          date: _date!,
-          hospital: _hospital.text.trim(),
-          doctor: _doctor.text.trim(),
-          notes: _notes.text.trim(),
-          specialty: _specialty.text,
-          complaint: _complaint.text,
-          investigations: _investigations.text,
-          diagnosis: _diagnosis.text,
-          medication: _medication.text,
-          newFiles: _newFiles,
-          removed: _removed,
-        );
+      id = await ref
+          .read(recordsControllerProvider.notifier)
+          .save(
+            id: widget.recordId,
+            type: _type,
+            title: _title.text.trim(),
+            date: _date!,
+            hospital: _hospital.text.trim(),
+            doctor: _doctor.text.trim(),
+            notes: _notes.text.trim(),
+            specialty: _specialty.text,
+            complaint: _complaint.text,
+            investigations: _investigations.text,
+            diagnosis: _diagnosis.text,
+            medication: _medication.text,
+            newFiles: _newFiles,
+            removed: _removed,
+          );
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.recordsSaveError)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.recordsSaveError)));
       }
       return null;
     }
@@ -190,22 +206,26 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     if (mounted) context.pop();
   }
 
-  Widget _field(String key, TextEditingController c, String label,
-          {int minLines = 1, int maxLines = 1}) =>
-      RecordsLabeledField(
-        fieldKey: ValueKey(key),
-        controller: c,
-        label: label,
-        minLines: minLines,
-        maxLines: maxLines,
-      );
+  Widget _field(
+    String key,
+    TextEditingController c,
+    String label, {
+    int minLines = 1,
+    int maxLines = 1,
+  }) => RecordsLabeledField(
+    fieldKey: ValueKey(key),
+    controller: c,
+    label: label,
+    minLines: minLines,
+    maxLines: maxLines,
+  );
 
   @override
   Widget build(BuildContext context) => DiscardChangesGuard(
-        isDirty: _isDirty,
-        listenable: Listenable.merge(_texts),
-        child: _page(context),
-      );
+    isDirty: _isDirty,
+    listenable: Listenable.merge(_texts),
+    child: _page(context),
+  );
 
   Widget _page(BuildContext context) {
     final s = context.l10n;
@@ -216,26 +236,27 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       showBack: true,
       bottom: _loading
           ? null
-          : RecordsBottomActionBar(children: [
-              ThinButton(
-                key: const ValueKey('cancel-record'),
-                label: s.recordsCancel,
-                onPressed:
-                    _saving ? null : () => Navigator.maybePop(context),
-              ),
-              ThinButton(
-                key: const ValueKey('remind-record'),
-                label: s.recordsRemind,
-                kind: ThinButtonKind.tonal,
-                onPressed: _saving ? null : _saveAndRemind,
-              ),
-              ThinButton(
-                key: const ValueKey('save-record'),
-                label: s.recordsSave,
-                kind: ThinButtonKind.primary,
-                onPressed: _saving ? null : _save,
-              ),
-            ]),
+          : RecordsBottomActionBar(
+              children: [
+                ThinButton(
+                  key: const ValueKey('cancel-record'),
+                  label: s.recordsCancel,
+                  onPressed: _saving ? null : () => Navigator.maybePop(context),
+                ),
+                ThinButton(
+                  key: const ValueKey('remind-record'),
+                  label: s.recordsRemind,
+                  kind: ThinButtonKind.tonal,
+                  onPressed: _saving ? null : _saveAndRemind,
+                ),
+                ThinButton(
+                  key: const ValueKey('save-record'),
+                  label: s.recordsSave,
+                  kind: ThinButtonKind.primary,
+                  onPressed: _saving ? null : _save,
+                ),
+              ],
+            ),
       body: _loading
           ? const SizedBox.shrink()
           : Form(
@@ -244,7 +265,11 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsetsDirectional.fromSTEB(
-                    Space.screen, Space.xxl, Space.screen, Space.x3),
+                  Space.screen,
+                  Space.xxl,
+                  Space.screen,
+                  Space.x3,
+                ),
                 children: [
                   RecordsLabeledField(
                     fieldKey: const ValueKey('field-title'),
@@ -275,11 +300,16 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                       child: InputDecorator(
                         decoration: recordsFieldDecoration(c).copyWith(
                           errorText: _dateError ? s.recordsRequiredField : null,
-                          suffixIcon: Icon(Icons.calendar_today_outlined,
-                              size: 18, color: c.inkMuted),
+                          suffixIcon: Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                            color: c.inkMuted,
+                          ),
                         ),
-                        child: Text(_date == null ? '' : s.formatDate(_date!),
-                            style: MuiedType.body.copyWith(color: c.ink)),
+                        child: Text(
+                          _date == null ? '' : s.formatDate(_date!),
+                          style: MuiedType.body.copyWith(color: c.ink),
+                        ),
                       ),
                     ),
                   ),
@@ -292,19 +322,43 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                     open: _moreOpen,
                     onToggle: () => setState(() => _moreOpen = !_moreOpen),
                     children: [
-                      _field('field-complaint', _complaint, s.recordsComplaint,
-                          minLines: 2, maxLines: 4),
-                      _field('field-investigations', _investigations,
-                          s.recordsInvestigations,
-                          minLines: 2, maxLines: 4),
-                      _field('field-diagnosis', _diagnosis, s.recordsDiagnosis,
-                          minLines: 2, maxLines: 4),
-                      _field('field-medication', _medication, s.recordsMedication,
-                          minLines: 2, maxLines: 4),
+                      _field(
+                        'field-complaint',
+                        _complaint,
+                        s.recordsComplaint,
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      _field(
+                        'field-investigations',
+                        _investigations,
+                        s.recordsInvestigations,
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      _field(
+                        'field-diagnosis',
+                        _diagnosis,
+                        s.recordsDiagnosis,
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                      _field(
+                        'field-medication',
+                        _medication,
+                        s.recordsMedication,
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
                     ],
                   ),
-                  _field('field-notes', _notes, s.recordsNotes,
-                      minLines: 3, maxLines: 6),
+                  _field(
+                    'field-notes',
+                    _notes,
+                    s.recordsNotes,
+                    minLines: 3,
+                    maxLines: 6,
+                  ),
                   const SizedBox(height: Space.s),
                   _AttachmentsArea(
                     title: s.recordsAttachments,
@@ -376,25 +430,28 @@ class _MoreDetailsExpander extends StatelessWidget {
             onTap: onToggle,
             borderRadius: BorderRadius.circular(Radii.control),
             child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                  vertical: Space.m),
+              padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
               child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 24),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(label,
+                constraints: const BoxConstraints(minHeight: 24),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
                         style: MuiedType.label.copyWith(
-                            color: c.primary, fontWeight: FontWeight.w600)),
-                  ),
-                  AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    child: Icon(Icons.expand_more, color: c.primary),
-                  ),
-                ],
-              ),
+                          color: c.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: Motion.fast,
+                      curve: Motion.curve,
+                      child: Icon(Icons.expand_more, color: c.primary),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -406,7 +463,11 @@ class _MoreDetailsExpander extends StatelessWidget {
           child: open
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [const SizedBox(height: Space.s), ...children])
+                  children: [
+                    const SizedBox(height: Space.s),
+                    ...children,
+                  ],
+                )
               : const SizedBox(width: double.infinity),
         ),
       ],
@@ -438,9 +499,13 @@ class _AttachmentsArea extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: MuiedType.label
-                  .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600)),
+          Text(
+            title,
+            style: MuiedType.label.copyWith(
+              color: c.inkMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: Space.s),
           ...rows,
           const SizedBox(height: Space.s),
@@ -472,17 +537,20 @@ class _AttachmentRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-              isImageMime(mime)
-                  ? Icons.image_outlined
-                  : Icons.picture_as_pdf_outlined,
-              size: 20,
-              color: c.inkMuted),
+            isImageMime(mime)
+                ? Icons.image_outlined
+                : Icons.picture_as_pdf_outlined,
+            size: 20,
+            color: c.inkMuted,
+          ),
           const SizedBox(width: Space.m),
           Expanded(
-            child: Text(name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MuiedType.label.copyWith(color: c.ink)),
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MuiedType.label.copyWith(color: c.ink),
+            ),
           ),
           IconButton(
             tooltip: removeLabel,

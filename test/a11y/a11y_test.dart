@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/lock/lock_gate.dart';
 import 'package:mouid/core/lock/lock_service.dart';
@@ -36,10 +38,10 @@ void main() {
     'feedback': () => const FeedbackPage(),
     'profile setup': () => const ProfileSetupPage(),
     'lock gate': () => LockGate(
-          enabled: true,
-          emergencyPanel: (back) => LockEmergencyPanel(onBack: back),
-          child: const SizedBox(),
-        ),
+      enabled: true,
+      emergencyPanel: (back) => LockEmergencyPanel(onBack: back),
+      child: const SizedBox(),
+    ),
     'lock emergency panel': () => LockEmergencyPanel(onBack: () {}),
   };
 
@@ -56,9 +58,12 @@ void main() {
     for (final MapEntry(key: name, value: build) in pages.entries) {
       testWidgets('$name $lang', (tester) async {
         final handle = tester.ensureSemantics();
-        await pumpPage(tester, build(), lang: lang, overrides: [
-          lockServiceProvider.overrideWithValue(_NoLock()),
-        ]);
+        await pumpPage(
+          tester,
+          build(),
+          lang: lang,
+          overrides: [lockServiceProvider.overrideWithValue(_NoLock())],
+        );
         await _check(tester);
         handle.dispose();
         await unmount(tester);
@@ -72,45 +77,56 @@ void main() {
       await pumpScreen(tester, Screen.sos);
       expect(find.bySemanticsLabel('Call 997, Ambulance'), findsOneWidget);
       await pumpScreen(tester, Screen.sos, lang: 'ar');
-      expect(find.bySemanticsLabel(RegExp(r'^اتصال بالرقم 997، ')),
-          findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(r'^اتصال بالرقم 997، ')),
+        findsOneWidget,
+      );
       handle.dispose();
       await unmount(tester);
     });
 
-    testWidgets('settings choices announce which one is selected',
-        (tester) async {
+    testWidgets('settings choices announce which one is selected', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
-      await pumpPage(tester, const SettingsPage(), overrides: [
-        lockServiceProvider.overrideWithValue(_NoLock()),
-      ]);
+      await pumpPage(
+        tester,
+        const SettingsPage(),
+        overrides: [lockServiceProvider.overrideWithValue(_NoLock())],
+      );
       // No language saved: "System" is the current choice.
       expect(
-          tester.getSemantics(find.byKey(const Key('lang-system'))),
-          isSemantics(
-              label: 'System language',
-              isSelected: true,
-              isInMutuallyExclusiveGroup: true,
-              hasTapAction: true));
+        tester.getSemantics(find.byKey(const Key('lang-system'))),
+        isSemantics(
+          label: 'System language',
+          isSelected: true,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+        ),
+      );
       expect(
-          tester.getSemantics(find.byKey(const Key('lang-en'))),
-          isSemantics(
-              label: 'English',
-              isSelected: false,
-              isInMutuallyExclusiveGroup: true,
-              hasTapAction: true));
+        tester.getSemantics(find.byKey(const Key('lang-en'))),
+        isSemantics(
+          label: 'English',
+          isSelected: false,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+        ),
+      );
       handle.dispose();
       await unmount(tester);
     });
 
-    testWidgets('switch rows read title and state as one node',
-        (tester) async {
+    testWidgets('switch rows read title and state as one node', (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpPage(tester, const SettingsPage(), overrides: [
-        lockServiceProvider.overrideWithValue(_NoLock()),
-      ]);
-      final node =
-          tester.getSemantics(find.byKey(const Key('hijriSwitch'))).getSemanticsData();
+      await pumpPage(
+        tester,
+        const SettingsPage(),
+        overrides: [lockServiceProvider.overrideWithValue(_NoLock())],
+      );
+      final node = tester
+          .getSemantics(find.byKey(const Key('hijriSwitch')))
+          .getSemanticsData();
       expect(node.label, contains('Hijri'));
       expect(node.flagsCollection.isToggled, isNot(Tristate.none));
       handle.dispose();
@@ -125,8 +141,9 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('medicine time pills have a named remove button',
-        (tester) async {
+    testWidgets('medicine time pills have a named remove button', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await pumpPage(tester, const MedicineFormPage(medicineId: 1));
       expect(find.byTooltip('Remove 08:00'), findsOneWidget);
@@ -138,8 +155,9 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpPage(tester, const MorePage());
       expect(
-          tester.getSemantics(find.text('More').first),
-          isSemantics(label: 'More', isHeader: true));
+        tester.getSemantics(find.text('More').first),
+        isSemantics(label: 'More', isHeader: true),
+      );
       handle.dispose();
       await unmount(tester);
     });
@@ -159,7 +177,8 @@ Future<void> _check(WidgetTester tester) async {
       textContrastGuideline,
     ]) {
       final result = await g.evaluate(tester);
-      if (!result.passed) failures.add('[$where] ${g.description}\n${result.reason}');
+      if (!result.passed)
+        failures.add('[$where] ${g.description}\n${result.reason}');
     }
   }
 

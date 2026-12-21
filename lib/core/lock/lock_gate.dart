@@ -149,14 +149,14 @@ class _LockGateState extends ConsumerState<LockGate>
         ),
         if (locked)
           _emergency
-              ? widget.emergencyPanel(
-                  () => setState(() => _emergency = false))
+              ? widget.emergencyPanel(() => setState(() => _emergency = false))
               : _LockScreen(
                   onUnlock: _auth,
                   onEmergency: () => setState(() => _emergency = true),
                   onTurnOff: _unavailable && widget.onTurnOff != null
                       ? _turnOff
-                      : null),
+                      : null,
+                ),
         if (widget.enabled && _covered && !locked) const _PrivacyCover(),
       ],
     );
@@ -200,9 +200,7 @@ class _LockScreenState extends State<_LockScreen> {
     } else if (!_confirm) {
       actions = [
         Text(
-          ar
-              ? 'لا يوجد قفل شاشة أو بصمة في هاتفك الآن، فلا يمكن فتح مُعِدّ.'
-              : 'Your phone has no screen lock or biometrics now, so Muied cannot be unlocked.',
+          ar ? 'لا يوجد قفل شاشة أو بصمة في هاتفك الآن، فلا يمكن فتح مُعِدّ.' : 'Your phone has no screen lock or biometrics now, so Muied cannot be unlocked.',
           key: const Key('lock-unavailable'),
           textAlign: TextAlign.center,
         ),
@@ -252,9 +250,13 @@ class _LockScreenState extends State<_LockScreen> {
               children: [
                 Icon(Icons.lock_outline, size: 56, color: scheme.primary),
                 const SizedBox(height: 16),
-                Text(ar ? 'مُعِدّ مقفل' : 'Muied is locked',
-                    style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w600)),
+                Text(
+                  ar ? 'مُعِدّ مقفل' : 'Muied is locked',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 ...actions,
                 const SizedBox(height: 12),

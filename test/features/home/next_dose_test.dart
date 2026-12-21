@@ -30,7 +30,9 @@ void main() {
   // A daily dose at 15:00 on 20 Dec 2026.
   final dose = DateTime(2026, 12, 20, 15);
   final tomorrow = DateTime(2026, 12, 21, 15);
-  final meds = [med(1, ['15:00'])];
+  final meds = [
+    med(1, ['15:00']),
+  ];
   NextDose? at(DateTime now, {List<DoseLog> logs = const []}) =>
       computeNextDose(meds, now, logs: logs);
 
@@ -91,7 +93,10 @@ void main() {
     final d = computeNextDose(two, now)!;
     expect((d.medicine.id, d.time), (1, dose));
     final after = computeNextDose(two, now, logs: [log(1, dose)])!;
-    expect((after.medicine.id, after.time), (2, DateTime(2026, 12, 20, 15, 30)));
+    expect(
+      (after.medicine.id, after.time),
+      (2, DateTime(2026, 12, 20, 15, 30)),
+    );
     // Before the second is due, the first still leads.
     final early = computeNextDose(two, DateTime(2026, 12, 20, 15, 10))!;
     expect(early.medicine.id, 1);
@@ -101,7 +106,9 @@ void main() {
   });
 
   test('a late-evening dose stays due past midnight', () {
-    final m = [med(1, ['23:30'])];
+    final m = [
+      med(1, ['23:30']),
+    ];
     final d = computeNextDose(m, DateTime(2026, 12, 21, 0, 10))!;
     expect(d.time, DateTime(2026, 12, 20, 23, 30));
     expect(

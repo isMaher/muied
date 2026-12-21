@@ -33,23 +33,35 @@ String formatHijri(DateTime d, {required bool ar, bool withYear = true}) {
 }
 
 /// "[hijri] · [gregorian]" when [show], else [gregorian] unchanged.
-String withHijri(String gregorian, DateTime d,
-        {required bool ar, required bool show, bool withYear = true}) =>
-    show
-        ? '${formatHijri(d, ar: ar, withYear: withYear)} · $gregorian'
-        : gregorian;
+String withHijri(
+  String gregorian,
+  DateTime d, {
+  required bool ar,
+  required bool show,
+  bool withYear = true,
+}) => show
+    ? '${formatHijri(d, ar: ar, withYear: withYear)} · $gregorian'
+    : gregorian;
 
 /// The saved choice, or the default: on in Arabic, off in English.
-bool hijriOn(bool? saved, String languageCode) =>
-    saved ?? languageCode == 'ar';
+bool hijriOn(bool? saved, String languageCode) => saved ?? languageCode == 'ar';
 
 /// Adds the Hijri date to an already formatted [gregorian] date when the
 /// user has Hijri turned on. Rebuilds when the setting changes.
 String dateWithHijri(
-    BuildContext context, WidgetRef ref, DateTime d, String gregorian,
-    {bool withYear = true}) {
+  BuildContext context,
+  WidgetRef ref,
+  DateTime d,
+  String gregorian, {
+  bool withYear = true,
+}) {
   final saved = ref.watch(settingsProvider.select((s) => s.value?.showHijri));
   final lang = Localizations.localeOf(context).languageCode;
-  return withHijri(gregorian, d,
-      ar: lang == 'ar', show: hijriOn(saved, lang), withYear: withYear);
+  return withHijri(
+    gregorian,
+    d,
+    ar: lang == 'ar',
+    show: hijriOn(saved, lang),
+    withYear: withYear,
+  );
 }

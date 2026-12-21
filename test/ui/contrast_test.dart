@@ -13,7 +13,10 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  for (final (mode, c) in [('light', MuiedColors.light), ('dark', MuiedColors.dark)]) {
+  for (final (mode, c) in [
+    ('light', MuiedColors.light),
+    ('dark', MuiedColors.dark),
+  ]) {
     group('$mode tokens meet WCAG AA', () {
       // Normal text: 4.5:1.
       final text = <String, (Color, Color)>{
@@ -32,8 +35,11 @@ void main() {
       };
       for (final MapEntry(key: name, value: (fg, bg)) in text.entries) {
         test('$name >= 4.5', () {
-          expect(contrast(fg, bg), greaterThanOrEqualTo(4.5),
-              reason: '$name is ${contrast(fg, bg).toStringAsFixed(2)}');
+          expect(
+            contrast(fg, bg),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name is ${contrast(fg, bg).toStringAsFixed(2)}',
+          );
         });
       }
       // Large text and glyphs: 3:1.
@@ -52,27 +58,39 @@ void main() {
 
   test('danger is the AA red #B3261E in light mode', () {
     expect(MuiedColors.light.danger, const Color(0xFFB3261E));
-    expect(contrast(const Color(0xFFFFFFFF), MuiedColors.light.danger),
-        closeTo(6.54, 0.01));
+    expect(
+      contrast(const Color(0xFFFFFFFF), MuiedColors.light.danger),
+      closeTo(6.54, 0.01),
+    );
   });
 
   testMatrix('KitPage header uses band tokens', (tester, uc) async {
-    await pumpUi(tester, const KitPage(title: 'Title', child: SizedBox()),
-        lang: uc.lang, brightness: uc.brightness, scaffold: false);
+    await pumpUi(
+      tester,
+      const KitPage(title: 'Title', child: SizedBox()),
+      lang: uc.lang,
+      brightness: uc.brightness,
+      scaffold: false,
+    );
     final c = uc.brightness == Brightness.dark
         ? MuiedColors.dark
         : MuiedColors.light;
     final title = tester.widget<Text>(find.text('Title'));
     expect(title.style!.color, c.onBand);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(contrast(title.style!.color!, scaffold.backgroundColor!),
-        greaterThanOrEqualTo(4.5));
+    expect(
+      contrast(title.style!.color!, scaffold.backgroundColor!),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   testMatrix('KitPrimaryButton text passes on primary', (tester, uc) async {
     await pumpUi(
-        tester, KitPrimaryButton(label: 'Create PDF', onPressed: () {}),
-        lang: uc.lang, brightness: uc.brightness);
+      tester,
+      KitPrimaryButton(label: 'Create PDF', onPressed: () {}),
+      lang: uc.lang,
+      brightness: uc.brightness,
+    );
     final c = uc.brightness == Brightness.dark
         ? MuiedColors.dark
         : MuiedColors.light;
@@ -84,8 +102,12 @@ void main() {
   });
 
   testMatrix('KitChevron points to the trailing edge once', (tester, uc) async {
-    await pumpUi(tester, const KitChevron(),
-        lang: uc.lang, brightness: uc.brightness);
+    await pumpUi(
+      tester,
+      const KitChevron(),
+      lang: uc.lang,
+      brightness: uc.brightness,
+    );
     final icon = tester.widget<Icon>(find.byType(Icon));
     // chevron_right mirrors itself in RTL; swapping it by hand flips it back.
     expect(icon.icon, Icons.chevron_right);

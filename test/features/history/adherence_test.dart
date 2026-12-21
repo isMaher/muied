@@ -20,7 +20,9 @@ Medicine med(
   endDate: end,
   notes: '',
   active: active,
-  scheduleType: ScheduleType.daily, pillsPerDose: 1, refillAt: 7,
+  scheduleType: ScheduleType.daily,
+  pillsPerDose: 1,
+  refillAt: 7,
 );
 
 var _logId = 0;
@@ -131,7 +133,9 @@ void main() {
 
   test('no doses logged: everything due is missed', () {
     final s = adherenceSummary(
-      medicines: [med(1, times: ['08:00'])],
+      medicines: [
+        med(1, times: ['08:00']),
+      ],
       logs: [],
       now: now,
       days: 30,
@@ -145,7 +149,9 @@ void main() {
   test('a dose logged twice counts once', () {
     final at = DateTime(2024, 6, 14, 8);
     final s = adherenceSummary(
-      medicines: [med(1, times: ['08:00'])],
+      medicines: [
+        med(1, times: ['08:00']),
+      ],
       logs: [log(1, at), log(1, at), log(1, at.toUtc())],
       now: now,
       days: 2,
@@ -156,7 +162,9 @@ void main() {
 
   test('skipped log (no takenAt) is not taken', () {
     final s = adherenceSummary(
-      medicines: [med(1, times: ['08:00'])],
+      medicines: [
+        med(1, times: ['08:00']),
+      ],
       logs: [log(1, DateTime(2024, 6, 15, 8), taken: false)],
       now: now,
       days: 1,
@@ -185,7 +193,9 @@ void main() {
 
   test('a UTC now is read as local time', () {
     final s = adherenceSummary(
-      medicines: [med(1, times: ['08:00'])],
+      medicines: [
+        med(1, times: ['08:00']),
+      ],
       logs: [],
       now: now.toUtc(),
       days: 7,

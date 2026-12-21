@@ -69,7 +69,13 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
     }
     if (!mounted) return;
     setState(() => _sending = false);
-    messenger.showSnackBar(SnackBar(content: Text(ok ? s.reminderHealthTestSent : s.reminderHealthTestFailed)));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? s.reminderHealthTestSent : s.reminderHealthTestFailed,
+        ),
+      ),
+    );
     _refresh();
   }
 
@@ -80,83 +86,94 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
     final snap = _snap;
     return KitPage(
       title: s.reminderHealthTitle,
-      bottomBar: KitBottomBar(children: [
-        KitPrimaryButton(
-          key: const Key('sendTestReminder'),
-          label: s.reminderHealthSendTest,
-          icon: Icons.notifications_active_outlined,
-          onPressed: _sending ? null : _sendTest,
-        ),
-      ]),
+      bottomBar: KitBottomBar(
+        children: [
+          KitPrimaryButton(
+            key: const Key('sendTestReminder'),
+            label: s.reminderHealthSendTest,
+            icon: Icons.notifications_active_outlined,
+            onPressed: _sending ? null : _sendTest,
+          ),
+        ],
+      ),
       child: snap == null
           ? const Center(child: CircularProgressIndicator())
           : KitList(
               children: [
-                _IntroText(s.reminderHealthIntro,
-                    style: MuiedType.body.copyWith(color: c.inkMuted),
-                    mark: c.danger),
+                _IntroText(
+                  s.reminderHealthIntro,
+                  style: MuiedType.body.copyWith(color: c.inkMuted),
+                  mark: c.danger,
+                ),
                 const SizedBox(height: Space.l),
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    snap.problems == 0 ? s.reminderHealthAllGood : s.reminderHealthProblems(snap.problems),
+                    snap.problems == 0
+                        ? s.reminderHealthAllGood
+                        : s.reminderHealthProblems(snap.problems),
                     style: MuiedType.headline.copyWith(
-                        color: snap.problems == 0 ? c.primary : c.danger),
+                      color: snap.problems == 0 ? c.primary : c.danger,
+                    ),
                   ),
                 ),
                 const SizedBox(height: Space.l),
-                KitGroup(children: [
-                  if (snap.notifications != null)
-                    _CheckRow(
-                      key: const Key('check-notifications'),
-                      icon: Icons.notifications_outlined,
-                      title: s.reminderHealthNotifications,
-                      ok: snap.notifications!,
-                      okText: s.reminderHealthAllowed,
-                      badText: s.reminderHealthNotificationsBad,
-                      onFix: () => _open(SettingTarget.notifications),
+                KitGroup(
+                  children: [
+                    if (snap.notifications != null)
+                      _CheckRow(
+                        key: const Key('check-notifications'),
+                        icon: Icons.notifications_outlined,
+                        title: s.reminderHealthNotifications,
+                        ok: snap.notifications!,
+                        okText: s.reminderHealthAllowed,
+                        badText: s.reminderHealthNotificationsBad,
+                        onFix: () => _open(SettingTarget.notifications),
+                      ),
+                    if (snap.exactAlarms != null)
+                      _CheckRow(
+                        key: const Key('check-exactAlarms'),
+                        icon: Icons.alarm,
+                        title: s.reminderHealthExactAlarms,
+                        ok: snap.exactAlarms!,
+                        okText: s.reminderHealthAllowed,
+                        badText: s.reminderHealthExactAlarmsBad,
+                        onFix: () => _open(SettingTarget.exactAlarms),
+                      ),
+                    if (snap.battery != null)
+                      _CheckRow(
+                        key: const Key('check-battery'),
+                        icon: Icons.battery_alert_outlined,
+                        title: s.reminderHealthBattery,
+                        ok: snap.battery!,
+                        okText: s.reminderHealthBatteryOk,
+                        badText: s.reminderHealthBatteryBad,
+                        onFix: () => _open(SettingTarget.battery),
+                      ),
+                    KitRow(
+                      key: const Key('check-next'),
+                      icon: Icons.schedule,
+                      title: s.reminderHealthNext,
+                      subtitle: snap.nextAlarm != null
+                          ? _nextAt(context, snap.nextAlarm!, DateTime.now())
+                          : snap.pendingCount > 0
+                          ? s.reminderHealthScheduledCount(snap.pendingCount)
+                          : s.reminderHealthNoneScheduled,
                     ),
-                  if (snap.exactAlarms != null)
-                    _CheckRow(
-                      key: const Key('check-exactAlarms'),
-                      icon: Icons.alarm,
-                      title: s.reminderHealthExactAlarms,
-                      ok: snap.exactAlarms!,
-                      okText: s.reminderHealthAllowed,
-                      badText: s.reminderHealthExactAlarmsBad,
-                      onFix: () => _open(SettingTarget.exactAlarms),
+                  ],
+                ),
+                KitGroup(
+                  children: [
+                    KitRow(
+                      key: const Key('openHelp'),
+                      icon: Icons.help_outline,
+                      title: s.helpMoreRow,
+                      subtitle: s.helpMoreRowHint,
+                      trailing: const KitChevron(),
+                      onTap: () => context.push('/more/help'),
                     ),
-                  if (snap.battery != null)
-                    _CheckRow(
-                      key: const Key('check-battery'),
-                      icon: Icons.battery_alert_outlined,
-                      title: s.reminderHealthBattery,
-                      ok: snap.battery!,
-                      okText: s.reminderHealthBatteryOk,
-                      badText: s.reminderHealthBatteryBad,
-                      onFix: () => _open(SettingTarget.battery),
-                    ),
-                  KitRow(
-                    key: const Key('check-next'),
-                    icon: Icons.schedule,
-                    title: s.reminderHealthNext,
-                    subtitle: snap.nextAlarm != null
-                        ? _nextAt(context, snap.nextAlarm!, DateTime.now())
-                        : snap.pendingCount > 0
-                            ? s.reminderHealthScheduledCount(snap.pendingCount)
-                            : s.reminderHealthNoneScheduled,
-                  ),
-                ]),
-                KitGroup(children: [
-                  KitRow(
-                    key: const Key('openHelp'),
-                    icon: Icons.help_outline,
-                    title: s.helpMoreRow,
-                    subtitle: s.helpMoreRowHint,
-                    trailing: const KitChevron(),
-                    onTap: () => context.push('/more/help'),
-                  ),
-                ]),
+                  ],
+                ),
               ],
             ),
     );
@@ -223,16 +240,18 @@ class _IntroText extends StatelessWidget {
       label: text,
       child: ExcludeSemantics(
         child: Text.rich(
-          TextSpan(children: [
-            for (var i = 0; i < parts.length; i++) ...[
-              if (i > 0)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icons.close_rounded, size: size, color: mark),
-                ),
-              TextSpan(text: parts[i]),
+          TextSpan(
+            children: [
+              for (var i = 0; i < parts.length; i++) ...[
+                if (i > 0)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Icon(Icons.close_rounded, size: size, color: mark),
+                  ),
+                TextSpan(text: parts[i]),
+              ],
             ],
-          ]),
+          ),
           style: style,
         ),
       ),

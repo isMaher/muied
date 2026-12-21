@@ -11,11 +11,11 @@ class EmergencyNumber {
   final EmergencyService service;
 
   String label({required bool ar}) => switch (service) {
-        EmergencyService.ambulance => ar ? 'الإسعاف' : 'Ambulance',
-        EmergencyService.fire => ar ? 'الدفاع المدني' : 'Civil Defense',
-        EmergencyService.police => ar ? 'الشرطة' : 'Police',
-        EmergencyService.unified => ar ? 'الطوارئ الموحد' : 'Unified emergency',
-      };
+    EmergencyService.ambulance => ar ? 'الإسعاف' : 'Ambulance',
+    EmergencyService.fire => ar ? 'الدفاع المدني' : 'Civil Defense',
+    EmergencyService.police => ar ? 'الشرطة' : 'Police',
+    EmergencyService.unified => ar ? 'الطوارئ الموحد' : 'Unified emergency',
+  };
 }
 
 /// Numbers for one country. [ambulance] is the number the emergency card
@@ -28,8 +28,10 @@ class EmergencyNumbers {
   final List<EmergencyNumber> numbers;
 
   String get ambulance => numbers
-      .firstWhere((n) => n.service == EmergencyService.ambulance,
-          orElse: () => numbers.first)
+      .firstWhere(
+        (n) => n.service == EmergencyService.ambulance,
+        orElse: () => numbers.first,
+      )
       .number;
 }
 
@@ -64,7 +66,8 @@ EmergencyNumbers emergencyNumbersFor(String? country) =>
 
 /// The device locale's country code; overridable in tests.
 final deviceCountryProvider = Provider<String?>(
-    (ref) => PlatformDispatcher.instance.locale.countryCode);
+  (ref) => PlatformDispatcher.instance.locale.countryCode,
+);
 
 /// Manual country choice for emergency numbers. null follows the device.
 /// The value 'OTHER' picks the 112 fallback.
@@ -88,7 +91,8 @@ class EmergencyCountryOverride extends AsyncNotifier<String?> {
 
 final emergencyCountryOverrideProvider =
     AsyncNotifierProvider<EmergencyCountryOverride, String?>(
-        EmergencyCountryOverride.new);
+      EmergencyCountryOverride.new,
+    );
 
 /// Numbers for the chosen country, else the device country, else 112.
 final emergencyNumbersProvider = Provider<EmergencyNumbers>((ref) {

@@ -67,9 +67,12 @@ final _appointmentsFromTodayProvider = StreamProvider<List<Appointment>>(
 /// (today or tomorrow) and the 7-day "Your week" card.
 final _homeDoseLogsProvider = StreamProvider<List<DoseLog>>((ref) {
   final today = ref.watch(todayProvider);
-  return ref.watch(historyRepositoryProvider).watchLogsBetween(
-      DateTime(today.year, today.month, today.day - 6),
-      DateTime(today.year, today.month, today.day + 2));
+  return ref
+      .watch(historyRepositoryProvider)
+      .watchLogsBetween(
+        DateTime(today.year, today.month, today.day - 6),
+        DateTime(today.year, today.month, today.day + 2),
+      );
 });
 
 /// What is already logged for one dose slot.
@@ -77,7 +80,10 @@ enum DoseLogState { none, taken, skipped }
 
 /// The stored log state for [medicineId] at [scheduled].
 DoseLogState doseLogStateFor(
-    List<DoseLog> logs, int medicineId, DateTime scheduled) {
+  List<DoseLog> logs,
+  int medicineId,
+  DateTime scheduled,
+) {
   for (final l in logs) {
     if (l.medicineId != medicineId ||
         !l.scheduledAt.isAtSameMomentAs(scheduled)) {
@@ -96,8 +102,11 @@ final nextDoseProvider = Provider<AsyncValue<NextDose?>>((ref) {
   final now = ref.watch(nowProvider);
   final logs = ref.watch(_homeDoseLogsProvider);
   if (logs.isLoading && !logs.hasValue) return const AsyncLoading();
-  return ref.watch(_activeMedicinesProvider).whenData(
-      (list) => computeNextDose(list, now, logs: logs.value ?? const []));
+  return ref
+      .watch(_activeMedicinesProvider)
+      .whenData(
+        (list) => computeNextDose(list, now, logs: logs.value ?? const []),
+      );
 });
 
 /// Logged state of the next dose, read from the database so it survives an
@@ -110,7 +119,8 @@ final nextDoseLogStateProvider = Provider<DoseLogState>((ref) {
 });
 
 final _allMedicinesProvider = StreamProvider<List<Medicine>>(
-    (ref) => ref.watch(medicinesRepositoryProvider).watchAll());
+  (ref) => ref.watch(medicinesRepositoryProvider).watchAll(),
+);
 
 /// Adherence over the last 7 days, or null while loading or when there are
 /// no medicines at all (the card is hidden then).
@@ -119,7 +129,11 @@ final weekAdherenceProvider = Provider<AdherenceSummary?>((ref) {
   final logs = ref.watch(_homeDoseLogsProvider).value;
   if (meds == null || logs == null || meds.isEmpty) return null;
   return adherenceSummary(
-      medicines: meds, logs: logs, now: ref.watch(nowProvider), days: 7);
+    medicines: meds,
+    logs: logs,
+    now: ref.watch(nowProvider),
+    days: 7,
+  );
 });
 
 List<Appointment> _upcoming(List<Appointment> l, DateTime now) =>

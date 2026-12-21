@@ -70,5 +70,6 @@ class DeviceAttachmentPicker implements AttachmentPicker {
   }
 }
 
-final attachmentPickerProvider =
-    Provider<AttachmentPicker>((ref) => DeviceAttachmentPicker());
+final attachmentPickerProvider = Provider<AttachmentPicker>(
+  (ref) => DeviceAttachmentPicker(),
+);

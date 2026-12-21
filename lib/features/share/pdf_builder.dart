@@ -22,9 +22,7 @@ const pdfAdherenceDays = 30;
 
 /// A record photo ready for the PDF: either JPEG/PNG bytes or raw RGBA.
 class PdfPhoto {
-  const PdfPhoto.encoded(this.bytes)
-      : width = null,
-        height = null;
+  const PdfPhoto.encoded(this.bytes) : width = null, height = null;
   const PdfPhoto.raw(this.bytes, int this.width, int this.height);
 
   final Uint8List bytes;
@@ -45,9 +43,9 @@ class PdfAdherenceRow {
 
 /// Rows for the adherence table, one per medicine with doses due.
 List<PdfAdherenceRow> pdfAdherenceRows(AdherenceSummary summary) => [
-      for (final m in summary.medicines)
-        PdfAdherenceRow(m.medicine.name, m.taken, m.scheduled),
-    ];
+  for (final m in summary.medicines)
+    PdfAdherenceRow(m.medicine.name, m.taken, m.scheduled),
+];
 
 /// Optional content picked on the share page. Plain data only, so it can
 /// cross into the layout isolate.
@@ -80,16 +78,24 @@ Future<Uint8List> buildHealthPdf(
   HealthPdfExtras extras = const HealthPdfExtras(),
   DateTime? now,
 }) async {
-  final naskh = await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+  final naskh = await rootBundle.load(
+    'assets/fonts/NotoNaskhArabic-Regular.ttf',
+  );
   final sans = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
   final lang = locale.languageCode;
   final created = now ?? DateTime.now();
-  return Isolate.run(() => layoutHealthPdf(profile, records, activeMedicines,
+  return Isolate.run(
+    () => layoutHealthPdf(
+      profile,
+      records,
+      activeMedicines,
       languageCode: lang,
       naskh: naskh,
       sans: sans,
       now: created,
-      extras: extras));
+      extras: extras,
+    ),
+  );
 }
 
 /// Lays out and encodes the PDF. Pure: safe to run in any isolate.
@@ -103,12 +109,16 @@ Future<Uint8List> layoutHealthPdf(
   required DateTime now,
   HealthPdfExtras extras = const HealthPdfExtras(),
 }) async {
-  final doc = await composeHealthPdf(profile, records, activeMedicines,
-      languageCode: languageCode,
-      naskh: naskh,
-      sans: sans,
-      now: now,
-      extras: extras);
+  final doc = await composeHealthPdf(
+    profile,
+    records,
+    activeMedicines,
+    languageCode: languageCode,
+    naskh: naskh,
+    sans: sans,
+    now: now,
+    extras: extras,
+  );
   return doc.save();
 }
 
@@ -141,32 +151,37 @@ Future<pw.Document> composeHealthPdf(
       base.copyWith(fontSize: size, fontWeight: pw.FontWeight.bold);
 
   pw.Widget line(String label, String value) => pw.Padding(
-        padding: const pw.EdgeInsets.only(bottom: 3),
-        child: pw.Text('$label: ${value.trim().isEmpty ? s.shareNone : value}',
-            textDirection: dir),
-      );
+    padding: const pw.EdgeInsets.only(bottom: 3),
+    child: pw.Text(
+      '$label: ${value.trim().isEmpty ? s.shareNone : value}',
+      textDirection: dir,
+    ),
+  );
 
   pw.Widget heading(String text) => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
-        child: pw.Text(text, style: bold(15), textDirection: dir),
-      );
+    padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
+    child: pw.Text(text, style: bold(15), textDirection: dir),
+  );
 
   // Two photos per row, each scaled to fit a fixed box so a row never
   // outgrows a page.
   List<pw.Widget> photoRows(List<PdfPhoto> photos) {
     pw.Widget cell(PdfPhoto ph) => pw.Expanded(
-          child: pw.Container(
-            height: 220,
-            alignment: pw.Alignment.center,
-            child: pw.Image(
-              ph.width == null
-                  ? pw.MemoryImage(ph.bytes)
-                  : pw.RawImage(
-                      bytes: ph.bytes, width: ph.width!, height: ph.height!),
-              fit: pw.BoxFit.contain,
-            ),
-          ),
-        );
+      child: pw.Container(
+        height: 220,
+        alignment: pw.Alignment.center,
+        child: pw.Image(
+          ph.width == null
+              ? pw.MemoryImage(ph.bytes)
+              : pw.RawImage(
+                  bytes: ph.bytes,
+                  width: ph.width!,
+                  height: ph.height!,
+                ),
+          fit: pw.BoxFit.contain,
+        ),
+      ),
+    );
     return [
       for (var i = 0; i < photos.length; i += 2)
         pw.Padding(
@@ -187,10 +202,9 @@ Future<pw.Document> composeHealthPdf(
 
   pw.Widget adherenceTable(List<PdfAdherenceRow> rows) {
     pw.Widget cell(String text, {bool head = false}) => pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: pw.Text(text,
-              style: head ? bold(11) : base, textDirection: dir),
-        );
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: pw.Text(text, style: head ? bold(11) : base, textDirection: dir),
+    );
     // pw.Table lays columns out left to right; flip them for RTL.
     List<pw.Widget> ordered(List<pw.Widget> cells) =>
         ar ? cells.reversed.toList() : cells;
@@ -226,12 +240,16 @@ Future<pw.Document> composeHealthPdf(
   final p = profile;
   final contact = p == null
       ? ''
-      : [p.emergencyContactName, p.emergencyContactPhone]
-          .where((e) => e.trim().isNotEmpty)
-          .join(' · ');
+      : [
+          p.emergencyContactName,
+          p.emergencyContactPhone,
+        ].where((e) => e.trim().isNotEmpty).join(' · ');
 
   final doc = pw.Document(
-      title: s.sharePdfTitle, creator: 'Muied', subject: s.shareEnteredByPatient);
+    title: s.sharePdfTitle,
+    creator: 'Muied',
+    subject: s.shareEnteredByPatient,
+  );
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -247,9 +265,11 @@ Future<pw.Document> composeHealthPdf(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
             pw.Expanded(
-              child: pw.Text('${s.shareGenerated} · ${s.shareEnteredByPatient}',
-                  style: base.copyWith(fontSize: 9, color: PdfColors.grey700),
-                  textDirection: dir),
+              child: pw.Text(
+                '${s.shareGenerated} · ${s.shareEnteredByPatient}',
+                style: base.copyWith(fontSize: 9, color: PdfColors.grey700),
+                textDirection: dir,
+              ),
             ),
             pw.SizedBox(width: 8),
             pw.BarcodeWidget(
@@ -265,25 +285,36 @@ Future<pw.Document> composeHealthPdf(
       build: (context) => [
         pw.Text(s.sharePdfTitle, style: bold(22), textDirection: dir),
         pw.SizedBox(height: 4),
-        pw.Text(s.shareCreatedOn(date.format(now)),
-            style: base.copyWith(color: PdfColors.grey700),
-            textDirection: dir),
-        pw.Text(s.shareEnteredByPatient,
-            style: base.copyWith(color: PdfColors.grey700),
-            textDirection: dir),
+        pw.Text(
+          s.shareCreatedOn(date.format(now)),
+          style: base.copyWith(color: PdfColors.grey700),
+          textDirection: dir,
+        ),
+        pw.Text(
+          s.shareEnteredByPatient,
+          style: base.copyWith(color: PdfColors.grey700),
+          textDirection: dir,
+        ),
         heading(s.sharePatient),
         line(s.shareName, p?.name ?? ''),
-        line(s.shareBirthDate, p?.birthDate == null ? '' : date.format(p!.birthDate!)),
-        line(s.shareSex, p == null ? '' : switch (p.sex) {
-          Sex.male => s.sexMale,
-          Sex.female => s.sexFemale,
-          Sex.unspecified => '',
-        }),
         line(
-            s.shareBloodType,
-            p == null || p.bloodType.name == 'unknown'
-                ? ''
-                : p.bloodType.label),
+          s.shareBirthDate,
+          p?.birthDate == null ? '' : date.format(p!.birthDate!),
+        ),
+        line(
+          s.shareSex,
+          p == null
+              ? ''
+              : switch (p.sex) {
+                  Sex.male => s.sexMale,
+                  Sex.female => s.sexFemale,
+                  Sex.unspecified => '',
+                },
+        ),
+        line(
+          s.shareBloodType,
+          p == null || p.bloodType.name == 'unknown' ? '' : p.bloodType.label,
+        ),
         line(s.shareHeight, p?.heightCm?.toStringAsFixed(0) ?? ''),
         line(s.shareWeight, p?.weightKg?.toStringAsFixed(1) ?? ''),
         line(s.shareAllergies, p?.allergies ?? ''),
@@ -330,19 +361,28 @@ Future<pw.Document> composeHealthPdf(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(r.title, style: bold(12), textDirection: dir),
-                  pw.Text('${s.recordType(r.type)} · ${date.format(r.date)}',
-                      style: base.copyWith(color: PdfColors.grey700),
-                      textDirection: dir),
+                  pw.Text(
+                    '${s.recordType(r.type)} · ${date.format(r.date)}',
+                    style: base.copyWith(color: PdfColors.grey700),
+                    textDirection: dir,
+                  ),
                   if (r.hospital.isNotEmpty)
-                    pw.Text('${s.shareHospital}: ${r.hospital}', textDirection: dir),
+                    pw.Text(
+                      '${s.shareHospital}: ${r.hospital}',
+                      textDirection: dir,
+                    ),
                   if (r.doctor.isNotEmpty)
-                    pw.Text('${s.shareDoctor}: ${r.doctor}', textDirection: dir),
+                    pw.Text(
+                      '${s.shareDoctor}: ${r.doctor}',
+                      textDirection: dir,
+                    ),
                   if (r.notes.isNotEmpty)
                     pw.Text('${s.shareNotes}: ${r.notes}', textDirection: dir),
                   if (extras.files[r.id]?.isNotEmpty ?? false)
                     pw.Text(
-                        '${s.shareAttachedFiles}: ${extras.files[r.id]!.join('، ')}',
-                        textDirection: dir),
+                      '${s.shareAttachedFiles}: ${extras.files[r.id]!.join('، ')}',
+                      textDirection: dir,
+                    ),
                 ],
               ),
             ),

@@ -17,21 +17,30 @@ class PhoneMedicalInfoPage extends StatelessWidget {
       title: s.emergencyCardStepsTitle,
       child: KitList(
         children: [
-          Text(s.emergencyCardStepsIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(
+            s.emergencyCardStepsIntro,
+            style: MuiedType.body.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.xl),
-          _Steps(title: s.emergencyCardAndroid, steps: [
-            s.emergencyCardAndroidStep1,
-            s.emergencyCardAndroidStep2,
-            s.emergencyCardAndroidStep3,
-            s.emergencyCardAndroidStep4,
-            s.emergencyCardAndroidStep5,
-          ]),
-          _Steps(title: s.emergencyCardIphone, steps: [
-            s.emergencyCardIosStep1,
-            s.emergencyCardIosStep2,
-            s.emergencyCardIosStep3,
-            s.emergencyCardIosStep4,
-          ]),
+          _Steps(
+            title: s.emergencyCardAndroid,
+            steps: [
+              s.emergencyCardAndroidStep1,
+              s.emergencyCardAndroidStep2,
+              s.emergencyCardAndroidStep3,
+              s.emergencyCardAndroidStep4,
+              s.emergencyCardAndroidStep5,
+            ],
+          ),
+          _Steps(
+            title: s.emergencyCardIphone,
+            steps: [
+              s.emergencyCardIosStep1,
+              s.emergencyCardIosStep2,
+              s.emergencyCardIosStep3,
+              s.emergencyCardIosStep4,
+            ],
+          ),
         ],
       ),
     );
@@ -52,7 +61,9 @@ class _Steps extends StatelessWidget {
         for (var i = 0; i < steps.length; i++)
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: Space.l, vertical: Space.m),
+              horizontal: Space.l,
+              vertical: Space.m,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -61,15 +72,23 @@ class _Steps extends StatelessWidget {
                   height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                      color: c.accentSoft, shape: BoxShape.circle),
-                  child: Text('${i + 1}',
-                      style: MuiedType.label.copyWith(
-                          color: c.primary, fontWeight: FontWeight.w600)),
+                    color: c.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: MuiedType.label.copyWith(
+                      color: c.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: Space.m),
                 Expanded(
-                  child: Text(steps[i],
-                      style: MuiedType.body.copyWith(color: c.ink)),
+                  child: Text(
+                    steps[i],
+                    style: MuiedType.body.copyWith(color: c.ink),
+                  ),
                 ),
               ],
             ),

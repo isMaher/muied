@@ -45,7 +45,8 @@ class BackupContents {
 Uint8List packBackup(BackupContents c) {
   final files = <String, Uint8List>{
     dbEntryName: c.db,
-    for (final e in c.attachments.entries) '$attachmentsPrefix${e.key}': e.value,
+    for (final e in c.attachments.entries)
+      '$attachmentsPrefix${e.key}': e.value,
   };
   final manifest = {
     'format': archiveFormat,

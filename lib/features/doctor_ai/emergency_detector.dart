@@ -9,8 +9,7 @@ enum EmergencyKind { none, medical, selfHarm }
 // all match.
 final _medicalPatterns = emergencyMedicalPhrases.map(_pattern).toList();
 final _selfHarmPatterns = emergencySelfHarmPhrases.map(_pattern).toList();
-final _figurativePatterns =
-    emergencyFigurativePhrases.map(_pattern).toList();
+final _figurativePatterns = emergencyFigurativePhrases.map(_pattern).toList();
 
 /// Folds on top of [normalizeForSearch]: hamza on ya/waw, curly apostrophes,
 /// and runs of spaces.
@@ -44,4 +43,3 @@ EmergencyKind detectEmergency(String text) {
   if (_medicalPatterns.any((p) => p.hasMatch(t))) return EmergencyKind.medical;
   return EmergencyKind.none;
 }
-

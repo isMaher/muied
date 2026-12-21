@@ -26,15 +26,15 @@ class BackupLocations {
 
   /// The database file plus its SQLite side files.
   List<File> get dbFiles => [
-        for (final s in const ['', '-wal', '-shm', '-journal'])
-          File('${dbFile.path}$s'),
-      ];
+    for (final s in const ['', '-wal', '-shm', '-journal'])
+      File('${dbFile.path}$s'),
+  ];
 }
 
 Future<BackupLocations> deviceBackupLocations() async => BackupLocations(
-      documents: await getApplicationDocumentsDirectory(),
-      temp: await getTemporaryDirectory(),
-    );
+  documents: await getApplicationDocumentsDirectory(),
+  temp: await getTemporaryDirectory(),
+);
 
 /// A decrypted, checked backup unpacked on disk, ready to swap in.
 class StagedRestore {
@@ -79,13 +79,16 @@ class BackupService {
 
   /// Builds an encrypted backup of [db] and the attachments folder.
   Future<({String fileName, Uint8List bytes})> export(
-      AppDatabase db, String passphrase) async {
+    AppDatabase db,
+    String passphrase,
+  ) async {
     final loc = await locations();
     final vault = await keys?.call();
     final now = _clock();
     await loc.temp.create(recursive: true);
-    final snap = File(p.join(
-        loc.temp.path, 'snapshot-${now.microsecondsSinceEpoch}.sqlite'));
+    final snap = File(
+      p.join(loc.temp.path, 'snapshot-${now.microsecondsSinceEpoch}.sqlite'),
+    );
     Uint8List dbBytes;
     try {
       if (await snap.exists()) await snap.delete();
@@ -106,7 +109,9 @@ class BackupService {
 
     final counts = <String, int>{};
     for (final t in _tables) {
-      final row = await db.customSelect('SELECT COUNT(*) AS c FROM $t').getSingle();
+      final row = await db
+          .customSelect('SELECT COUNT(*) AS c FROM $t')
+          .getSingle();
       counts[t] = row.read<int>('c');
     }
 
@@ -117,20 +122,23 @@ class BackupService {
         if (e is! File || e.path.endsWith('.enc-tmp')) continue;
         final raw = await e.readAsBytes();
         // Files left plain from before encryption go in as they are.
-        files[p.basename(e.path)] =
-            fileKey != null && AttachmentCipher.isEncrypted(raw)
-                ? await AttachmentCipher.decrypt(raw, fileKey)
-                : raw;
+        files[p.basename(
+          e.path,
+        )] = fileKey != null && AttachmentCipher.isEncrypted(raw)
+            ? await AttachmentCipher.decrypt(raw, fileKey)
+            : raw;
       }
     }
 
-    final zip = packBackup(BackupContents(
-      schemaVersion: db.schemaVersion,
-      createdAt: now,
-      db: dbBytes,
-      attachments: files,
-      counts: counts,
-    ));
+    final zip = packBackup(
+      BackupContents(
+        schemaVersion: db.schemaVersion,
+        createdAt: now,
+        db: dbBytes,
+        attachments: files,
+        counts: counts,
+      ),
+    );
     return (
       fileName: backupFileName(now),
       bytes: await crypto.encrypt(zip, passphrase),
@@ -156,8 +164,9 @@ class BackupService {
     final loc = await locations();
     final vault = await keys?.call();
     final fileKey = await vault?.fileKey.extractBytes();
-    final dir = Directory(p.join(loc.documents.path,
-        '.restore-${_clock().microsecondsSinceEpoch}'));
+    final dir = Directory(
+      p.join(loc.documents.path, '.restore-${_clock().microsecondsSinceEpoch}'),
+    );
     await dir.create(recursive: true);
     final staged = StagedRestore(dir, c);
     try {
@@ -171,10 +180,11 @@ class BackupService {
       await staged.attachments.create();
       for (final e in c.attachments.entries) {
         await File(p.join(staged.attachments.path, e.key)).writeAsBytes(
-            fileKey != null
-                ? await AttachmentCipher.encrypt(e.value, fileKey)
-                : e.value,
-            flush: true);
+          fileKey != null
+              ? await AttachmentCipher.encrypt(e.value, fileKey)
+              : e.value,
+          flush: true,
+        );
       }
     } catch (_) {
       await dir.delete(recursive: true);
@@ -210,8 +220,12 @@ class BackupService {
     required Future<void> Function() openAndVerify,
   }) async {
     final loc = await locations();
-    final old = Directory(p.join(
-        loc.documents.path, '.restore-old-${_clock().microsecondsSinceEpoch}'));
+    final old = Directory(
+      p.join(
+        loc.documents.path,
+        '.restore-old-${_clock().microsecondsSinceEpoch}',
+      ),
+    );
     await old.create(recursive: true);
     await closeDb();
 

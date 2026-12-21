@@ -18,8 +18,9 @@ import 'data_wipe.dart';
 import '../reminders/reminder_notifications.dart';
 
 /// Where data lives on disk; override in tests.
-final backupLocationsProvider =
-    Provider<Future<BackupLocations> Function()>((ref) => deviceBackupLocations);
+final backupLocationsProvider = Provider<Future<BackupLocations> Function()>(
+  (ref) => deviceBackupLocations,
+);
 
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(
@@ -31,8 +32,9 @@ final backupServiceProvider = Provider<BackupService>(
 /// Shares the encrypted file the same way the PDF summary is shared.
 final backupSharerProvider =
     Provider<Future<void> Function(Uint8List bytes, String name)>(
-  (ref) => (bytes, name) => Printing.sharePdf(bytes: bytes, filename: name),
-);
+      (ref) =>
+          (bytes, name) => Printing.sharePdf(bytes: bytes, filename: name),
+    );
 
 /// Lets the user pick a backup file; null when cancelled.
 final backupFilePickerProvider = Provider<Future<Uint8List?> Function()>(
@@ -49,21 +51,21 @@ final backupFilePickerProvider = Provider<Future<Uint8List?> Function()>(
 );
 
 /// Folders emptied by "Delete all my data"; override in tests.
-final wipeFoldersProvider =
-    Provider<Future<List<Directory>> Function()>((ref) => deviceWipeFolders);
+final wipeFoldersProvider = Provider<Future<List<Directory>> Function()>(
+  (ref) => deviceWipeFolders,
+);
 
 /// Secure storage and preferences clearing; override in tests.
-final wipeSecureProvider =
-    Provider<Future<void> Function()?>((ref) => null);
+final wipeSecureProvider = Provider<Future<void> Function()?>((ref) => null);
 
 /// Vault secret clearing (`mouid_vault` namespace); override in tests.
-final wipeVaultProvider =
-    Provider<Future<void> Function()?>((ref) => null);
+final wipeVaultProvider = Provider<Future<void> Function()?>((ref) => null);
 
 /// The vault keys used to decrypt for export and encrypt on restore;
 /// override in tests.
-final backupKeysProvider =
-    Provider<Future<VaultKeys> Function()?>((ref) => Vault.keys);
+final backupKeysProvider = Provider<Future<VaultKeys> Function()?>(
+  (ref) => Vault.keys,
+);
 
 /// High-level backup actions that touch app state.
 class BackupActions {
@@ -104,7 +106,8 @@ class BackupActions {
     final secure = ref.read(wipeSecureProvider);
     final wipe = DataWipe(
       folders: ref.read(wipeFoldersProvider),
-      cancelNotifications: () => ref.read(notificationServiceProvider).cancelAll(),
+      cancelNotifications: () =>
+          ref.read(notificationServiceProvider).cancelAll(),
       closeDb: () => ref.read(appDatabaseProvider).close(),
       clearSecure: secure,
       clearVault: ref.read(wipeVaultProvider),

@@ -8,8 +8,10 @@ import 'package:mouid/ui/ui.dart';
 
 import 'ui_harness.dart';
 
-const _longAr = 'متابعة عيادة القلب والأوعية الدموية في مستشفى الملك خالد الجامعي';
-const _longEn = 'Cardiology and vascular follow-up at King Khalid University Hospital';
+const _longAr =
+    'متابعة عيادة القلب والأوعية الدموية في مستشفى الملك خالد الجامعي';
+const _longEn =
+    'Cardiology and vascular follow-up at King Khalid University Hospital';
 
 void main() {
   group('theme', () {
@@ -31,7 +33,10 @@ void main() {
   });
 
   group('MuiedScaffold', () {
-    testMatrix('compact shows the title, body and a 28 radius sheet', (tester, c) async {
+    testMatrix('compact shows the title, body and a 28 radius sheet', (
+      tester,
+      c,
+    ) async {
       await pumpUi(
         tester,
         MuiedScaffold(
@@ -47,7 +52,9 @@ void main() {
       );
       expect(find.text('body'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back), findsOneWidget);
-      final sheet = tester.widget<Material>(find.byKey(const ValueKey('muied-sheet')));
+      final sheet = tester.widget<Material>(
+        find.byKey(const ValueKey('muied-sheet')),
+      );
       expect(
         (sheet.shape! as RoundedRectangleBorder).borderRadius,
         const BorderRadius.vertical(top: Radius.circular(28)),
@@ -56,7 +63,8 @@ void main() {
         find.descendant(
           of: find.byType(MuiedScaffold),
           matching: find.byWidgetPredicate(
-              (w) => w is CustomPaint && w.painter is BandPatternPainter),
+            (w) => w is CustomPaint && w.painter is BandPatternPainter,
+          ),
         ),
         findsOneWidget,
       );
@@ -75,19 +83,29 @@ void main() {
       );
       expect(find.text('greeting'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back), findsNothing);
-      final top = tester.getTopLeft(find.byKey(const ValueKey('muied-sheet'))).dy;
+      final top = tester
+          .getTopLeft(find.byKey(const ValueKey('muied-sheet')))
+          .dy;
       expect(top, greaterThanOrEqualTo(120));
     });
 
     testWidgets('back button pops the route', (tester) async {
-      await pumpUi(tester, Builder(builder: (context) {
-        return TextButton(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const MuiedScaffold(title: 'Inner', body: SizedBox()),
-          )),
-          child: const Text('open'),
-        );
-      }));
+      await pumpUi(
+        tester,
+        Builder(
+          builder: (context) {
+            return TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const MuiedScaffold(title: 'Inner', body: SizedBox()),
+                ),
+              ),
+              child: const Text('open'),
+            );
+          },
+        ),
+      );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text('Inner'), findsOneWidget);
@@ -121,23 +139,30 @@ void main() {
   });
 
   group('MuiedTile', () {
-    testMatrix('long text ellipsizes next to a trailing pill', (tester, c) async {
+    testMatrix('long text ellipsizes next to a trailing pill', (
+      tester,
+      c,
+    ) async {
       var taps = 0;
       final long = c.lang == 'ar' ? _longAr : _longEn;
       await pumpUi(
         tester,
-        Column(children: [
-          MuiedTile(
-            icon: Icons.description_outlined,
-            title: long,
-            subtitle: long,
-            trailing: const CountdownPill(label: '2h 13m'),
-            showChevron: true,
-            onTap: () => taps++,
-          ),
-          MuiedTile(title: long, meta: '12 Dec'),
-          MuiedGroup(children: [InfoRow(label: long, value: long)]),
-        ]),
+        Column(
+          children: [
+            MuiedTile(
+              icon: Icons.description_outlined,
+              title: long,
+              subtitle: long,
+              trailing: const CountdownPill(label: '2h 13m'),
+              showChevron: true,
+              onTap: () => taps++,
+            ),
+            MuiedTile(title: long, meta: '12 Dec'),
+            MuiedGroup(
+              children: [InfoRow(label: long, value: long)],
+            ),
+          ],
+        ),
         lang: c.lang,
         brightness: c.brightness,
       );
@@ -148,8 +173,11 @@ void main() {
     });
 
     testWidgets('glyph leads in the reading direction', (tester) async {
-      await pumpUi(tester,
-          const MuiedTile(icon: Icons.event_outlined, title: 'موعد'), lang: 'ar');
+      await pumpUi(
+        tester,
+        const MuiedTile(icon: Icons.event_outlined, title: 'موعد'),
+        lang: 'ar',
+      );
       final glyph = tester.getCenter(find.byType(MuiedGlyph)).dx;
       final title = tester.getCenter(find.text('موعد')).dx;
       expect(glyph, greaterThan(title));
@@ -160,15 +188,24 @@ void main() {
     testMatrix('renders every tone with tabular figures', (tester, c) async {
       await pumpUi(
         tester,
-        Wrap(children: [
-          for (final t in CountdownTone.values)
-            CountdownPill(label: '2h 13m ${t.name}', tone: t, icon: Icons.schedule),
-        ]),
+        Wrap(
+          children: [
+            for (final t in CountdownTone.values)
+              CountdownPill(
+                label: '2h 13m ${t.name}',
+                tone: t,
+                icon: Icons.schedule,
+              ),
+          ],
+        ),
         lang: c.lang,
         brightness: c.brightness,
       );
       final text = tester.widget<Text>(find.text('2h 13m urgent'));
-      expect(text.style!.fontFeatures, contains(const FontFeature.tabularFigures()));
+      expect(
+        text.style!.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
       expect(text.style!.fontWeight, FontWeight.w600);
     });
   });
@@ -178,25 +215,52 @@ void main() {
       final long = c.lang == 'ar' ? _longAr : _longEn;
       await pumpUi(
         tester,
-        Column(children: [
-          PrimaryButton(key: const ValueKey('p'), label: 'Save', onPressed: () {}),
-          SecondaryButton(key: const ValueKey('s'), label: 'Cancel', onPressed: () {}),
-          PrimaryButton(label: long * 2, icon: Icons.check, expand: true, onPressed: () {}),
-          SecondaryButton(label: long * 2, expand: true, danger: true, onPressed: () {}),
-          TextAction(label: 'Show all', onPressed: () {}),
-        ]),
+        Column(
+          children: [
+            PrimaryButton(
+              key: const ValueKey('p'),
+              label: 'Save',
+              onPressed: () {},
+            ),
+            SecondaryButton(
+              key: const ValueKey('s'),
+              label: 'Cancel',
+              onPressed: () {},
+            ),
+            PrimaryButton(
+              label: long * 2,
+              icon: Icons.check,
+              expand: true,
+              onPressed: () {},
+            ),
+            SecondaryButton(
+              label: long * 2,
+              expand: true,
+              danger: true,
+              onPressed: () {},
+            ),
+            TextAction(label: 'Show all', onPressed: () {}),
+          ],
+        ),
         lang: c.lang,
         brightness: c.brightness,
       );
       for (final k in ['p', 's']) {
         final box = find.descendant(
-            of: find.byKey(ValueKey(k)), matching: find.byType(Material));
+          of: find.byKey(ValueKey(k)),
+          matching: find.byType(Material),
+        );
         expect(tester.getSize(box.first).height, 44);
       }
       final style = tester
-          .widget<DefaultTextStyle>(find
-              .ancestor(of: find.text('Save'), matching: find.byType(DefaultTextStyle))
-              .first)
+          .widget<DefaultTextStyle>(
+            find
+                .ancestor(
+                  of: find.text('Save'),
+                  matching: find.byType(DefaultTextStyle),
+                )
+                .first,
+          )
           .style;
       expect(style.fontWeight, FontWeight.w600);
     });
@@ -214,10 +278,18 @@ void main() {
     });
 
     testWidgets('danger uses the coral treatment', (tester) async {
-      await pumpUi(tester, PrimaryButton(label: 'SOS', danger: true, onPressed: () {}));
-      final m = tester.widget<Material>(find
-          .descendant(of: find.byType(FilledButton), matching: find.byType(Material))
-          .first);
+      await pumpUi(
+        tester,
+        PrimaryButton(label: 'SOS', danger: true, onPressed: () {}),
+      );
+      final m = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(FilledButton),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
       expect(m.color, MuiedColors.light.danger);
       expect(m.elevation, 0);
     });
@@ -249,42 +321,67 @@ void main() {
     });
 
     testWidgets('a single action fills the width', (tester) async {
-      await pumpUi(tester, BottomActionBar(primaryLabel: 'Create PDF', onPrimary: () {}));
+      await pumpUi(
+        tester,
+        BottomActionBar(primaryLabel: 'Create PDF', onPrimary: () {}),
+      );
       expect(tester.getSize(find.byType(FilledButton)).width, 360 - 40);
     });
   });
 
   group('fields', () {
-    testMatrix('all variants share the look and fit side by side', (tester, c) async {
+    testMatrix('all variants share the look and fit side by side', (
+      tester,
+      c,
+    ) async {
       await pumpUi(
         tester,
         SingleChildScrollView(
           padding: const EdgeInsets.all(20),
-          child: Column(children: [
-            const LabeledField(label: 'Title', hint: 'Hint', helper: 'Helper'),
-            const LabeledField(label: 'Phone', errorText: 'Enter a phone number'),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: LabeledDateField(
-                    label: 'Date', value: DateTime(2026, 12, 20), onChanged: (_) {}),
+          child: Column(
+            children: [
+              const LabeledField(
+                label: 'Title',
+                hint: 'Hint',
+                helper: 'Helper',
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: LabeledTimeField(
-                  label: 'Time',
-                  value: const TimeOfDay(hour: 8, minute: 30),
-                  onChanged: (_) {},
-                ),
+              const LabeledField(
+                label: 'Phone',
+                errorText: 'Enter a phone number',
               ),
-            ]),
-            LabeledDateField(label: 'Empty date', value: null, onChanged: (_) {}),
-            LabeledDropdownField<int>(
-              label: 'Type',
-              value: null,
-              onChanged: (_) {},
-              items: const [DropdownMenuItem(value: 1, child: Text('One'))],
-            ),
-          ]),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: LabeledDateField(
+                      label: 'Date',
+                      value: DateTime(2026, 12, 20),
+                      onChanged: (_) {},
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LabeledTimeField(
+                      label: 'Time',
+                      value: const TimeOfDay(hour: 8, minute: 30),
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ],
+              ),
+              LabeledDateField(
+                label: 'Empty date',
+                value: null,
+                onChanged: (_) {},
+              ),
+              LabeledDropdownField<int>(
+                label: 'Type',
+                value: null,
+                onChanged: (_) {},
+                items: const [DropdownMenuItem(value: 1, child: Text('One'))],
+              ),
+            ],
+          ),
         ),
         lang: c.lang,
         brightness: c.brightness,
@@ -304,8 +401,9 @@ void main() {
       );
     });
 
-    testWidgets('LabeledField validates inside a Form and reports changes',
-        (tester) async {
+    testWidgets('LabeledField validates inside a Form and reports changes', (
+      tester,
+    ) async {
       final form = GlobalKey<FormState>();
       String? typed;
       await pumpUi(
@@ -328,7 +426,9 @@ void main() {
       expect(form.currentState!.validate(), isTrue);
     });
 
-    testWidgets('date field opens the picker and returns the date', (tester) async {
+    testWidgets('date field opens the picker and returns the date', (
+      tester,
+    ) async {
       DateTime? picked;
       await pumpUi(
         tester,
@@ -391,14 +491,19 @@ void main() {
   });
 
   group('MoreDetails', () {
-    testMatrix('expands and collapses with a localized label', (tester, c) async {
+    testMatrix('expands and collapses with a localized label', (
+      tester,
+      c,
+    ) async {
       final l = await AppLocalizations.delegate.load(Locale(c.lang));
       await pumpUi(
         tester,
-        const MoreDetails(children: [
-          LabeledField(label: 'Diagnosis'),
-          LabeledField(label: 'Notes'),
-        ]),
+        const MoreDetails(
+          children: [
+            LabeledField(label: 'Diagnosis'),
+            LabeledField(label: 'Notes'),
+          ],
+        ),
         lang: c.lang,
         brightness: c.brightness,
       );
@@ -412,20 +517,24 @@ void main() {
       expect(find.text('Diagnosis'), findsNothing);
     });
 
-    testWidgets('collapsed children keep their state and stay in the form',
-        (tester) async {
+    testWidgets('collapsed children keep their state and stay in the form', (
+      tester,
+    ) async {
       final form = GlobalKey<FormState>();
       await pumpUi(
         tester,
         Form(
           key: form,
-          child: MoreDetails(initiallyExpanded: true, children: [
-            LabeledField(
-              label: 'Notes',
-              fieldKey: const ValueKey('notes'),
-              validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
-            ),
-          ]),
+          child: MoreDetails(
+            initiallyExpanded: true,
+            children: [
+              LabeledField(
+                label: 'Notes',
+                fieldKey: const ValueKey('notes'),
+                validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
+              ),
+            ],
+          ),
         ),
       );
       expect(form.currentState!.validate(), isFalse);
@@ -445,22 +554,26 @@ void main() {
       await pumpUi(
         tester,
         SingleChildScrollView(
-          child: Column(children: [
-            for (final art in EmptyArt.values)
-              EmptyState(
-                art: art,
-                compact: art != EmptyArt.records,
-                message: '${c.lang == 'ar' ? _longAr : _longEn} ${art.name}',
-                actionLabel: 'Add ${art.name}',
-                onAction: () => taps++,
-              ),
-          ]),
+          child: Column(
+            children: [
+              for (final art in EmptyArt.values)
+                EmptyState(
+                  art: art,
+                  compact: art != EmptyArt.records,
+                  message: '${c.lang == 'ar' ? _longAr : _longEn} ${art.name}',
+                  actionLabel: 'Add ${art.name}',
+                  onAction: () => taps++,
+                ),
+            ],
+          ),
         ),
         lang: c.lang,
         brightness: c.brightness,
       );
       expect(
-        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is EmptyArtPainter),
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is EmptyArtPainter,
+        ),
         findsNWidgets(3),
       );
       await tester.tap(find.text('Add records'));
@@ -480,27 +593,29 @@ void main() {
       await pumpUi(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => Column(children: [
-            SegmentedFilter<String>(
-              key: const ValueKey('fixed'),
-              selected: value,
-              onChanged: (v) => setState(() => value = v),
-              segments: const [
-                FilterSegment(value: 'all', label: 'All'),
-                FilterSegment(value: 'med', label: 'Medicines'),
-                FilterSegment(value: 'appt', label: 'Appointments'),
-              ],
-            ),
-            SegmentedFilter<int>(
-              scrollable: true,
-              selected: 0,
-              onChanged: (_) {},
-              segments: [
-                for (var i = 0; i < 8; i++)
-                  FilterSegment(value: i, label: 'Prescriptions $i'),
-              ],
-            ),
-          ]),
+          builder: (context, setState) => Column(
+            children: [
+              SegmentedFilter<String>(
+                key: const ValueKey('fixed'),
+                selected: value,
+                onChanged: (v) => setState(() => value = v),
+                segments: const [
+                  FilterSegment(value: 'all', label: 'All'),
+                  FilterSegment(value: 'med', label: 'Medicines'),
+                  FilterSegment(value: 'appt', label: 'Appointments'),
+                ],
+              ),
+              SegmentedFilter<int>(
+                scrollable: true,
+                selected: 0,
+                onChanged: (_) {},
+                segments: [
+                  for (var i = 0; i < 8; i++)
+                    FilterSegment(value: i, label: 'Prescriptions $i'),
+                ],
+              ),
+            ],
+          ),
         ),
         lang: c.lang,
         brightness: c.brightness,
@@ -508,9 +623,14 @@ void main() {
       await tester.tap(find.text('Medicines'));
       await tester.pumpAndSettle();
       expect(value, 'med');
-      expect(tester.widget<Text>(find.text('Medicines')).style!.fontWeight,
-          FontWeight.w600);
-      expect(tester.widget<Text>(find.text('All')).style!.fontWeight, FontWeight.w500);
+      expect(
+        tester.widget<Text>(find.text('Medicines')).style!.fontWeight,
+        FontWeight.w600,
+      );
+      expect(
+        tester.widget<Text>(find.text('All')).style!.fontWeight,
+        FontWeight.w500,
+      );
       // First segment sits at the start side.
       final all = tester.getCenter(find.text('All')).dx;
       final appt = tester.getCenter(find.text('Appointments')).dx;
@@ -523,33 +643,47 @@ void main() {
       tester.view.physicalSize = const Size(360, 690);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final router = GoRouter(routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, _) => Scaffold(
-            body: TextButton(
-              onPressed: () => showAddSheet(context),
-              child: const Text('open'),
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, _) => Scaffold(
+              body: TextButton(
+                onPressed: () => showAddSheet(context),
+                child: const Text('open'),
+              ),
             ),
           ),
-        ),
-        for (final p in [AddRoutes.record, AddRoutes.medicine, AddRoutes.appointment])
-          GoRoute(path: p, builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
-      ]);
+          for (final p in [
+            AddRoutes.record,
+            AddRoutes.medicine,
+            AddRoutes.appointment,
+          ])
+            GoRoute(
+              path: p,
+              builder: (_, s) => Scaffold(body: Text('at ${s.uri}')),
+            ),
+        ],
+      );
       addTearDown(router.dispose);
-      await tester.pumpWidget(MaterialApp.router(
-        theme: buildTheme(c.brightness),
-        locale: Locale(c.lang),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        routerConfig: router,
-      ));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: buildTheme(c.brightness),
+          locale: Locale(c.lang),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          routerConfig: router,
+        ),
+      );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       return router;
     }
 
-    testMatrix('lists three labeled choices and no plus icon', (tester, c) async {
+    testMatrix('lists three labeled choices and no plus icon', (
+      tester,
+      c,
+    ) async {
       final l = await AppLocalizations.delegate.load(Locale(c.lang));
       await pumpSheetHost(tester, c);
       expect(find.text(l.uiAddRecord), findsOneWidget);
@@ -584,7 +718,9 @@ void main() {
     testMatrix('paints at the requested size', (tester, c) async {
       await pumpUi(
         tester,
-        const Row(children: [MuiedMark(size: 64), MuiedMark(size: 32, badge: false)]),
+        const Row(
+          children: [MuiedMark(size: 64), MuiedMark(size: 32, badge: false)],
+        ),
         lang: c.lang,
         brightness: c.brightness,
       );
@@ -623,13 +759,20 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-2')));
       await tester.pumpAndSettle();
       expect(index, 2);
-      final colors = c.brightness == Brightness.dark ? MuiedColors.dark : MuiedColors.light;
-      Color? pill(int i) => (tester
-              .widget<AnimatedContainer>(find.descendant(
-                  of: find.byKey(ValueKey('nav-$i')),
-                  matching: find.byType(AnimatedContainer)))
-              .decoration! as BoxDecoration)
-          .color;
+      final colors = c.brightness == Brightness.dark
+          ? MuiedColors.dark
+          : MuiedColors.light;
+      Color? pill(int i) =>
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.descendant(
+                          of: find.byKey(ValueKey('nav-$i')),
+                          matching: find.byType(AnimatedContainer),
+                        ),
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .color;
       expect(pill(2), colors.primary);
       expect(pill(0)!.a, 0);
       // The first destination sits at the start side.
@@ -643,7 +786,11 @@ void main() {
         tester,
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: MuiedBottomNav(destinations: items, currentIndex: 0, onSelected: (_) {}),
+          child: MuiedBottomNav(
+            destinations: items,
+            currentIndex: 0,
+            onSelected: (_) {},
+          ),
         ),
       );
       expect(tester.takeException(), isNull);
@@ -651,10 +798,17 @@ void main() {
   });
 
   group('gallery', () {
-    testMatrix('every component renders in one scroll without overflow',
-        (tester, c) async {
-      await pumpUi(tester, const GalleryPage(),
-          lang: c.lang, brightness: c.brightness, scaffold: false);
+    testMatrix('every component renders in one scroll without overflow', (
+      tester,
+      c,
+    ) async {
+      await pumpUi(
+        tester,
+        const GalleryPage(),
+        lang: c.lang,
+        brightness: c.brightness,
+        scaffold: false,
+      );
       final list = find.byType(Scrollable).first;
       for (var i = 0; i < 12; i++) {
         await tester.drag(list, const Offset(0, -500));

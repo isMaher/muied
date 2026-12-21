@@ -14,20 +14,22 @@ import '../more/more_kit.dart';
 import '../reminders/data/medicines_repository.dart';
 import 'emergency_numbers.dart';
 
-final _sosMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
-    .watch(medicinesRepositoryProvider)
-    .watchActive(ref.watch(todayProvider)));
+final _sosMedicinesProvider = StreamProvider<List<Medicine>>(
+  (ref) => ref
+      .watch(medicinesRepositoryProvider)
+      .watchActive(ref.watch(todayProvider)),
+);
 
 class SosPage extends ConsumerWidget {
   const SosPage({super.key});
 
-  Future<void> _call(
-      BuildContext context, WidgetRef ref, String number) async {
-    final ok =
-        await ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: number));
+  Future<void> _call(BuildContext context, WidgetRef ref, String number) async {
+    final ok = await ref.read(uriLauncherProvider)(
+      Uri(scheme: 'tel', path: number),
+    );
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.sosCallFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.sosCallFailed)));
     }
   }
 
@@ -52,8 +54,8 @@ class SosPage extends ConsumerWidget {
     final medsText = meds.isEmpty
         ? s.sosNone
         : meds
-            .map((m) => m.dose.isEmpty ? m.name : '${m.name} ${m.dose}')
-            .join('، ');
+              .map((m) => m.dose.isEmpty ? m.name : '${m.name} ${m.dose}')
+              .join('، ');
 
     return KitPage(
       title: s.sosTitle,
@@ -61,11 +63,12 @@ class SosPage extends ConsumerWidget {
       onBand: c.onDanger,
       child: KitList(
         children: [
-          Text(s.sosTapToCall,
-              style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(
+            s.sosTapToCall,
+            style: MuiedType.body.copyWith(color: c.inkMuted),
+          ),
           const SizedBox(height: Space.l),
-          _NumberGrid(
-              numbers: numbers, onCall: (n) => _call(context, ref, n)),
+          _NumberGrid(numbers: numbers, onCall: (n) => _call(context, ref, n)),
           if (phone.isNotEmpty) ...[
             const SizedBox(height: Space.l),
             _ContactCallTile(
@@ -78,8 +81,10 @@ class SosPage extends ConsumerWidget {
           const SizedBox(height: Space.x3),
           Semantics(
             header: true,
-            child: Text(s.sosEmergencyCard,
-                style: MuiedType.headline.copyWith(color: c.ink)),
+            child: Text(
+              s.sosEmergencyCard,
+              style: MuiedType.headline.copyWith(color: c.ink),
+            ),
           ),
           const SizedBox(height: Space.m),
           _MedicalIdCard(
@@ -108,24 +113,29 @@ class _NumberGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget tile((String, String) n) => Expanded(
-          child: _EmergencyTile(
-              number: n.$1, label: n.$2, onTap: () => onCall(n.$1)),
-        );
+      child: _EmergencyTile(
+        number: n.$1,
+        label: n.$2,
+        onTap: () => onCall(n.$1),
+      ),
+    );
     // At large text the numbers and labels shrink only as far as needed
     // to keep each word whole inside its tile.
-    return LayoutBuilder(builder: (context, box) {
-      final inner = (box.maxWidth - Space.m) / 2 - 2 * Space.l;
-      final scaler = fitWordsScaler(context, [
-        for (final n in numbers) ...[
-          (n.$1, _EmergencyTile.numberStyle),
-          (n.$2, _EmergencyTile.labelStyle),
-        ],
-      ], inner);
-      return MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: scaler),
-        child: _grid(tile),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final inner = (box.maxWidth - Space.m) / 2 - 2 * Space.l;
+        final scaler = fitWordsScaler(context, [
+          for (final n in numbers) ...[
+            (n.$1, _EmergencyTile.numberStyle),
+            (n.$2, _EmergencyTile.labelStyle),
+          ],
+        ], inner);
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: _grid(tile),
+        );
+      },
+    );
   }
 
   Widget _grid(Widget Function((String, String)) tile) {
@@ -155,15 +165,21 @@ class _NumberGrid extends StatelessWidget {
 }
 
 class _EmergencyTile extends StatelessWidget {
-  const _EmergencyTile(
-      {required this.number, required this.label, required this.onTap});
+  const _EmergencyTile({
+    required this.number,
+    required this.label,
+    required this.onTap,
+  });
   final String number, label;
   final VoidCallback onTap;
 
-  static final numberStyle =
-      MuiedType.number.copyWith(fontSize: 34, height: 1.1);
-  static final labelStyle =
-      MuiedType.label.copyWith(fontWeight: FontWeight.w600);
+  static final numberStyle = MuiedType.number.copyWith(
+    fontSize: 34,
+    height: 1.1,
+  );
+  static final labelStyle = MuiedType.label.copyWith(
+    fontWeight: FontWeight.w600,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -177,49 +193,54 @@ class _EmergencyTile extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-      color: c.danger,
-      borderRadius: BorderRadius.circular(Radii.section),
-      child: InkWell(
-        key: ValueKey('sos-$number'),
+        color: c.danger,
         borderRadius: BorderRadius.circular(Radii.section),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 112),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(Space.l),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(Icons.call, size: 20, color: fg.withValues(alpha: 0.85)),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(number,
+        child: InkWell(
+          key: ValueKey('sos-$number'),
+          borderRadius: BorderRadius.circular(Radii.section),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 112),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.all(Space.l),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(Icons.call, size: 20, color: fg.withValues(alpha: 0.85)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        number,
                         textDirection: TextDirection.ltr,
-                        style: numberStyle.copyWith(color: fg)),
-                    Text(label,
+                        style: numberStyle.copyWith(color: fg),
+                      ),
+                      Text(
+                        label,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: labelStyle.copyWith(color: fg)),
-                  ],
-                ),
-              ],
+                        style: labelStyle.copyWith(color: fg),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
 }
 
 class _ContactCallTile extends StatelessWidget {
-  const _ContactCallTile(
-      {required this.title,
-      required this.name,
-      required this.phone,
-      required this.onTap});
+  const _ContactCallTile({
+    required this.title,
+    required this.name,
+    required this.phone,
+    required this.onTap,
+  });
   final String title, name, phone;
   final VoidCallback onTap;
 
@@ -230,40 +251,46 @@ class _ContactCallTile extends StatelessWidget {
       container: true,
       button: true,
       child: Material(
-      color: c.dangerSoft,
-      borderRadius: BorderRadius.circular(Radii.section),
-      child: InkWell(
-        key: const Key('sos-contact'),
+        color: c.dangerSoft,
         borderRadius: BorderRadius.circular(Radii.section),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(Space.l),
-          child: Row(
-            children: [
-              Icon(Icons.call_outlined, color: c.danger),
-              const SizedBox(width: Space.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
+        child: InkWell(
+          key: const Key('sos-contact'),
+          borderRadius: BorderRadius.circular(Radii.section),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(Space.l),
+            child: Row(
+              children: [
+                Icon(Icons.call_outlined, color: c.danger),
+                const SizedBox(width: Space.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
                         style: MuiedType.body.copyWith(
-                            fontWeight: FontWeight.w600, color: c.ink)),
-                    Text(
-                        [name, ltrIsolate(phone)]
-                            .where((e) => e.isNotEmpty)
-                            .join(' · '),
+                          fontWeight: FontWeight.w600,
+                          color: c.ink,
+                        ),
+                      ),
+                      Text(
+                        [
+                          name,
+                          ltrIsolate(phone),
+                        ].where((e) => e.isNotEmpty).join(' · '),
                         key: const Key('sos-contact-text'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: MuiedType.label.copyWith(color: c.inkMuted)),
-                  ],
+                        style: MuiedType.label.copyWith(color: c.inkMuted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -271,12 +298,13 @@ class _ContactCallTile extends StatelessWidget {
 
 /// Readable at a glance: blood type large at the start, then the facts.
 class _MedicalIdCard extends StatelessWidget {
-  const _MedicalIdCard(
-      {required this.name,
-      required this.blood,
-      required this.bloodKnown,
-      required this.bloodLabel,
-      required this.fields});
+  const _MedicalIdCard({
+    required this.name,
+    required this.blood,
+    required this.bloodKnown,
+    required this.bloodLabel,
+    required this.fields,
+  });
   final String name, blood, bloodLabel;
   final bool bloodKnown;
   final List<(String, String)> fields;
@@ -310,13 +338,15 @@ class _MedicalIdCard extends StatelessWidget {
                   // does not show "+A". "Unknown" shrinks to fit the box.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(blood,
-                        key: const Key('sos-blood'),
-                        textDirection:
-                            bloodKnown ? TextDirection.ltr : null,
-                        style: MuiedType.number.copyWith(
-                            fontSize: bloodKnown ? 28 : 16,
-                            color: c.danger)),
+                    child: Text(
+                      blood,
+                      key: const Key('sos-blood'),
+                      textDirection: bloodKnown ? TextDirection.ltr : null,
+                      style: MuiedType.number.copyWith(
+                        fontSize: bloodKnown ? 28 : 16,
+                        color: c.danger,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Space.l),
@@ -325,13 +355,16 @@ class _MedicalIdCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (name.isNotEmpty)
-                        FitWords(name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: MuiedType.headline.copyWith(color: c.ink)),
-                      Text(bloodLabel,
-                          style:
-                              MuiedType.label.copyWith(color: c.inkMuted)),
+                        FitWords(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: MuiedType.headline.copyWith(color: c.ink),
+                        ),
+                      Text(
+                        bloodLabel,
+                        style: MuiedType.label.copyWith(color: c.inkMuted),
+                      ),
                     ],
                   ),
                 ),
@@ -339,16 +372,20 @@ class _MedicalIdCard extends StatelessWidget {
             ),
             for (final f in fields) ...[
               Padding(
-                padding:
-                    const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  vertical: Space.m,
+                ),
                 child: Divider(height: 1, color: c.line),
               ),
-              Text(f.$1,
-                  style: MuiedType.caption.copyWith(color: c.inkMuted)),
+              Text(f.$1, style: MuiedType.caption.copyWith(color: c.inkMuted)),
               const SizedBox(height: 2),
-              Text(f.$2,
-                  style: MuiedType.body
-                      .copyWith(fontWeight: FontWeight.w600, color: c.ink)),
+              Text(
+                f.$2,
+                style: MuiedType.body.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: c.ink,
+                ),
+              ),
             ],
           ],
         ),

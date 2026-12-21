@@ -29,10 +29,12 @@ Future<AppDatabase> pumpMouid(
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   // Runs after the test body, outside the fake-async zone.
   addTearDown(db.close);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
-    child: const MouidApp(),
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
+      child: const MouidApp(),
+    ),
+  );
   await tester.pumpAndSettle();
   return db;
 }

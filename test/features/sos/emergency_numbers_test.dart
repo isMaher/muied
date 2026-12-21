@@ -5,11 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 List<String> _nums(EmergencyNumbers n) => [for (final e in n.numbers) e.number];
 
-Future<EmergencyNumbers> _read(String? device,
-    {Map<String, Object> prefs = const {}}) async {
+Future<EmergencyNumbers> _read(
+  String? device, {
+  Map<String, Object> prefs = const {},
+}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final c = ProviderContainer(
-      overrides: [deviceCountryProvider.overrideWithValue(device)]);
+    overrides: [deviceCountryProvider.overrideWithValue(device)],
+  );
   addTearDown(c.dispose);
   await c.read(emergencyCountryOverrideProvider.future);
   return c.read(emergencyNumbersProvider);
@@ -39,13 +42,16 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer(
-        overrides: [deviceCountryProvider.overrideWithValue('SA')]);
+      overrides: [deviceCountryProvider.overrideWithValue('SA')],
+    );
     addTearDown(c.dispose);
     await c.read(emergencyCountryOverrideProvider.future);
     await c.read(emergencyCountryOverrideProvider.notifier).set('OTHER');
     expect(c.read(emergencyNumbersProvider).ambulance, '112');
-    expect((await SharedPreferences.getInstance()).getString('emergencyCountry'),
-        'OTHER');
+    expect(
+      (await SharedPreferences.getInstance()).getString('emergencyCountry'),
+      'OTHER',
+    );
     await c.read(emergencyCountryOverrideProvider.notifier).set(null);
     expect(c.read(emergencyNumbersProvider).ambulance, '997');
   });

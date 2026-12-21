@@ -25,18 +25,18 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(records, records.specialty);
-            await m.addColumn(records, records.complaint);
-            await m.addColumn(records, records.investigations);
-            await m.addColumn(records, records.diagnosis);
-            await m.addColumn(records, records.medication);
-            await m.addColumn(medicines, medicines.remarks);
-            await m.addColumn(medicines, medicines.recordId);
-            await m.addColumn(appointments, appointments.recordId);
-            // Keep one row per (medicine, scheduled time), preferring a taken one.
-            await customStatement('''
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(records, records.specialty);
+        await m.addColumn(records, records.complaint);
+        await m.addColumn(records, records.investigations);
+        await m.addColumn(records, records.diagnosis);
+        await m.addColumn(records, records.medication);
+        await m.addColumn(medicines, medicines.remarks);
+        await m.addColumn(medicines, medicines.recordId);
+        await m.addColumn(appointments, appointments.recordId);
+        // Keep one row per (medicine, scheduled time), preferring a taken one.
+        await customStatement('''
 DELETE FROM dose_logs WHERE id NOT IN (
   SELECT COALESCE(
     (SELECT d2.id FROM dose_logs d2
@@ -45,35 +45,35 @@ DELETE FROM dose_logs WHERE id NOT IN (
        ORDER BY d2.id LIMIT 1),
     MIN(d.id))
   FROM dose_logs d GROUP BY d.medicine_id, d.scheduled_at)''');
-            // Rebuilt with the current shape, so v3's skipped_at comes in here.
-            await m.alterTable(
-              TableMigration(doseLogs, newColumns: [doseLogs.skippedAt]),
-            );
-          }
-          if (from == 2) {
-            await m.addColumn(doseLogs, doseLogs.skippedAt);
-          }
-          if (from < 4) {
-            // Existing medicines keep their daily schedule (column default).
-            await m.addColumn(medicines, medicines.scheduleType);
-            await m.addColumn(medicines, medicines.intervalDays);
-            await m.addColumn(medicines, medicines.weekdays);
-            await m.addColumn(medicines, medicines.intervalHours);
-            await m.addColumn(medicines, medicines.hoursFrom);
-            await m.addColumn(medicines, medicines.hoursUntil);
-          }
-          if (from < 5) {
-            // Refill tracking stays off (pills_left null) until set.
-            await m.addColumn(medicines, medicines.pillsLeft);
-            await m.addColumn(medicines, medicines.pillsPerDose);
-            await m.addColumn(medicines, medicines.refillAt);
-          }
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-          // Catches a missing migration early: the opened schema must match
-          // the tables declared in tables.dart.
-          if (kDebugMode) await validateDatabaseSchema();
-        },
-      );
+        // Rebuilt with the current shape, so v3's skipped_at comes in here.
+        await m.alterTable(
+          TableMigration(doseLogs, newColumns: [doseLogs.skippedAt]),
+        );
+      }
+      if (from == 2) {
+        await m.addColumn(doseLogs, doseLogs.skippedAt);
+      }
+      if (from < 4) {
+        // Existing medicines keep their daily schedule (column default).
+        await m.addColumn(medicines, medicines.scheduleType);
+        await m.addColumn(medicines, medicines.intervalDays);
+        await m.addColumn(medicines, medicines.weekdays);
+        await m.addColumn(medicines, medicines.intervalHours);
+        await m.addColumn(medicines, medicines.hoursFrom);
+        await m.addColumn(medicines, medicines.hoursUntil);
+      }
+      if (from < 5) {
+        // Refill tracking stays off (pills_left null) until set.
+        await m.addColumn(medicines, medicines.pillsLeft);
+        await m.addColumn(medicines, medicines.pillsPerDose);
+        await m.addColumn(medicines, medicines.refillAt);
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      // Catches a missing migration early: the opened schema must match
+      // the tables declared in tables.dart.
+      if (kDebugMode) await validateDatabaseSchema();
+    },
+  );
 }

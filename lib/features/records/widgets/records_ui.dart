@@ -4,23 +4,23 @@ import '../../../core/models/enums.dart';
 import '../../../ui/tokens.dart';
 
 IconData recordTypeIcon(RecordType t) => switch (t) {
-      RecordType.visit => Icons.medical_services_outlined,
-      RecordType.lab => Icons.science_outlined,
-      RecordType.prescription => Icons.receipt_long_outlined,
-      RecordType.imaging => Icons.image_search_outlined,
-      RecordType.vaccine => Icons.vaccines_outlined,
-      RecordType.other => Icons.description_outlined,
-    };
+  RecordType.visit => Icons.medical_services_outlined,
+  RecordType.lab => Icons.science_outlined,
+  RecordType.prescription => Icons.receipt_long_outlined,
+  RecordType.imaging => Icons.image_search_outlined,
+  RecordType.vaccine => Icons.vaccines_outlined,
+  RecordType.other => Icons.description_outlined,
+};
 
 /// Tint for the soft circle behind a type glyph.
 Color recordTypeTint(MuiedColors c, RecordType t) => switch (t) {
-      RecordType.visit => c.primary,
-      RecordType.lab => c.accent,
-      RecordType.prescription => c.warning,
-      RecordType.imaging => c.primaryDeep,
-      RecordType.vaccine => c.success,
-      RecordType.other => c.inkMuted,
-    };
+  RecordType.visit => c.primary,
+  RecordType.lab => c.accent,
+  RecordType.prescription => c.warning,
+  RecordType.imaging => c.primaryDeep,
+  RecordType.vaccine => c.success,
+  RecordType.other => c.inkMuted,
+};
 
 /// Teal band with a title row, and a light sheet with a large top radius
 /// overlapping it. Swap for the shared MuiedScaffold (compact) later.
@@ -53,7 +53,9 @@ class RecordsCompactHeader extends StatelessWidget {
               height: 60,
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(
-                    start: Space.s, end: Space.s),
+                  start: Space.s,
+                  end: Space.s,
+                ),
                 child: Row(
                   children: [
                     if (showBack)
@@ -77,8 +79,9 @@ class RecordsCompactHeader extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: MuiedType.headline
-                                .copyWith(color: Colors.white),
+                            style: MuiedType.headline.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -95,7 +98,8 @@ class RecordsCompactHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.background,
                 borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(Radii.hero)),
+                  top: Radius.circular(Radii.hero),
+                ),
               ),
               child: Material(
                 type: MaterialType.transparency,
@@ -141,7 +145,11 @@ class ThinButton extends StatelessWidget {
     final enabled = onPressed != null;
     final (bg, fg, border) = switch (kind) {
       ThinButtonKind.primary => (c.primary, _on(c.primary), Colors.transparent),
-      ThinButtonKind.tonal => (c.accentSoft, c.primaryDeepOrPrimary(context), Colors.transparent),
+      ThinButtonKind.tonal => (
+        c.accentSoft,
+        c.primaryDeepOrPrimary(context),
+        Colors.transparent,
+      ),
       ThinButtonKind.secondary => (Colors.transparent, c.ink, c.line),
     };
     // Taps just above or below the 40dp button still count: 48dp target.
@@ -162,7 +170,12 @@ class ThinButton extends StatelessWidget {
   }
 
   Widget _button(
-      MuiedColors c, bool enabled, Color bg, Color fg, Color border) {
+    MuiedColors c,
+    bool enabled,
+    Color bg,
+    Color fg,
+    Color border,
+  ) {
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Material(
@@ -178,7 +191,9 @@ class ThinButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 40, minWidth: 64),
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: Space.l, vertical: Space.s),
+                horizontal: Space.l,
+                vertical: Space.s,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -192,8 +207,10 @@ class ThinButton extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MuiedType.label
-                          .copyWith(color: fg, fontWeight: FontWeight.w600),
+                      style: MuiedType.label.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -207,8 +224,8 @@ class ThinButton extends StatelessWidget {
 
   static Color _on(Color bg) =>
       ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
-          ? Colors.white
-          : const Color(0xFF0E1718);
+      ? Colors.white
+      : const Color(0xFF0E1718);
 }
 
 extension on MuiedColors {
@@ -234,7 +251,11 @@ class RecordsBottomActionBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.screen, Space.m, Space.screen, Space.m),
+            Space.screen,
+            Space.m,
+            Space.screen,
+            Space.m,
+          ),
           child: Row(
             children: [
               for (var i = 0; i < children.length; i++) ...[
@@ -301,42 +322,49 @@ class RecordsSegmentedRow<T> extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         children: [
           for (final (value, label, key) in segments)
-            Builder(builder: (context) {
-              final sel = isSelected(value);
-              return Semantics(
-                container: true,
-                selected: sel,
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                child: GestureDetector(
-                  key: key,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(value),
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    alignment: Alignment.center,
-                    margin: const EdgeInsetsDirectional.only(
-                        end: 2, top: Space.xs, bottom: Space.xs),
-                    padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: Space.l),
-                    decoration: BoxDecoration(
-                      color: sel ? c.surface : Colors.transparent,
-                      borderRadius: BorderRadius.circular(Radii.control - 4),
-                      border: Border.all(
-                          color: sel ? c.line : Colors.transparent),
-                    ),
-                    child: Text(
-                      label,
-                      style: MuiedType.label.copyWith(
-                        color: sel ? c.ink : c.inkMuted,
-                        fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+            Builder(
+              builder: (context) {
+                final sel = isSelected(value);
+                return Semantics(
+                  container: true,
+                  selected: sel,
+                  button: true,
+                  inMutuallyExclusiveGroup: true,
+                  child: GestureDetector(
+                    key: key,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(value),
+                    child: AnimatedContainer(
+                      duration: Motion.fast,
+                      curve: Motion.curve,
+                      alignment: Alignment.center,
+                      margin: const EdgeInsetsDirectional.only(
+                        end: 2,
+                        top: Space.xs,
+                        bottom: Space.xs,
+                      ),
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: Space.l,
+                      ),
+                      decoration: BoxDecoration(
+                        color: sel ? c.surface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(Radii.control - 4),
+                        border: Border.all(
+                          color: sel ? c.line : Colors.transparent,
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: MuiedType.label.copyWith(
+                          color: sel ? c.ink : c.inkMuted,
+                          fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -373,8 +401,9 @@ class RecordsLabeledField extends StatelessWidget {
         minLines: minLines,
         maxLines: maxLines,
         style: MuiedType.body.copyWith(color: c.ink),
-        textInputAction:
-            maxLines == 1 ? TextInputAction.next : TextInputAction.newline,
+        textInputAction: maxLines == 1
+            ? TextInputAction.next
+            : TextInputAction.newline,
         decoration: recordsFieldDecoration(c),
       ),
     );
@@ -383,15 +412,17 @@ class RecordsLabeledField extends StatelessWidget {
 
 InputDecoration recordsFieldDecoration(MuiedColors c) {
   OutlineInputBorder b(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
-        borderSide: BorderSide(color: color),
-      );
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: color),
+  );
   return InputDecoration(
     filled: true,
     fillColor: c.surfaceMuted,
     isDense: true,
     contentPadding: const EdgeInsetsDirectional.symmetric(
-        horizontal: Space.l, vertical: Space.m),
+      horizontal: Space.l,
+      vertical: Space.m,
+    ),
     border: b(Colors.transparent),
     enabledBorder: b(Colors.transparent),
     focusedBorder: b(c.primary),
@@ -402,7 +433,11 @@ InputDecoration recordsFieldDecoration(MuiedColors c) {
 }
 
 class RecordsFieldShell extends StatelessWidget {
-  const RecordsFieldShell({super.key, required this.label, required this.child});
+  const RecordsFieldShell({
+    super.key,
+    required this.label,
+    required this.child,
+  });
 
   final String label;
   final Widget child;
@@ -417,9 +452,13 @@ class RecordsFieldShell extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: Space.xs + 2),
-            child: Text(label,
-                style: MuiedType.label
-                    .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              style: MuiedType.label.copyWith(
+                color: c.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           child,
         ],
@@ -459,16 +498,21 @@ class RecordsEmptyState extends StatelessWidget {
               width: 96,
               height: 96,
               child: CustomPaint(
-                  painter: _DocPainter(c.primary, c.accent, c.accentSoft)),
+                painter: _DocPainter(c.primary, c.accent, c.accentSoft),
+              ),
             ),
             const SizedBox(height: Space.xxl),
-            Text(title,
-                textAlign: TextAlign.center,
-                style: MuiedType.headline.copyWith(color: c.ink)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: MuiedType.headline.copyWith(color: c.ink),
+            ),
             const SizedBox(height: Space.s),
-            Text(body,
-                textAlign: TextAlign.center,
-                style: MuiedType.body.copyWith(color: c.inkMuted)),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: MuiedType.body.copyWith(color: c.inkMuted),
+            ),
             if (actionLabel != null) ...[
               const SizedBox(height: Space.xxl),
               ThinButton(
@@ -500,7 +544,9 @@ class _DocPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final page = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * .2, h * .08, w * .6, h * .84), const Radius.circular(10));
+      Rect.fromLTWH(w * .2, h * .08, w * .6, h * .84),
+      const Radius.circular(10),
+    );
     canvas.drawRRect(page, fill);
     canvas.drawRRect(page, stroke);
     final text = Paint()
@@ -510,13 +556,20 @@ class _DocPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 4; i++) {
       final y = h * (.42 + i * .12);
-      canvas.drawLine(Offset(w * .32, y), Offset(w * (i == 3 ? .5 : .68), y), text);
+      canvas.drawLine(
+        Offset(w * .32, y),
+        Offset(w * (i == 3 ? .5 : .68), y),
+        text,
+      );
     }
     final clip = Path()
       ..moveTo(w * .66, h * .02)
       ..lineTo(w * .66, h * .3)
-      ..arcToPoint(Offset(w * .56, h * .3),
-          radius: Radius.circular(w * .05), clockwise: false)
+      ..arcToPoint(
+        Offset(w * .56, h * .3),
+        radius: Radius.circular(w * .05),
+        clockwise: false,
+      )
       ..lineTo(w * .56, h * .08);
     canvas.drawPath(clip, stroke);
   }

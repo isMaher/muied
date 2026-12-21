@@ -117,12 +117,18 @@ class RemindersPage extends ConsumerWidget {
           icon: Icons.event_outlined,
           title: a.title,
           subtitle: [
-            dateWithHijri(context, ref, a.scheduledAt,
-                formatDateTime(context, a.scheduledAt)),
+            dateWithHijri(
+              context,
+              ref,
+              a.scheduledAt,
+              formatDateTime(context, a.scheduledAt),
+            ),
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
-            isPast ? s.remindersPastAppointment : appointmentChip(a, now, s) ?? '',
+            isPast
+                ? s.remindersPastAppointment
+                : appointmentChip(a, now, s) ?? '',
             muted: isPast,
           ),
           onTap: () => context.push('/reminders/appointment/${a.id}'),
@@ -168,7 +174,11 @@ class RemindersPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: Space.l),
                   RemSegmentedFilter(
-                    labels: [s.remindersAll, s.remindersMedicines, s.remindersAppointments],
+                    labels: [
+                      s.remindersAll,
+                      s.remindersMedicines,
+                      s.remindersAppointments,
+                    ],
                     selected: ReminderFilter.values.indexOf(filter),
                     onChanged: (i) => ref
                         .read(reminderFilterProvider.notifier)
@@ -306,7 +316,10 @@ class _DoseRow extends ConsumerWidget {
               color: color,
             ),
           ),
-          RemTextAction(label: s.remindersUndo, onPressed: () => repo.clearDose(id, at)),
+          RemTextAction(
+            label: s.remindersUndo,
+            onPressed: () => repo.clearDose(id, at),
+          ),
         ],
       );
     } else if (later) {

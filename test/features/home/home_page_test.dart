@@ -10,19 +10,25 @@ import '../../support/harness.dart';
 
 void main() {
   test('computeNextDose picks the earliest future time, skips past/ended', () {
-    Medicine med(int id, List<String> times,
-            {DateTime? end, bool active = true}) =>
-        Medicine(
-            id: id,
-            name: 'm$id',
-            dose: '',
-            form: '',
-            timesOfDay: times,
-            startDate: DateTime(2024, 1, 1),
-            endDate: end,
-            notes: '',
-            active: active,
-            scheduleType: ScheduleType.daily, pillsPerDose: 1, refillAt: 7);
+    Medicine med(
+      int id,
+      List<String> times, {
+      DateTime? end,
+      bool active = true,
+    }) => Medicine(
+      id: id,
+      name: 'm$id',
+      dose: '',
+      form: '',
+      timesOfDay: times,
+      startDate: DateTime(2024, 1, 1),
+      endDate: end,
+      notes: '',
+      active: active,
+      scheduleType: ScheduleType.daily,
+      pillsPerDose: 1,
+      refillAt: 7,
+    );
     final now = DateTime(2024, 6, 15, 12);
     final d = computeNextDose([
       med(1, ['08:00', '20:00']),
@@ -33,28 +39,51 @@ void main() {
     ], now);
     expect(d!.medicine.id, 2);
     expect(d.time, DateTime(2024, 6, 15, 13, 30));
-    expect(computeNextDose([med(1, ['08:00'])], now)!.time,
-        DateTime(2024, 6, 16, 8));
-    expect(computeNextDose([med(3, ['12:30'], end: DateTime(2024, 6, 14))], now),
-        isNull);
+    expect(
+      computeNextDose([
+        med(1, ['08:00']),
+      ], now)!.time,
+      DateTime(2024, 6, 16, 8),
+    );
+    expect(
+      computeNextDose([
+        med(3, ['12:30'], end: DateTime(2024, 6, 14)),
+      ], now),
+      isNull,
+    );
   });
 
   testUi('home shows next dose and next appointment', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['08:00', '20:30'],
-          startDate: DateTime(2024, 1, 1),
-          dose: const Value('500 mg')));
-      await db.into(db.appointments).insert(AppointmentsCompanion.insert(
-          title: 'Cardiology follow-up',
-          scheduledAt: DateTime(2024, 6, 18, 10)));
-      await db.into(db.records).insert(RecordsCompanion.insert(
-          type: RecordType.lab,
-          title: 'Blood test',
-          date: DateTime(2024, 6, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['08:00', '20:30'],
+              startDate: DateTime(2024, 1, 1),
+              dose: const Value('500 mg'),
+            ),
+          );
+      await db
+          .into(db.appointments)
+          .insert(
+            AppointmentsCompanion.insert(
+              title: 'Cardiology follow-up',
+              scheduledAt: DateTime(2024, 6, 18, 10),
+            ),
+          );
+      await db
+          .into(db.records)
+          .insert(
+            RecordsCompanion.insert(
+              type: RecordType.lab,
+              title: 'Blood test',
+              date: DateTime(2024, 6, 1),
+            ),
+          );
       await db
           .into(db.profiles)
           .insert(ProfilesCompanion.insert(name: const Value('Salma')));
@@ -80,11 +109,16 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['20:30'],
-          startDate: DateTime(2024, 1, 1),
-          pillsLeft: const Value(7)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['20:30'],
+              startDate: DateTime(2024, 1, 1),
+              pillsLeft: const Value(7),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.byKey(const Key('refill-soon')), findsOneWidget);
@@ -95,11 +129,16 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['20:30'],
-          startDate: DateTime(2024, 1, 1),
-          pillsLeft: const Value(8)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['20:30'],
+              startDate: DateTime(2024, 1, 1),
+              pillsLeft: const Value(8),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Taken'), findsOneWidget);
@@ -112,8 +151,11 @@ void main() {
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Add your first record'), findsOneWidget);
     // The 48dp SOS pill pushes this card below the 690px fold.
-    await tester.scrollUntilVisible(find.text('Add your first reminder'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Add your first reminder'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Add your first reminder'), findsOneWidget);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
     await settle(tester);
@@ -127,7 +169,9 @@ void main() {
     addTearDown(db.close);
     await pumpPage(tester, const HomePage(), db: db);
     final pill = find.ancestor(
-        of: find.text('SOS'), matching: find.byType(GestureDetector));
+      of: find.text('SOS'),
+      matching: find.byType(GestureDetector),
+    );
     final size = tester.getSize(pill.first);
     expect(size.height, greaterThanOrEqualTo(48));
     expect(size.width, greaterThanOrEqualTo(48));
@@ -152,10 +196,15 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 1, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     await tester.tap(find.text('Taken'));
@@ -165,16 +214,22 @@ void main() {
     expect(logs, hasLength(1));
   });
 
-  testUi('an unlogged dose stays on the card as overdue, Taken moves on',
-      (tester) async {
+  testUi('an unlogged dose stays on the card as overdue, Taken moves on', (
+    tester,
+  ) async {
     final db = memoryDb();
     addTearDown(db.close);
     // The clock is 12:00; the 11:48 dose is not logged.
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['11:48', '20:00'],
-          startDate: DateTime(2024, 1, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['11:48', '20:00'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Overdue by 12 min'), findsOneWidget);
@@ -193,10 +248,15 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['11:59', '20:00'],
-          startDate: DateTime(2024, 1, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['11:59', '20:00'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Overdue by 1 min'), findsOneWidget);
@@ -209,10 +269,15 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 1, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     await tester.tap(find.text('Taken'));
@@ -229,14 +294,24 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      final id = await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 1, 1)));
-      await db.into(db.doseLogs).insert(DoseLogsCompanion.insert(
-          medicineId: id,
-          scheduledAt: DateTime(2024, 6, 15, 13, 30),
-          skippedAt: Value(DateTime(2024, 6, 15, 11))));
+      final id = await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
+      await db
+          .into(db.doseLogs)
+          .insert(
+            DoseLogsCompanion.insert(
+              medicineId: id,
+              scheduledAt: DateTime(2024, 6, 15, 13, 30),
+              skippedAt: Value(DateTime(2024, 6, 15, 11)),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     expect(find.text('Skipped'), findsOneWidget);
@@ -252,16 +327,26 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      final id = await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['08:00'],
-          startDate: DateTime(2024, 6, 12)));
+      final id = await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['08:00'],
+              startDate: DateTime(2024, 6, 12),
+            ),
+          );
       // Due: 12th..15th at 08:00 = 4 doses; 3 taken.
       for (final d in [12, 13, 15]) {
-        await db.into(db.doseLogs).insert(DoseLogsCompanion.insert(
-            medicineId: id,
-            scheduledAt: DateTime(2024, 6, d, 8),
-            takenAt: Value(DateTime(2024, 6, d, 8, 5))));
+        await db
+            .into(db.doseLogs)
+            .insert(
+              DoseLogsCompanion.insert(
+                medicineId: id,
+                scheduledAt: DateTime(2024, 6, d, 8),
+                takenAt: Value(DateTime(2024, 6, d, 8, 5)),
+              ),
+            );
       }
     });
     await pumpPage(tester, const HomePage(), db: db);
@@ -273,8 +358,9 @@ void main() {
     expect(find.text('at /history'), findsOneWidget);
   });
 
-  testUi('your week is hidden without medicines, shown in Arabic',
-      (tester) async {
+  testUi('your week is hidden without medicines, shown in Arabic', (
+    tester,
+  ) async {
     final db = memoryDb();
     addTearDown(db.close);
     await pumpPage(tester, const HomePage(), db: db);
@@ -282,28 +368,42 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 6, 15)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 6, 15),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db, lang: 'ar');
     expect(find.text('أسبوعك'), findsOneWidget);
     expect(find.text('لا جرعات مستحقة بعد هذا الأسبوع'), findsOneWidget);
   });
 
-  testUi('reminder rows open their item and Back returns Home',
-      (tester) async {
+  testUi('reminder rows open their item and Back returns Home', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['20:30'],
-          startDate: DateTime(2024, 1, 1)));
-      await db.into(db.appointments).insert(AppointmentsCompanion.insert(
-          title: 'Cardiology follow-up',
-          scheduledAt: DateTime(2024, 6, 15, 14)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['20:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
+      await db
+          .into(db.appointments)
+          .insert(
+            AppointmentsCompanion.insert(
+              title: 'Cardiology follow-up',
+              scheduledAt: DateTime(2024, 6, 15, 14),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db);
     // Appointment at 14:00 is the focus card; the dose is a row below.
@@ -313,8 +413,11 @@ void main() {
     Navigator.of(tester.element(find.text('at /reminders/appointment/1')))
         .pop();
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('Metformin'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Metformin'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Metformin'));
     await settle(tester);
     expect(find.text('at /reminders/medicine/1'), findsOneWidget);
@@ -329,13 +432,23 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'ميتفورمين بجرعة طويلة جداً للاختبار',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 1, 1)));
-      await db.into(db.appointments).insert(AppointmentsCompanion.insert(
-          title: 'موعد متابعة مع طبيب القلب في المستشفى',
-          scheduledAt: DateTime(2024, 6, 18, 10)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'ميتفورمين بجرعة طويلة جداً للاختبار',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
+      await db
+          .into(db.appointments)
+          .insert(
+            AppointmentsCompanion.insert(
+              title: 'موعد متابعة مع طبيب القلب في المستشفى',
+              scheduledAt: DateTime(2024, 6, 18, 10),
+            ),
+          );
     });
     await pumpPage(tester, const HomePage(), db: db, lang: 'ar');
     expect(find.text('سجلاتي'), findsOneWidget);
@@ -350,17 +463,24 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.records).insert(RecordsCompanion.insert(
-          type: RecordType.lab,
-          title: 'Blood test',
-          date: DateTime(2024, 6, 1)));
+      await db
+          .into(db.records)
+          .insert(
+            RecordsCompanion.insert(
+              type: RecordType.lab,
+              title: 'Blood test',
+              date: DateTime(2024, 6, 1),
+            ),
+          );
     });
     await pumpPage(
-        tester,
-        Theme(
-            data: ThemeData(brightness: Brightness.dark),
-            child: const HomePage()),
-        db: db);
+      tester,
+      Theme(
+        data: ThemeData(brightness: Brightness.dark),
+        child: const HomePage(),
+      ),
+      db: db,
+    );
     expect(find.text('Blood test'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -369,16 +489,23 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await tester.runAsync(() async {
-      await db.into(db.medicines).insert(MedicinesCompanion.insert(
-          name: 'Metformin',
-          timesOfDay: ['13:30'],
-          startDate: DateTime(2024, 1, 1)));
+      await db
+          .into(db.medicines)
+          .insert(
+            MedicinesCompanion.insert(
+              name: 'Metformin',
+              timesOfDay: ['13:30'],
+              startDate: DateTime(2024, 1, 1),
+            ),
+          );
     });
     return db;
   }
 
-  final snackUndo =
-      find.descendant(of: find.byType(SnackBar), matching: find.text('Undo'));
+  final snackUndo = find.descendant(
+    of: find.byType(SnackBar),
+    matching: find.text('Undo'),
+  );
 
   testUi('taken can be undone from the snackbar', (tester) async {
     final db = await withDose(tester);
@@ -388,8 +515,10 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(seconds: 1)); // snackbar slides in
     expect(find.text('Dose marked as taken'), findsOneWidget);
-    expect(await tester.runAsync(() => db.select(db.doseLogs).get()),
-        hasLength(1));
+    expect(
+      await tester.runAsync(() => db.select(db.doseLogs).get()),
+      hasLength(1),
+    );
     await tester.tap(snackUndo);
     await settle(tester);
     expect(await tester.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
@@ -406,9 +535,11 @@ void main() {
     final logs = await tester.runAsync(() => db.select(db.doseLogs).get());
     expect(logs!.single.skippedAt, isNotNull);
     expect(logs.single.takenAt, isNull);
-    await tester.tap(find
-        .descendant(of: find.byType(ListView), matching: find.text('Undo'))
-        .first);
+    await tester.tap(
+      find
+          .descendant(of: find.byType(ListView), matching: find.text('Undo'))
+          .first,
+    );
     await settle(tester);
     expect(await tester.runAsync(() => db.select(db.doseLogs).get()), isEmpty);
     expect(find.text('Skip'), findsOneWidget);

@@ -36,8 +36,8 @@ class HomePage extends ConsumerWidget {
 
     // The focus item: whichever comes first, dose or appointment.
     final appt = appts.isEmpty ? null : appts.first;
-    final doseFirst = dose != null &&
-        (appt == null || !appt.scheduledAt.isBefore(dose.time));
+    final doseFirst =
+        dose != null && (appt == null || !appt.scheduledAt.isBefore(dose.time));
     final upcomingAfterFocus = [
       if (dose != null && !doseFirst) dose,
       ...appts.skip(doseFirst || appt == null ? 0 : 1),
@@ -60,7 +60,11 @@ class HomePage extends ConsumerWidget {
               child: _HomeSheet(
                 child: ListView(
                   padding: const EdgeInsetsDirectional.fromSTEB(
-                      Space.screen, Space.xxl, Space.screen, Space.x4),
+                    Space.screen,
+                    Space.xxl,
+                    Space.screen,
+                    Space.x4,
+                  ),
                   children: [
                     _SectionTitleRow(
                       title: s.homeNextUp,
@@ -98,9 +102,14 @@ class HomePage extends ConsumerWidget {
                               .read(remindersSyncProvider)
                               .markTaken(dose.medicine.id, dose.time, at);
                           if (context.mounted) {
-                            await ref.read(starPromptProvider).moment(
-                                context, StarMoment.doseTaken, at,
-                                scheduled: dose.time);
+                            await ref
+                                .read(starPromptProvider)
+                                .moment(
+                                  context,
+                                  StarMoment.doseTaken,
+                                  at,
+                                  scheduled: dose.time,
+                                );
                           }
                         },
                         dose: _DoseLogActions(
@@ -122,7 +131,9 @@ class HomePage extends ConsumerWidget {
                         icon: Icons.event_outlined,
                         title: appt.title,
                         subtitle: formatDateTime(context, appt.scheduledAt),
-                        big: s.homeBigCountdown(appt.scheduledAt.difference(now)),
+                        big: s.homeBigCountdown(
+                          appt.scheduledAt.difference(now),
+                        ),
                         caption: s.homeUntilAppointment,
                         actionLabel: s.homeOpenAppointment,
                         onAction: () =>
@@ -152,8 +163,9 @@ class HomePage extends ConsumerWidget {
                     _SectionTitleRow(
                       title: s.homeMyRecords,
                       trailing: _TextLink(
-                          label: s.homeShowAll,
-                          onPressed: () => context.go('/records')),
+                        label: s.homeShowAll,
+                        onPressed: () => context.go('/records'),
+                      ),
                     ),
                     const SizedBox(height: Space.s),
                     if (records.isEmpty)
@@ -173,15 +185,17 @@ class HomePage extends ConsumerWidget {
                               ? records[i].hospital
                               : records[i].notes,
                           meta: DateFormat.yMMMd(lang).format(records[i].date),
-                          onTap: () => context.push('/records/${records[i].id}'),
+                          onTap: () =>
+                              context.push('/records/${records[i].id}'),
                         ),
                       ],
                     const SizedBox(height: Space.x3),
                     _SectionTitleRow(
                       title: s.homeMyReminders,
                       trailing: _TextLink(
-                          label: s.homeShowAll,
-                          onPressed: () => context.go('/reminders')),
+                        label: s.homeShowAll,
+                        onPressed: () => context.go('/reminders'),
+                      ),
                     ),
                     const SizedBox(height: Space.s),
                     if (dose == null && appts.isEmpty)
@@ -198,8 +212,9 @@ class HomePage extends ConsumerWidget {
                       ],
                       if (upcomingAfterFocus.isEmpty)
                         _TextLink(
-                            label: s.homeViewReminders,
-                            onPressed: () => context.go('/reminders')),
+                          label: s.homeViewReminders,
+                          onPressed: () => context.go('/reminders'),
+                        ),
                     ],
                   ],
                 ),
@@ -212,7 +227,11 @@ class HomePage extends ConsumerWidget {
   }
 
   Widget _reminderRow(
-      BuildContext context, Object item, AppLocalizations s, DateTime now) {
+    BuildContext context,
+    Object item,
+    AppLocalizations s,
+    DateTime now,
+  ) {
     if (item is NextDose) {
       return _HomeRow(
         icon: Icons.medication_outlined,
@@ -238,13 +257,13 @@ class HomePage extends ConsumerWidget {
 }
 
 IconData _recordIcon(RecordType t) => switch (t) {
-      RecordType.visit => Icons.local_hospital_outlined,
-      RecordType.lab => Icons.science_outlined,
-      RecordType.prescription => Icons.medication_liquid_outlined,
-      RecordType.imaging => Icons.image_outlined,
-      RecordType.vaccine => Icons.vaccines_outlined,
-      RecordType.other => Icons.description_outlined,
-    };
+  RecordType.visit => Icons.local_hospital_outlined,
+  RecordType.lab => Icons.science_outlined,
+  RecordType.prescription => Icons.medication_liquid_outlined,
+  RecordType.imaging => Icons.image_outlined,
+  RecordType.vaccine => Icons.vaccines_outlined,
+  RecordType.other => Icons.description_outlined,
+};
 
 void _showAddSheet(BuildContext context, AppLocalizations s) {
   final c = MuiedColors.of(context);
@@ -254,7 +273,8 @@ void _showAddSheet(BuildContext context, AppLocalizations s) {
     elevation: 0,
     showDragHandle: false,
     shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section))),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section)),
+    ),
     builder: (sheet) => _HomeAddSheet(
       s: s,
       onPick: (route) {
@@ -290,12 +310,18 @@ class _HomeHeaderBand extends StatelessWidget {
       children: [
         Positioned.fill(
           child: CustomPaint(
-              painter: _DocumentLinesPainter(
-                  color: onBand.withValues(alpha: 0.07))),
+            painter: _DocumentLinesPainter(
+              color: onBand.withValues(alpha: 0.07),
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.screen, Space.m, Space.screen, Space.x3 + Space.s),
+            Space.screen,
+            Space.m,
+            Space.screen,
+            Space.x3 + Space.s,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -308,33 +334,49 @@ class _HomeHeaderBand extends StatelessWidget {
                     onTap: onSos,
                     behavior: HitTestBehavior.opaque,
                     child: Container(
-                      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                      constraints: const BoxConstraints(
+                        minHeight: 48,
+                        minWidth: 48,
+                      ),
                       padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: Space.m),
+                        horizontal: Space.m,
+                      ),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: c.danger,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(sosLabel,
-                          style: MuiedType.label.copyWith(
-                              color: c.onDanger, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        sosLabel,
+                        style: MuiedType.label.copyWith(
+                          color: c.onDanger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: Space.l),
-              Text(greeting,
-                  style: MuiedType.label
-                      .copyWith(color: onBand.withValues(alpha: 0.8))),
-              FitWords(name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: MuiedType.display.copyWith(color: onBand)),
+              Text(
+                greeting,
+                style: MuiedType.label.copyWith(
+                  color: onBand.withValues(alpha: 0.8),
+                ),
+              ),
+              FitWords(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: MuiedType.display.copyWith(color: onBand),
+              ),
               const SizedBox(height: Space.xs),
-              Text(date,
-                  style: MuiedType.label
-                      .copyWith(color: onBand.withValues(alpha: 0.8))),
+              Text(
+                date,
+                style: MuiedType.label.copyWith(
+                  color: onBand.withValues(alpha: 0.8),
+                ),
+              ),
             ],
           ),
         ),
@@ -357,14 +399,16 @@ class _DocumentLinesPainter extends CustomPainter {
     final w = size.width;
     final left = w * 0.52;
     final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, -20, w * 0.62, size.height * 1.1),
-        const Radius.circular(Radii.section));
+      Rect.fromLTWH(left, -20, w * 0.62, size.height * 1.1),
+      const Radius.circular(Radii.section),
+    );
     canvas.drawRRect(
-        rect,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2);
+      rect,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
     for (var i = 0; i < 4; i++) {
       final y = size.height * (0.28 + i * 0.16);
       final len = (i == 3 ? 0.22 : 0.4) * w;
@@ -388,7 +432,8 @@ class _HomeSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.background,
         borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(Radii.hero)),
+          top: Radius.circular(Radii.hero),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -409,8 +454,10 @@ class _SectionTitleRow extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title,
-                style: MuiedType.headline.copyWith(color: c.ink)),
+            child: Text(
+              title,
+              style: MuiedType.headline.copyWith(color: c.ink),
+            ),
           ),
         ),
         trailing,
@@ -420,8 +467,11 @@ class _SectionTitleRow extends StatelessWidget {
 }
 
 class _ThinButton extends StatelessWidget {
-  const _ThinButton(
-      {required this.label, required this.onPressed, this.filled = false});
+  const _ThinButton({
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+  });
   final String label;
   final VoidCallback onPressed;
   final bool filled;
@@ -431,8 +481,8 @@ class _ThinButton extends StatelessWidget {
     final c = MuiedColors.of(context);
     final fg = filled
         ? (Theme.of(context).brightness == Brightness.dark
-            ? c.background
-            : Colors.white)
+              ? c.background
+              : Colors.white)
         : c.primary;
     return Semantics(
       container: true,
@@ -447,17 +497,22 @@ class _ThinButton extends StatelessWidget {
             widthFactor: 1,
             child: Container(
               constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
-              padding:
-                  const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: Space.l,
+              ),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: filled ? c.primary : Colors.transparent,
                 border: filled ? null : Border.all(color: c.line),
                 borderRadius: BorderRadius.circular(Radii.control),
               ),
-              child: Text(label,
-                  style: MuiedType.label
-                      .copyWith(color: fg, fontWeight: FontWeight.w600)),
+              child: Text(
+                label,
+                style: MuiedType.label.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),
@@ -485,9 +540,13 @@ class _TextLink extends StatelessWidget {
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             widthFactor: 1,
-            child: Text(label,
-                style: MuiedType.label
-                    .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              style: MuiedType.label.copyWith(
+                color: c.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
       ),
@@ -505,8 +564,11 @@ class _Hairline extends StatelessWidget {
 /// Skip and Undo for a dose card. Undo is offered in a snackbar and next to
 /// the done label.
 class _DoseLogActions {
-  const _DoseLogActions(
-      {required this.strings, required this.onSkip, required this.onUndo});
+  const _DoseLogActions({
+    required this.strings,
+    required this.onSkip,
+    required this.onUndo,
+  });
   final AppLocalizations strings;
   final VoidCallback onSkip, onUndo;
 }
@@ -567,11 +629,16 @@ class _NextUpCardState extends State<_NextUpCard> {
     final s = dose.strings;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(
-            kind == DoseLogState.taken ? s.homeDoseTakenSnack : s.homeDoseSkippedSnack),
-        action: SnackBarAction(label: s.homeUndo, onPressed: _undo),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            kind == DoseLogState.taken
+                ? s.homeDoseTakenSnack
+                : s.homeDoseSkippedSnack,
+          ),
+          action: SnackBarAction(label: s.homeUndo, onPressed: _undo),
+        ),
+      );
   }
 
   void _undo() {
@@ -607,72 +674,92 @@ class _NextUpCardState extends State<_NextUpCard> {
                     Icon(widget.icon, size: 20, color: c.primary),
                     const SizedBox(width: Space.s),
                     Expanded(
-                      child: Text(widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuiedType.headline.copyWith(color: c.ink)),
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuiedType.headline.copyWith(color: c.ink),
+                      ),
                     ),
                     if (widget.badge != null) ...[
                       const SizedBox(width: Space.s),
-                      RemCountdownPill(widget.badge!,
-                          key: const Key('refill-soon'), urgent: true),
+                      RemCountdownPill(
+                        widget.badge!,
+                        key: const Key('refill-soon'),
+                        urgent: true,
+                      ),
                     ],
                   ],
                 ),
                 const SizedBox(height: Space.xs),
-                Text(widget.subtitle,
-                    style: MuiedType.label.copyWith(color: c.inkMuted)),
+                Text(
+                  widget.subtitle,
+                  style: MuiedType.label.copyWith(color: c.inkMuted),
+                ),
                 const SizedBox(height: Space.l),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(widget.big,
-                      style: MuiedType.number.copyWith(
-                          fontSize: 44,
-                          height: 52 / 44,
-                          color: done ? c.inkMuted : c.primaryDeepOnSoft(context))),
+                  child: Text(
+                    widget.big,
+                    style: MuiedType.number.copyWith(
+                      fontSize: 44,
+                      height: 52 / 44,
+                      color: done ? c.inkMuted : c.primaryDeepOnSoft(context),
+                    ),
+                  ),
                 ),
-                Text(widget.caption,
-                    style: MuiedType.label.copyWith(color: c.inkMuted)),
+                Text(
+                  widget.caption,
+                  style: MuiedType.label.copyWith(color: c.inkMuted),
+                ),
               ],
             ),
           ),
           const SizedBox(height: Space.l),
           if (done && widget.doneLabel != null)
-            Row(children: [
-              Icon(_logged == DoseLogState.taken ? Icons.check : Icons.redo,
+            Row(
+              children: [
+                Icon(
+                  _logged == DoseLogState.taken ? Icons.check : Icons.redo,
                   size: 18,
-                  color: _logged == DoseLogState.taken ? c.success : c.inkMuted),
-              const SizedBox(width: Space.s),
-              Expanded(
-                child: Text(
+                  color: _logged == DoseLogState.taken ? c.success : c.inkMuted,
+                ),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
                     _logged == DoseLogState.taken || dose == null
                         ? widget.doneLabel!
                         : dose.strings.homeSkippedDone,
                     style: MuiedType.label.copyWith(
-                        color: _logged == DoseLogState.taken
-                            ? c.success
-                            : c.inkMuted,
-                        fontWeight: FontWeight.w600)),
-              ),
-              if (dose != null)
-                _TextLink(label: dose.strings.homeUndo, onPressed: _undo),
-            ])
-          else
-            Row(children: [
-              _ThinButton(
-                label: widget.actionLabel,
-                filled: true,
-                onPressed: () => _log(DoseLogState.taken),
-              ),
-              if (dose != null) ...[
-                const SizedBox(width: Space.s),
-                _ThinButton(
-                  label: dose.strings.homeSkip,
-                  onPressed: () => _log(DoseLogState.skipped),
+                      color: _logged == DoseLogState.taken
+                          ? c.success
+                          : c.inkMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
+                if (dose != null)
+                  _TextLink(label: dose.strings.homeUndo, onPressed: _undo),
               ],
-            ]),
+            )
+          else
+            Row(
+              children: [
+                _ThinButton(
+                  label: widget.actionLabel,
+                  filled: true,
+                  onPressed: () => _log(DoseLogState.taken),
+                ),
+                if (dose != null) ...[
+                  const SizedBox(width: Space.s),
+                  _ThinButton(
+                    label: dose.strings.homeSkip,
+                    onPressed: () => _log(DoseLogState.skipped),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );
@@ -686,8 +773,12 @@ extension on MuiedColors {
 
 /// Quiet per-section empty state: one sentence and one tap target.
 class _QuietEmpty extends StatelessWidget {
-  const _QuietEmpty(
-      {required this.title, required this.body, required this.icon, this.onTap});
+  const _QuietEmpty({
+    required this.title,
+    required this.body,
+    required this.icon,
+    this.onTap,
+  });
   final String title, body;
   final IconData icon;
   final VoidCallback? onTap;
@@ -715,13 +806,17 @@ class _QuietEmpty extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: MuiedType.label.copyWith(
-                            color: onTap != null ? c.primary : c.ink,
-                            fontWeight: FontWeight.w600)),
-                    Text(body,
-                        style:
-                            MuiedType.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      title,
+                      style: MuiedType.label.copyWith(
+                        color: onTap != null ? c.primary : c.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      body,
+                      style: MuiedType.caption.copyWith(color: c.inkMuted),
+                    ),
                   ],
                 ),
               ),
@@ -735,11 +830,12 @@ class _QuietEmpty extends StatelessWidget {
 
 /// Last 7 days of dose adherence; opens the history page.
 class _WeekCard extends StatelessWidget {
-  const _WeekCard(
-      {required this.title,
-      required this.value,
-      required this.caption,
-      required this.onTap});
+  const _WeekCard({
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.onTap,
+  });
   final String title, value, caption;
   final VoidCallback onTap;
 
@@ -765,17 +861,22 @@ class _WeekCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: MuiedType.label.copyWith(
-                            color: c.ink, fontWeight: FontWeight.w600)),
-                    Text(caption,
-                        style: MuiedType.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      title,
+                      style: MuiedType.label.copyWith(
+                        color: c.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      caption,
+                      style: MuiedType.caption.copyWith(color: c.inkMuted),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: Space.m),
-              Text(value,
-                  style: MuiedType.headline.copyWith(color: c.primary)),
+              Text(value, style: MuiedType.headline.copyWith(color: c.primary)),
               const SizedBox(width: Space.xs),
               Icon(Icons.chevron_right, size: 20, color: c.inkMuted),
             ],
@@ -787,12 +888,13 @@ class _WeekCard extends StatelessWidget {
 }
 
 class _HomeRow extends StatelessWidget {
-  const _HomeRow(
-      {required this.icon,
-      required this.title,
-      required this.subtitle,
-      required this.meta,
-      this.onTap});
+  const _HomeRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.meta,
+    this.onTap,
+  });
   final IconData icon;
   final String title, subtitle, meta;
   final VoidCallback? onTap;
@@ -813,8 +915,10 @@ class _HomeRow extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration:
-                    BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(icon, size: 20, color: c.primary),
               ),
               const SizedBox(width: Space.m),
@@ -822,27 +926,35 @@ class _HomeRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MuiedType.body.copyWith(
+                        color: c.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: MuiedType.body.copyWith(
-                            color: c.ink, fontWeight: FontWeight.w600)),
-                    if (subtitle.isNotEmpty)
-                      Text(subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuiedType.label.copyWith(color: c.inkMuted)),
+                        style: MuiedType.label.copyWith(color: c.inkMuted),
+                      ),
                   ],
                 ),
               ),
               const SizedBox(width: Space.s),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 104),
-                child: Text(meta,
-                    textAlign: TextAlign.end,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: MuiedType.caption.copyWith(color: c.inkMuted)),
+                child: Text(
+                  meta,
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: MuiedType.caption.copyWith(color: c.inkMuted),
+                ),
               ),
             ],
           ),
@@ -865,59 +977,85 @@ class _HomeAddSheet extends StatelessWidget {
           container: true,
           button: true,
           child: GestureDetector(
-          onTap: () => onPick(route),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
-            child: Row(children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                    color: c.accentSoft,
-                    borderRadius: BorderRadius.circular(Radii.control)),
-                child: Icon(icon, color: c.primary),
+            onTap: () => onPick(route),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(vertical: Space.m),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: c.accentSoft,
+                      borderRadius: BorderRadius.circular(Radii.control),
+                    ),
+                    child: Icon(icon, color: c.primary),
+                  ),
+                  const SizedBox(width: Space.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: MuiedType.headline.copyWith(color: c.ink),
+                        ),
+                        Text(
+                          hint,
+                          style: MuiedType.label.copyWith(color: c.inkMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: Space.l),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: MuiedType.headline.copyWith(color: c.ink)),
-                    Text(hint,
-                        style: MuiedType.label.copyWith(color: c.inkMuted)),
-                  ],
-                ),
-              ),
-            ]),
-          ),
+            ),
           ),
         );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.screen, Space.m, Space.screen, Space.l),
+          Space.screen,
+          Space.m,
+          Space.screen,
+          Space.l,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
               child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: c.line, borderRadius: BorderRadius.circular(2))),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: c.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
             const SizedBox(height: Space.l),
-            choice(Icons.description_outlined, s.homeAddRecord, s.homeAddRecordHint,
-                '/records/new'),
+            choice(
+              Icons.description_outlined,
+              s.homeAddRecord,
+              s.homeAddRecordHint,
+              '/records/new',
+            ),
             _Hairline(color: c.line),
-            choice(Icons.medication_outlined, s.homeMedicineReminder, s.homeMedicineHint,
-                '/reminders/medicine/new'),
+            choice(
+              Icons.medication_outlined,
+              s.homeMedicineReminder,
+              s.homeMedicineHint,
+              '/reminders/medicine/new',
+            ),
             _Hairline(color: c.line),
-            choice(Icons.event_outlined, s.homeAppointment, s.homeAppointmentHint,
-                '/reminders/appointment/new'),
+            choice(
+              Icons.event_outlined,
+              s.homeAppointment,
+              s.homeAppointmentHint,
+              '/reminders/appointment/new',
+            ),
           ],
         ),
       ),

@@ -26,9 +26,9 @@ void main() {
   late BackupService service;
   AppDatabase? live;
 
-  AppDatabase open() => live = AppDatabase.forTesting(NativeDatabase(
-      loc.dbFile,
-      setup: Vault.unlocker(keys.databaseKeyHex)));
+  AppDatabase open() => live = AppDatabase.forTesting(
+    NativeDatabase(loc.dbFile, setup: Vault.unlocker(keys.databaseKeyHex)),
+  );
 
   Future<void> closeLive() async => live?.close();
 
@@ -57,14 +57,32 @@ void main() {
   final jpg = Uint8List.fromList([1, 2, 3, 4]);
 
   Future<void> seed(AppDatabase db) async {
-    await db.into(db.profiles).insert(ProfilesCompanion.insert(
-        name: const Value('Salma'), allergies: const Value('Dust')));
-    final r = await db.into(db.records).insert(RecordsCompanion.insert(
-        type: RecordType.values.first,
-        title: 'Blood test',
-        date: DateTime(2026, 1, 2)));
-    await db.into(db.attachments).insert(AttachmentsCompanion.insert(
-        recordId: r, filePath: 'a1.pdf', originalName: const Value('lab.pdf')));
+    await db
+        .into(db.profiles)
+        .insert(
+          ProfilesCompanion.insert(
+            name: const Value('Salma'),
+            allergies: const Value('Dust'),
+          ),
+        );
+    final r = await db
+        .into(db.records)
+        .insert(
+          RecordsCompanion.insert(
+            type: RecordType.values.first,
+            title: 'Blood test',
+            date: DateTime(2026, 1, 2),
+          ),
+        );
+    await db
+        .into(db.attachments)
+        .insert(
+          AttachmentsCompanion.insert(
+            recordId: r,
+            filePath: 'a1.pdf',
+            originalName: const Value('lab.pdf'),
+          ),
+        );
     await loc.attachments.create();
     await File(p.join(loc.attachments.path, 'a1.pdf'))
         .writeAsBytes(await AttachmentCipher.encrypt(pdf, fileKey));
@@ -95,11 +113,18 @@ void main() {
     await db.delete(db.records).go();
     await File(p.join(loc.attachments.path, 'a1.pdf')).delete();
 
-    final staged = await service.stage(out.bytes, pass,
-        currentSchema: db.schemaVersion);
-    await service.apply(staged, closeDb: closeLive, openAndVerify: () async {
-      await open().customSelect('SELECT COUNT(*) FROM records').get();
-    });
+    final staged = await service.stage(
+      out.bytes,
+      pass,
+      currentSchema: db.schemaVersion,
+    );
+    await service.apply(
+      staged,
+      closeDb: closeLive,
+      openAndVerify: () async {
+        await open().customSelect('SELECT COUNT(*) FROM records').get();
+      },
+    );
 
     expect(DbEncryption.isPlaintext(loc.dbFile), isFalse);
     expect(await titles(live!), ['Blood test']);
@@ -108,9 +133,10 @@ void main() {
       expect(AttachmentCipher.isEncrypted(raw), isTrue, reason: e.key);
       expect(await AttachmentCipher.decrypt(raw, fileKey), e.value);
     }
-    expect(
-        loc.documents.listSync().map((e) => p.basename(e.path)).toSet(),
-        {BackupLocations.dbName, 'attachments'});
+    expect(loc.documents.listSync().map((e) => p.basename(e.path)).toSet(), {
+      BackupLocations.dbName,
+      'attachments',
+    });
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('a backup restores on a phone with another device key', () async {
@@ -126,11 +152,18 @@ void main() {
 
     keys = (await VaultKeys.load(MemoryVaultSecretStore()))!;
     fileKey = await keys.fileKey.extractBytes();
-    final staged = await service.stage(out.bytes, pass,
-        currentSchema: db.schemaVersion);
-    await service.apply(staged, closeDb: closeLive, openAndVerify: () async {
-      await open().customSelect('SELECT COUNT(*) FROM records').get();
-    });
+    final staged = await service.stage(
+      out.bytes,
+      pass,
+      currentSchema: db.schemaVersion,
+    );
+    await service.apply(
+      staged,
+      closeDb: closeLive,
+      openAndVerify: () async {
+        await open().customSelect('SELECT COUNT(*) FROM records').get();
+      },
+    );
 
     expect(await titles(live!), ['Blood test']);
     final raw = File(p.join(loc.attachments.path, 'a1.pdf')).readAsBytesSync();

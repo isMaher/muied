@@ -113,9 +113,12 @@ void main() {
     final fake = FakeHealth(const ReminderHealthSnapshot())..failTest = true;
     final db = memoryDb();
     addTearDown(db.close);
-    await pumpL10nPage(tester, const ReminderHealthPage(),
-        db: db,
-        overrides: [reminderHealthPlatformProvider.overrideWithValue(fake)]);
+    await pumpL10nPage(
+      tester,
+      const ReminderHealthPage(),
+      db: db,
+      overrides: [reminderHealthPlatformProvider.overrideWithValue(fake)],
+    );
     await tester.tap(find.byKey(const Key('sendTestReminder')));
     await settle(tester);
     expect(find.text('Could not send the test reminder'), findsOneWidget);
@@ -148,8 +151,11 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await pumpL10nPage(tester, const MorePage(), db: db);
-    await tester.scrollUntilVisible(find.text('Help and questions'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Help and questions'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Help and questions'));

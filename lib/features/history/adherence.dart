@@ -153,9 +153,8 @@ AdherenceSummary adherenceSummary({
     );
   }
   out.sort(
-    (a, b) => a.medicine.name.toLowerCase().compareTo(
-      b.medicine.name.toLowerCase(),
-    ),
+    (a, b) =>
+        a.medicine.name.toLowerCase().compareTo(b.medicine.name.toLowerCase()),
   );
   return AdherenceSummary(start: start, days: days, medicines: out);
 }

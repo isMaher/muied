@@ -9,7 +9,7 @@ abstract class LockService {
 /// Fingerprint/face with a device PIN or pattern fallback.
 class LocalAuthLockService implements LockService {
   LocalAuthLockService([LocalAuthentication? auth])
-      : _auth = auth ?? LocalAuthentication();
+    : _auth = auth ?? LocalAuthentication();
 
   final LocalAuthentication _auth;
 
@@ -38,5 +38,6 @@ class LocalAuthLockService implements LockService {
   }
 }
 
-final lockServiceProvider =
-    Provider<LockService>((ref) => LocalAuthLockService());
+final lockServiceProvider = Provider<LockService>(
+  (ref) => LocalAuthLockService(),
+);

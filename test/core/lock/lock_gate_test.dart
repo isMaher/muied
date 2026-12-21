@@ -42,35 +42,43 @@ class _FormState extends State<_Form> {
 
   @override
   Widget build(BuildContext context) => Material(
-      child: Column(children: [
+    child: Column(
+      children: [
         const Text('secret'),
         TextField(key: const Key('field'), controller: _c),
-      ]));
+      ],
+    ),
+  );
 }
 
 DateTime now = DateTime(2026, 1, 1, 10);
 
-Widget app(FakeLock lock, bool enabled,
-        {List<Uri>? launched, Future<void> Function()? onTurnOff}) =>
-    ProviderScope(
-      overrides: [
-        lockServiceProvider.overrideWithValue(lock),
-        deviceCountryProvider.overrideWithValue('SA'),
-        uriLauncherProvider.overrideWithValue((u) async {
-          launched?.add(u);
-          return true;
-        }),
-      ],
-      child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: LockGate(
-              enabled: enabled,
-              clock: () => now,
-              onTurnOff: onTurnOff,
-              emergencyPanel: (onBack) => LockEmergencyPanel(onBack: onBack),
-              child: const _Form())),
-    );
+Widget app(
+  FakeLock lock,
+  bool enabled, {
+  List<Uri>? launched,
+  Future<void> Function()? onTurnOff,
+}) => ProviderScope(
+  overrides: [
+    lockServiceProvider.overrideWithValue(lock),
+    deviceCountryProvider.overrideWithValue('SA'),
+    uriLauncherProvider.overrideWithValue((u) async {
+      launched?.add(u);
+      return true;
+    }),
+  ],
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: LockGate(
+      enabled: enabled,
+      clock: () => now,
+      onTurnOff: onTurnOff,
+      emergencyPanel: (onBack) => LockEmergencyPanel(onBack: onBack),
+      child: const _Form(),
+    ),
+  ),
+);
 
 Future<void> lifecycle(WidgetTester tester, AppLifecycleState s) async {
   tester.binding.handleAppLifecycleStateChanged(s);
@@ -83,7 +91,7 @@ Future<void> background(WidgetTester tester) async {
   for (final s in [
     AppLifecycleState.inactive,
     AppLifecycleState.hidden,
-    AppLifecycleState.paused
+    AppLifecycleState.paused,
   ]) {
     await lifecycle(tester, s);
   }
@@ -93,7 +101,7 @@ Future<void> foreground(WidgetTester tester) async {
   for (final s in [
     AppLifecycleState.hidden,
     AppLifecycleState.inactive,
-    AppLifecycleState.resumed
+    AppLifecycleState.resumed,
   ]) {
     await lifecycle(tester, s);
   }
@@ -113,8 +121,11 @@ void main() {
     now = DateTime(2026, 1, 1, 10);
     SharedPreferences.setMockInitialValues({});
   });
-  tearDown(() => TestWidgetsFlutterBinding.instance
-      .handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+  tearDown(
+    () => TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    ),
+  );
 
   testWidgets('lock gate blocks until authenticate true', (tester) async {
     final lock = FakeLock(false);
@@ -137,8 +148,9 @@ void main() {
     expect(lock.calls, 0);
   });
 
-  testWidgets('short trip to the background (camera) does not relock',
-      (tester) async {
+  testWidgets('short trip to the background (camera) does not relock', (
+    tester,
+  ) async {
     final lock = await unlocked(tester);
     await tester.enterText(find.byKey(const Key('field')), 'half filled');
     lock.result = false;
@@ -152,8 +164,9 @@ void main() {
     expect(lock.calls, 1);
   });
 
-  testWidgets('long background relocks and keeps the form state',
-      (tester) async {
+  testWidgets('long background relocks and keeps the form state', (
+    tester,
+  ) async {
     final lock = await unlocked(tester);
     await tester.enterText(find.byKey(const Key('field')), 'half filled');
     lock.result = false;
@@ -173,8 +186,9 @@ void main() {
     expect(find.text('half filled'), findsOneWidget);
   });
 
-  testWidgets('content is covered while inactive when lock is on',
-      (tester) async {
+  testWidgets('content is covered while inactive when lock is on', (
+    tester,
+  ) async {
     await unlocked(tester);
     await lifecycle(tester, AppLifecycleState.inactive);
     expect(find.byKey(const Key('privacy-cover')), findsOneWidget);
@@ -212,11 +226,18 @@ void main() {
     final lock = FakeLock(false, available: false);
     var enabled = true;
     late StateSetter rebuild;
-    await tester.pumpWidget(StatefulBuilder(builder: (c, set) {
-      rebuild = set;
-      return app(lock, enabled,
-          onTurnOff: () async => rebuild(() => enabled = false));
-    }));
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (c, set) {
+          rebuild = set;
+          return app(
+            lock,
+            enabled,
+            onTurnOff: () async => rebuild(() => enabled = false),
+          );
+        },
+      ),
+    );
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const Key('lock-unavailable')), findsOneWidget);
@@ -233,8 +254,9 @@ void main() {
     expect(find.text('secret'), findsOneWidget);
   });
 
-  testWidgets('a failed unlock with a passcode set offers no way around',
-      (tester) async {
+  testWidgets('a failed unlock with a passcode set offers no way around', (
+    tester,
+  ) async {
     final lock = FakeLock(false);
     await tester.pumpWidget(app(lock, true, onTurnOff: () async {}));
     await tester.pump();

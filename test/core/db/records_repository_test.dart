@@ -56,8 +56,9 @@ void main() {
       2,
     );
     expect(
-      (await repo.watchAll(types: {RecordType.imaging}).first)
-          .map((r) => r.title),
+      (await repo.watchAll(types: {RecordType.imaging}).first).map(
+        (r) => r.title,
+      ),
       ['X-ray'],
     );
   });
