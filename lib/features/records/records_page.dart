@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
+import 'record_dates.dart';
+import 'record_type_label.dart';
 import 'records_controller.dart';
-import 'records_strings.dart';
 import 'widgets/record_tile.dart';
 import 'widgets/records_ui.dart';
 
@@ -18,7 +20,7 @@ class RecordsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final total = ref.watch(allRecordsCountProvider).value;
     final records = ref.watch(filteredRecordsProvider);
     final types = ref.watch(recordTypesProvider);
@@ -28,22 +30,22 @@ class RecordsPage extends ConsumerWidget {
     void add() => context.push('/records/new');
 
     return RecordsCompactHeader(
-      title: s.title,
+      title: s.recordsTitle,
       bottom: isEmpty || total == null
           ? null
           : RecordsBottomActionBar(children: [
               ThinButton(
                 key: const ValueKey('records-add'),
-                label: s.add,
+                label: s.recordsAdd,
                 kind: ThinButtonKind.primary,
                 onPressed: add,
               ),
             ]),
       body: isEmpty
           ? RecordsEmptyState(
-              title: s.emptyTitle,
-              body: s.emptyBody,
-              actionLabel: s.add,
+              title: s.recordsEmptyTitle,
+              body: s.recordsEmptyBody,
+              actionLabel: s.recordsAdd,
               actionKey: const ValueKey('records-empty-add'),
               onAction: add,
             )
@@ -70,7 +72,7 @@ class RecordsPage extends ConsumerWidget {
                       key: const ValueKey('records-error'),
                       child: Padding(
                         padding: const EdgeInsets.all(Space.xl),
-                        child: Text(s.loadError,
+                        child: Text(s.recordsLoadError,
                             textAlign: TextAlign.center,
                             style: MuiedType.body
                                 .copyWith(color: MuiedColors.of(context).inkMuted)),
@@ -78,11 +80,11 @@ class RecordsPage extends ConsumerWidget {
                     ),
                     data: (list) => list.isEmpty
                         ? RecordsEmptyState(
-                            title: s.noMatches,
-                            body: s.noMatchesBody,
+                            title: s.recordsNoMatches,
+                            body: s.recordsNoMatchesBody,
                             actionLabel: query.isEmpty && types.isEmpty
                                 ? null
-                                : s.clearFilters,
+                                : s.recordsClearFilters,
                             actionKey: const ValueKey('records-clear'),
                             onAction: () {
                               ref.read(recordTypesProvider.notifier).clear();
@@ -149,7 +151,7 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
     });
     final types = widget.types;
     final onType = widget.onType;
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -162,7 +164,7 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
             onChanged: _onChanged,
             style: MuiedType.body.copyWith(color: c.ink),
             decoration: recordsFieldDecoration(c).copyWith(
-              hintText: s.searchHint,
+              hintText: s.recordsSearchHint,
               hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
               prefixIcon: Icon(Icons.search, color: c.inkMuted, size: 20),
               suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -171,7 +173,7 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
                     ? const SizedBox.shrink()
                     : IconButton(
                         key: const ValueKey('records-search-clear'),
-                        tooltip: s.clearSearch,
+                        tooltip: s.recordsClearSearch,
                         icon: Icon(Icons.close, color: c.inkMuted, size: 20),
                         onPressed: _clear,
                       ),
@@ -183,9 +185,9 @@ class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
           const SizedBox(height: Space.m),
           RecordsSegmentedRow<RecordType?>(
             segments: [
-              (null, s.all, const ValueKey('type-chip-all')),
+              (null, s.recordsAll, const ValueKey('type-chip-all')),
               for (final t in RecordType.values)
-                (t, s.typeLabel(t), ValueKey('type-chip-${t.name}')),
+                (t, s.recordType(t), ValueKey('type-chip-${t.name}')),
             ],
             isSelected: (t) => t == null ? types.isEmpty : types.contains(t),
             onTap: onType,
@@ -204,7 +206,7 @@ class _MonthGroupedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final groups = <(DateTime, List<Record>)>[];
     for (final r in records) {

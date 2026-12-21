@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/time/hijri.dart';
+import '../../../l10n/l10n.dart';
 import '../../../ui/tokens.dart';
-import '../records_strings.dart';
+import '../record_dates.dart';
+import '../record_type_label.dart';
 import 'records_ui.dart';
 
 export 'records_ui.dart' show recordTypeIcon;
@@ -18,10 +20,10 @@ class RecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final sub = [
-      s.typeLabel(record.type),
+      s.recordType(record.type),
       if (record.hospital.trim().isNotEmpty)
         record.hospital.trim()
       else if (record.doctor.trim().isNotEmpty)
