@@ -955,6 +955,7 @@
   "widgetHeader": "Next dose",
   "widgetSos": "SOS",
   "widgetEmpty": "No doses left today",
+  "widgetDueNow": "Due now",
   "widgetStale": "Open the app to update",
   "widgetNextDoseAt": "Next dose at {time}",
   "@widgetNextDoseAt": {

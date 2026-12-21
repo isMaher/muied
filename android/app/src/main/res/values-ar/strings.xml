@@ -6,6 +6,7 @@
     <string name="widget_description">الجرعة التالية وزر طوارئ سريع</string>
     <string name="widget_header">الجرعة التالية</string>
     <string name="widget_empty">لا جرعات متبقية اليوم</string>
+    <string name="widget_due_now">حان موعدها</string>
     <string name="widget_stale">افتح التطبيق للتحديث</string>
     <string name="widget_sos">طوارئ</string>
     <string name="widget_sos_description">طوارئ، افتح أرقام الطوارئ</string>

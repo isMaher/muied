@@ -100,11 +100,59 @@ void main() {
       expect(d.entryAt(now)!.primary, 'On');
     });
 
-    test('the native side moves on as the clock passes a dose', () {
+    test('an unlogged dose stays shown as due for 60 minutes', () {
       final d = build([
         med('A', times: ['14:00', '18:00']),
       ]);
-      expect(d.entryAt(DateTime(2026, 12, 20, 14, 0))!.secondary, '18:00');
+      final at14 = DateTime(2026, 12, 20, 14);
+      final e = d.entryAt(at14)!;
+      expect(e.at, at14);
+      expect(d.secondaryAt(e, at14.subtract(const Duration(minutes: 1))),
+          '14:00');
+      expect(d.secondaryAt(e, at14), 'Due now · 14:00');
+      final plus2 = at14.add(const Duration(minutes: 2));
+      expect(d.entryAt(plus2)!.at, at14);
+      expect(d.entryAt(at14.add(const Duration(minutes: 59)))!.at, at14);
+      expect(d.entryAt(at14.add(const Duration(minutes: 61)))!.secondary,
+          '18:00');
+    });
+
+    test('built after the time: the due dose is kept, a logged one is not',
+        () {
+      final plus2 = DateTime(2026, 12, 20, 15, 2);
+      final meds = [med('A', times: ['15:00'])];
+      final due = build(meds, at: plus2);
+      expect(due.entryAt(plus2)!.at, DateTime(2026, 12, 20, 15));
+      expect(due.secondaryAt(due.entryAt(plus2)!, plus2), 'Due now · 15:00');
+      for (final skipped in [false, true]) {
+        final logged = build(meds,
+            at: plus2,
+            logs: [log(1, DateTime(2026, 12, 20, 15), skipped: skipped)]);
+        expect(logged.entryAt(plus2), isNull);
+        expect(logged.entries.single.at, DateTime(2026, 12, 21, 15));
+      }
+      final late = build(meds, at: DateTime(2026, 12, 20, 16, 1));
+      expect(late.entryAt(DateTime(2026, 12, 20, 16, 1)), isNull);
+    });
+
+    test('two medicines: the overdue one first, until it is logged', () {
+      final now = DateTime(2026, 12, 20, 15, 40);
+      final meds = [
+        med('A', id: 1, times: ['15:00']),
+        med('B', id: 2, times: ['15:30']),
+      ];
+      expect(build(meds, at: now).entryAt(now)!.primary, 'A');
+      final after = build(meds,
+          at: now, logs: [log(1, DateTime(2026, 12, 20, 15))]);
+      expect(after.entryAt(now)!.primary, 'B');
+    });
+
+    test('a late-evening dose stays due past midnight', () {
+      final now = DateTime(2026, 12, 21, 0, 10);
+      final d = build([
+        med('A', times: ['23:30']),
+      ], at: now);
+      expect(d.entryAt(now)!.at, DateTime(2026, 12, 20, 23, 30));
     });
 
     test('tomorrow\'s doses show only once tomorrow comes', () {
@@ -149,6 +197,7 @@ void main() {
       final e = d.entryAt(now)!;
       expect(e.primary, 'Next dose at 20:00');
       expect(e.secondary, '');
+      expect(d.secondaryAt(e, DateTime(2026, 12, 20, 20, 5)), 'Due now');
       expect(d.toStorage().toString(), isNot(contains('Panadol')));
     });
   });
@@ -164,6 +213,7 @@ void main() {
       expect(d.strings.widgetEmpty, 'لا جرعات متبقية اليوم');
       expect(d.toStorage()['rtl'], true);
       expect(d.toStorage()['sos'], 'طوارئ');
+      expect(d.toStorage()['due'], 'حان موعدها');
     });
 
     test('locked line uses Western digits', () {
@@ -195,10 +245,13 @@ void main() {
       );
       expect(s['valid_until'], DateTime(2026, 12, 22).millisecondsSinceEpoch);
       expect(s['rtl'], false);
+      expect(s['due'], 'Due now');
       expect(d.updateTimes(now), [
         DateTime(2026, 12, 20, 20),
+        DateTime(2026, 12, 20, 21),
         DateTime(2026, 12, 21),
         DateTime(2026, 12, 21, 20),
+        DateTime(2026, 12, 21, 21),
         DateTime(2026, 12, 22),
       ]);
     });

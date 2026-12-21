@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../core/db/database.dart';
+import '../../core/notifications/schedule.dart';
 import '../../l10n/l10n.dart';
 
 /// One dose time shown on the widget. Doses at the same minute share one
@@ -30,9 +31,9 @@ class WidgetDoseEntry {
   String toString() => 'WidgetDoseEntry($at, $primary, $secondary)';
 }
 
-/// Everything the widget needs. The native side picks the first entry still
-/// ahead of the clock on the current day, so the widget stays right between
-/// app launches; [validUntil] marks when the data runs out.
+/// Everything the widget needs. The native side picks the entry to show from
+/// the clock, so the widget stays right between app launches; [validUntil]
+/// marks when the data runs out.
 class WidgetData {
   const WidgetData({
     required this.entries,
@@ -40,7 +41,8 @@ class WidgetData {
     required this.validUntil,
   });
 
-  /// Remaining doses today and all of tomorrow's, in time order.
+  /// Unlogged doses still inside their [doseDueGrace] window, the rest of
+  /// today's and all of tomorrow's, in time order.
   final List<WidgetDoseEntry> entries;
 
   /// Widget texts in the app language, which may differ from the phone
@@ -50,18 +52,29 @@ class WidgetData {
   final DateTime validUntil;
 
   /// The entry the widget shows at [now], or null for "no doses left today".
-  /// Mirrors `NextDoseWidgetProvider.pick` on Android.
+  /// Same rule as the home screen card: a dose stays shown (as due) for
+  /// [doseDueGrace] after its time, until it is logged; otherwise the next
+  /// dose today. Mirrors `NextDoseWidgetProvider.pick` on Android.
   WidgetDoseEntry? entryAt(DateTime now) {
     for (final e in entries) {
-      if (!e.at.isAfter(now)) continue;
-      if (e.at.year != now.year ||
-          e.at.month != now.month ||
-          e.at.day != now.day) {
+      if (!now.isBefore(e.at.add(doseDueGrace))) continue;
+      if (e.at.isAfter(now) &&
+          (e.at.year != now.year ||
+              e.at.month != now.month ||
+              e.at.day != now.day)) {
         return null;
       }
       return e;
     }
     return null;
+  }
+
+  /// Second line of [e] at [now]: "Due now · 15:00" once its time has come.
+  /// Mirrors `NextDoseWidgetProvider.secondary` on Android.
+  String secondaryAt(WidgetDoseEntry e, DateTime now) {
+    if (e.at.isAfter(now)) return e.secondary;
+    final due = strings.widgetDueNow;
+    return e.secondary.isEmpty ? due : '$due · ${e.secondary}';
   }
 
   /// Key/value pairs saved for the native widget.
@@ -72,14 +85,18 @@ class WidgetData {
     'empty': strings.widgetEmpty,
     'stale': strings.widgetStale,
     'sos': strings.widgetSos,
+    'due': strings.widgetDueNow,
     'rtl': strings.localeName == 'ar',
   };
 
-  /// When the widget must redraw: each dose time and each midnight.
+  /// When the widget must redraw: each dose time, each end of a due window
+  /// and each midnight.
   List<DateTime> updateTimes(DateTime now) {
     final out = <DateTime>{
-      for (final e in entries)
+      for (final e in entries) ...[
         if (e.at.isAfter(now)) e.at,
+        if (e.at.add(doseDueGrace).isAfter(now)) e.at.add(doseDueGrace),
+      ],
       DateTime(now.year, now.month, now.day + 1),
       validUntil,
     }.toList()..sort();
@@ -91,9 +108,10 @@ String _hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// Builds the widget data for today and tomorrow. Same rules as the home
-/// screen's next dose (active medicines, inside start..end, future times),
-/// minus doses already marked taken or skipped. With [locked], medicine names
-/// are left out so the home screen shows nothing private.
+/// screen's next dose ([dosesOnDay], plus unlogged doses within
+/// [doseDueGrace] of their time), minus doses already marked taken or
+/// skipped. With [locked], medicine names are left out so the home screen
+/// shows nothing private.
 WidgetData buildWidgetData({
   required List<Medicine> medicines,
   required List<DoseLog> logs,
@@ -109,27 +127,11 @@ WidgetData buildWidgetData({
   };
   final byTime = <DateTime, List<String>>{};
   for (final m in medicines) {
-    if (!m.active || m.timesOfDay.isEmpty) continue;
-    final startDay = DateTime(
-      m.startDate.year,
-      m.startDate.month,
-      m.startDate.day,
-    );
-    final endDay = m.endDate == null
-        ? null
-        : DateTime(m.endDate!.year, m.endDate!.month, m.endDate!.day);
-    for (var offset = 0; offset < 2; offset++) {
+    // Yesterday too, for a late-evening dose still due after midnight.
+    for (var offset = -1; offset < 2; offset++) {
       final day = DateTime(now.year, now.month, now.day + offset);
-      if (day.isBefore(startDay)) continue;
-      if (endDay != null && day.isAfter(endDay)) continue;
-      for (final hhmm in m.timesOfDay) {
-        final parts = hhmm.split(':');
-        if (parts.length != 2) continue;
-        final h = int.tryParse(parts[0]);
-        final min = int.tryParse(parts[1]);
-        if (h == null || min == null) continue;
-        final t = DateTime(day.year, day.month, day.day, h, min);
-        if (!t.isAfter(now)) continue;
+      for (final t in dosesOnDay(m, day)) {
+        if (!now.isBefore(t.add(doseDueGrace))) continue;
         if (logged.contains('${m.id}@${t.millisecondsSinceEpoch}')) continue;
         (byTime[t] ??= []).add(m.name);
       }
