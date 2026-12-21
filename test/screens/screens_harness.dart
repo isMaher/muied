@@ -26,6 +26,7 @@ import 'package:mouid/features/reminder_health/reminder_health_platform.dart';
 import 'package:mouid/features/records/records_routes.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/share/share_page.dart';
+import 'package:mouid/features/sos/emergency_numbers.dart';
 import 'package:mouid/features/sos/sos_page.dart';
 import 'package:mouid/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -109,6 +110,8 @@ Future<AppDatabase> pumpScreen(
       httpClientProvider.overrideWithValue(_aiClient(lang)),
       aiConfigProvider.overrideWith(_FixedAiConfig.new),
       reminderHealthPlatformProvider.overrideWithValue(_FakeHealth()),
+      // Goldens show the Saudi numbers whatever the machine's region.
+      deviceCountryProvider.overrideWithValue('SA'),
     ],
     child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
