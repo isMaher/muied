@@ -298,6 +298,7 @@ class _HomeHeaderBand extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: Semantics(
+                  container: true,
                   button: true,
                   child: GestureDetector(
                     onTap: onSos,
@@ -402,8 +403,11 @@ class _SectionTitleRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(title,
-              style: MuiedType.headline.copyWith(color: c.ink)),
+          child: Semantics(
+            header: true,
+            child: Text(title,
+                style: MuiedType.headline.copyWith(color: c.ink)),
+          ),
         ),
         trailing,
       ],
@@ -427,22 +431,31 @@ class _ThinButton extends StatelessWidget {
             : Colors.white)
         : c.primary;
     return Semantics(
+      container: true,
       button: true,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: filled ? c.primary : Colors.transparent,
-            border: filled ? null : Border.all(color: c.line),
-            borderRadius: BorderRadius.circular(Radii.control),
+        // 48dp hit area around the 36dp pill.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
+              padding:
+                  const EdgeInsetsDirectional.symmetric(horizontal: Space.l),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: filled ? c.primary : Colors.transparent,
+                border: filled ? null : Border.all(color: c.line),
+                borderRadius: BorderRadius.circular(Radii.control),
+              ),
+              child: Text(label,
+                  style: MuiedType.label
+                      .copyWith(color: fg, fontWeight: FontWeight.w600)),
+            ),
           ),
-          child: Text(label,
-              style: MuiedType.label
-                  .copyWith(color: fg, fontWeight: FontWeight.w600)),
         ),
       ),
     );
@@ -458,12 +471,13 @@ class _TextLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Semantics(
+      container: true,
       button: true,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             widthFactor: 1,
@@ -579,38 +593,46 @@ class _NextUpCardState extends State<_NextUpCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(widget.icon, size: 20, color: c.primary),
-              const SizedBox(width: Space.s),
-              Expanded(
-                child: Text(widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MuiedType.headline.copyWith(color: c.ink)),
-              ),
-              if (widget.badge != null) ...[
-                const SizedBox(width: Space.s),
-                RemCountdownPill(widget.badge!,
-                    key: const Key('refill-soon'), urgent: true),
+          // Name, dose, time and countdown are read as one item.
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(widget.icon, size: 20, color: c.primary),
+                    const SizedBox(width: Space.s),
+                    Expanded(
+                      child: Text(widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MuiedType.headline.copyWith(color: c.ink)),
+                    ),
+                    if (widget.badge != null) ...[
+                      const SizedBox(width: Space.s),
+                      RemCountdownPill(widget.badge!,
+                          key: const Key('refill-soon'), urgent: true),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: Space.xs),
+                Text(widget.subtitle,
+                    style: MuiedType.label.copyWith(color: c.inkMuted)),
+                const SizedBox(height: Space.l),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(widget.big,
+                      style: MuiedType.number.copyWith(
+                          fontSize: 44,
+                          height: 52 / 44,
+                          color: done ? c.inkMuted : c.primaryDeepOnSoft(context))),
+                ),
+                Text(widget.caption,
+                    style: MuiedType.label.copyWith(color: c.inkMuted)),
               ],
-            ],
+            ),
           ),
-          const SizedBox(height: Space.xs),
-          Text(widget.subtitle,
-              style: MuiedType.label.copyWith(color: c.inkMuted)),
-          const SizedBox(height: Space.l),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(widget.big,
-                style: MuiedType.number.copyWith(
-                    fontSize: 44,
-                    height: 52 / 44,
-                    color: done ? c.inkMuted : c.primaryDeepOnSoft(context))),
-          ),
-          Text(widget.caption,
-              style: MuiedType.label.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.l),
           if (done && widget.doneLabel != null)
             Row(children: [
@@ -670,6 +692,7 @@ class _QuietEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Semantics(
+      container: true,
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -720,6 +743,7 @@ class _WeekCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Semantics(
+      container: true,
       button: true,
       child: GestureDetector(
         key: const ValueKey('home-week'),
@@ -773,6 +797,7 @@ class _HomeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Semantics(
+      container: true,
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -832,7 +857,10 @@ class _HomeAddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     Widget choice(IconData icon, String title, String hint, String route) =>
-        GestureDetector(
+        Semantics(
+          container: true,
+          button: true,
+          child: GestureDetector(
           onTap: () => onPick(route),
           behavior: HitTestBehavior.opaque,
           child: Padding(
@@ -859,6 +887,7 @@ class _HomeAddSheet extends StatelessWidget {
                 ),
               ),
             ]),
+          ),
           ),
         );
     return SafeArea(
