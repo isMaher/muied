@@ -11,11 +11,11 @@ import '../../core/notifications/schedule.dart';
 import '../../core/time/time_format.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
-import 'reminders_strings.dart';
-import 'reminders_sync.dart';
-import 'reminders_widgets.dart';
 import '../records/data/records_repository.dart';
 import 'data/medicines_repository.dart';
+import 'reminders_sync.dart';
+import 'reminders_text.dart';
+import 'reminders_widgets.dart';
 
 /// Choices offered for "every N days" and "every N hours".
 const _dayIntervals = [2, 3, 4, 5, 6, 7, 10, 14, 21, 28, 30];
@@ -174,18 +174,21 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   /// Back, Cancel and the system back gesture all come here.
   Future<void> _leave() async {
     if (_dirty) {
-      final s = RemindersStrings.of(context);
+      final s = context.l10n;
       final discard = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text(s.discardTitle),
-          content: Text(s.discardBody),
+          title: Text(s.remindersDiscardTitle),
+          content: Text(s.remindersDiscardBody),
           actions: [
             TextButton(
               onPressed: () => c.pop(false),
-              child: Text(s.keepEditing),
+              child: Text(s.remindersKeepEditing),
             ),
-            TextButton(onPressed: () => c.pop(true), child: Text(s.discard)),
+            TextButton(
+              onPressed: () => c.pop(true),
+              child: Text(s.remindersDiscard),
+            ),
           ],
         ),
       );
@@ -350,14 +353,20 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   }
 
   Future<void> _delete() async {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        content: Text(s.deleteConfirm),
+        content: Text(s.remindersDeleteConfirm),
         actions: [
-          TextButton(onPressed: () => c.pop(false), child: Text(s.cancel)),
-          TextButton(onPressed: () => c.pop(true), child: Text(s.delete)),
+          TextButton(
+            onPressed: () => c.pop(false),
+            child: Text(s.remindersCancel),
+          ),
+          TextButton(
+            onPressed: () => c.pop(true),
+            child: Text(s.remindersDelete),
+          ),
         ],
       ),
     );
@@ -414,21 +423,21 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     ];
   }
 
-  Widget _scheduleFields(RemindersStrings s, MuiedColors c) {
+  Widget _scheduleFields(AppLocalizations s, MuiedColors c) {
     String timeLabel(String hhmm) => formatTimeOfDay(context, _tod(hhmm));
     final timesSection = [
       Row(
         children: [
           Expanded(
             child: Text(
-              s.times,
+              s.remindersTimes,
               style: MuiedType.label.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.ink,
               ),
             ),
           ),
-          RemTextAction(label: s.addTime, onPressed: _addTime),
+          RemTextAction(label: s.remindersAddTime, onPressed: _addTime),
         ],
       ),
       Wrap(
@@ -446,7 +455,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         Padding(
           padding: const EdgeInsetsDirectional.only(top: Space.xs),
           child: Text(
-            s.addOneTime,
+            s.remindersAddOneTime,
             style: MuiedType.caption.copyWith(color: c.danger),
           ),
         ),
@@ -457,11 +466,14 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
       children: [
         RemDropdownField<ScheduleType>(
           key: const Key('schedule-type'),
-          label: s.repeats,
+          label: s.remindersRepeats,
           value: _type,
           items: [
             for (final t in ScheduleType.values)
-              DropdownMenuItem(value: t, child: Text(s.scheduleType(t))),
+              DropdownMenuItem(
+                value: t,
+                child: Text(s.remindersScheduleType(t)),
+              ),
           ],
           onChanged: (v) => setState(() {
             _type = v ?? _type;
@@ -472,20 +484,23 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         if (_type == ScheduleType.everyNDays)
           RemDropdownField<int>(
             key: const Key('interval-days'),
-            label: s.scheduleType(ScheduleType.everyNDays),
+            label: s.remindersScheduleType(ScheduleType.everyNDays),
             value: _intervalDays,
             items: [
               for (final n in {
                 ..._dayIntervals,
                 _intervalDays,
               }.toList()..sort())
-                DropdownMenuItem(value: n, child: Text(s.everyNDays(n))),
+                DropdownMenuItem(
+                  value: n,
+                  child: Text(s.remindersEveryNDays(n)),
+                ),
             ],
             onChanged: (v) => setState(() => _intervalDays = v ?? 2),
           ),
         if (_type == ScheduleType.weekdays) ...[
           Text(
-            s.days,
+            s.remindersDays,
             style: MuiedType.label.copyWith(
               fontWeight: FontWeight.w600,
               color: c.ink,
@@ -503,7 +518,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: Space.xs),
               child: Text(
-                s.pickOneDay,
+                s.remindersPickOneDay,
                 style: MuiedType.caption.copyWith(color: c.danger),
               ),
             ),
@@ -513,14 +528,17 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         if (_type == ScheduleType.everyNHours) ...[
           RemDropdownField<int>(
             key: const Key('interval-hours'),
-            label: s.scheduleType(ScheduleType.everyNHours),
+            label: s.remindersScheduleType(ScheduleType.everyNHours),
             value: _intervalHours,
             items: [
               for (final n in {
                 ..._hourIntervals,
                 _intervalHours,
               }.toList()..sort())
-                DropdownMenuItem(value: n, child: Text(s.everyNHours(n))),
+                DropdownMenuItem(
+                  value: n,
+                  child: Text(s.remindersEveryNHours(n)),
+                ),
             ],
             onChanged: (v) => setState(() => _intervalHours = v ?? 8),
           ),
@@ -529,7 +547,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
               Expanded(
                 child: RemPickerField(
                   key: const Key('hours-from'),
-                  label: s.fromTime,
+                  label: s.remindersFromTime,
                   value: timeLabel(_hoursFrom),
                   icon: Icons.schedule,
                   onTap: () async {
@@ -542,10 +560,10 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
               Expanded(
                 child: RemPickerField(
                   key: const Key('hours-until'),
-                  label: s.untilTime,
+                  label: s.remindersUntilTime,
                   value: timeLabel(_hoursUntil),
                   icon: Icons.schedule,
-                  error: _hoursBad ? s.untilBeforeFrom : null,
+                  error: _hoursBad ? s.remindersUntilBeforeFrom : null,
                   onTap: () async {
                     final v = await _pickTime(_hoursUntil);
                     if (v != null) setState(() => _hoursUntil = v);
@@ -571,7 +589,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: Space.l),
             child: Text(
-              s.asNeededHint,
+              s.remindersAsNeededHint,
               style: MuiedType.label.copyWith(color: c.inkMuted),
             ),
           ),
@@ -581,11 +599,11 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final fmt = DateFormat.yMMMd(Localizations.localeOf(context).toString());
     String? req(String? v) =>
-        (v == null || v.trim().isEmpty) ? s.required : null;
+        (v == null || v.trim().isEmpty) ? s.remindersRequired : null;
     final endBad = _end != null && _end!.isBefore(_start);
     return PopScope(
       canPop: _leaving || !_dirty,
@@ -599,7 +617,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           child: Column(
             children: [
               RemFormHeader(
-                widget.medicineId == null ? s.newMedicine : s.editMedicine,
+                widget.medicineId == null
+                    ? s.remindersNewMedicine
+                    : s.remindersEditMedicine,
                 onBack: _leave,
               ),
               Expanded(
@@ -622,26 +642,29 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
                                   bottom: Space.l,
                                 ),
                                 child: Text(
-                                  s.fromRecord(_recordTitle!),
+                                  s.remindersFromRecord(_recordTitle!),
                                   style: MuiedType.label.copyWith(
                                     color: c.inkMuted,
                                   ),
                                 ),
                               ),
                             RemLabeledField(
-                              label: s.name,
+                              label: s.remindersName,
                               controller: _name,
                               validator: req,
                             ),
-                            RemLabeledField(label: s.dose, controller: _dose),
                             RemLabeledField(
-                              label: s.formLabel,
+                              label: s.remindersDose,
+                              controller: _dose,
+                            ),
+                            RemLabeledField(
+                              label: s.remindersFormLabel,
                               controller: _shape,
-                              hint: s.formHint,
+                              hint: s.remindersFormHint,
                             ),
                             _scheduleFields(s, c),
                             RemPickerField(
-                              label: s.startDate,
+                              label: s.remindersStartDate,
                               value: fmt.format(_start),
                               onTap: () async {
                                 final d = await _pickDate(_start);
@@ -649,14 +672,14 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
                               },
                             ),
                             RemPickerField(
-                              label: s.endDate,
+                              label: s.remindersEndDate,
                               value: _end == null ? null : fmt.format(_end!),
                               placeholder: '-',
-                              error: endBad ? s.endBeforeStart : null,
+                              error: endBad ? s.remindersEndBeforeStart : null,
                               trailing: _end == null
                                   ? null
                                   : RemTextAction(
-                                      label: s.clear,
+                                      label: s.remindersClear,
                                       onPressed: () =>
                                           setState(() => _end = null),
                                     ),
@@ -667,12 +690,12 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
                             ),
                             ..._refillFields(),
                             RemSwitchRow(
-                              label: s.active,
+                              label: s.remindersActive,
                               value: _active,
                               onChanged: (v) => setState(() => _active = v),
                             ),
                             RemLabeledField(
-                              label: s.remarks,
+                              label: s.remindersNotes,
                               controller: _remarks,
                               maxLines: 3,
                             ),
@@ -680,7 +703,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
                               Align(
                                 alignment: AlignmentDirectional.centerStart,
                                 child: RemTextAction(
-                                  label: s.delete,
+                                  label: s.remindersDelete,
                                   danger: true,
                                   onPressed: _delete,
                                 ),
@@ -691,8 +714,12 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
               ),
               RemBottomActionBar(
                 children: [
-                  RemButton(label: s.cancel, onPressed: _leave),
-                  RemButton(label: s.save, primary: true, onPressed: _save),
+                  RemButton(label: s.remindersCancel, onPressed: _leave),
+                  RemButton(
+                    label: s.remindersSave,
+                    primary: true,
+                    onPressed: _save,
+                  ),
                 ],
               ),
             ],
@@ -786,7 +813,7 @@ class _RefillDialogState extends State<_RefillDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     return AlertDialog(
       title: Text(context.l10n.refillDialogTitle),
       content: TextField(
@@ -797,10 +824,13 @@ class _RefillDialogState extends State<_RefillDialog> {
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       ),
       actions: [
-        TextButton(onPressed: () => context.pop(), child: Text(s.cancel)),
+        TextButton(
+          onPressed: () => context.pop(),
+          child: Text(s.remindersCancel),
+        ),
         TextButton(
           onPressed: () => context.pop(int.tryParse(_count.text.trim())),
-          child: Text(s.save),
+          child: Text(s.remindersSave),
         ),
       ],
     );

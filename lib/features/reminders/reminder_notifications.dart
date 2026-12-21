@@ -8,18 +8,19 @@ import '../../app/settings.dart';
 import '../../core/db/database.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/schedule.dart';
+import '../../l10n/l10n.dart';
 import 'data/medicines_repository.dart';
 import 'notification_routes.dart';
-import 'reminders_strings.dart';
+import 'reminders_text.dart';
 
 /// Channel names and dose action labels of reminder notifications.
 NotificationTexts reminderNotificationTexts(String languageCode) {
-  final s = RemindersStrings.byCode(languageCode);
+  final s = l10nFor(languageCode);
   return NotificationTexts(
-    channelDoses: s.channelDoses,
-    channelAppointments: s.channelAppointments,
-    taken: s.taken,
-    snooze: s.snooze,
+    channelDoses: s.remindersChannelDoses,
+    channelAppointments: s.remindersChannelAppointments,
+    taken: s.remindersTaken,
+    snooze: s.remindersSnooze,
   );
 }
 
@@ -60,12 +61,14 @@ Future<void> handleNotificationResponse(
   if (service == null) return;
   final m = await repo.byId(dose.medicineId);
   if (m == null || !m.active) return;
-  final s = RemindersStrings.byCode((languageCode ?? _systemLanguage)());
+  final s = l10nFor((languageCode ?? _systemLanguage)());
   final private = hideNames != null ? hideNames() : await _savedLockEnabled();
   await service.schedule(
     snoozeNotificationId(m.id),
-    s.notifDoseTitle,
-    private ? s.notifDoseBodyPrivate : s.notifDoseBody(m.name, m.dose),
+    s.remindersNotifDoseTitle,
+    private
+        ? s.remindersNotifDoseBodyPrivate
+        : s.remindersNotifDoseBody(m.name, m.dose),
     at.add(snoozeDelay),
     payload: response.payload,
   );

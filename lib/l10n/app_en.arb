@@ -810,5 +810,136 @@
   "doctorAiTestConnection": "Test connection",
   "doctorAiConnectionOk": "Connected",
   "doctorAiConnectionFailed": "Connection failed",
-  "doctorAiSaved": "Saved"
+  "doctorAiSaved": "Saved",
+  "remindersTitle": "Reminders",
+  "remindersMedicines": "Medicines",
+  "remindersAppointments": "Appointments",
+  "remindersNoDosesToday": "No doses scheduled today.",
+  "remindersTaken": "Taken",
+  "remindersTakenDone": "Taken",
+  "remindersSkip": "Skip",
+  "remindersSkipped": "Skipped",
+  "remindersUndo": "Undo",
+  "remindersDoseTakenSnack": "Dose marked as taken",
+  "remindersDoseSkippedSnack": "Dose skipped",
+  "remindersAddMedicine": "Medicine reminder",
+  "remindersAddAppointment": "Appointment",
+  "remindersAddMedicineHint": "On a schedule or as needed",
+  "remindersAddAppointmentHint": "Doctor visit with a reminder",
+  "remindersToday": "Today",
+  "remindersMissed": "Missed",
+  "remindersLater": "Later",
+  "remindersUpcomingAppointments": "Upcoming appointments",
+  "remindersFormLabel": "Form",
+  "remindersFormHint": "Pill, syrup, injection",
+  "remindersAppointmentTitle": "Title",
+  "remindersInactive": "Paused",
+  "remindersNoAppointmentsUpcoming": "No appointments coming up.",
+  "remindersNoMedicines": "No medicines yet.",
+  "remindersNoAppointments": "No appointments yet.",
+  "remindersEditMedicine": "Edit medicine",
+  "remindersNewMedicine": "New medicine",
+  "remindersEditAppointment": "Edit appointment",
+  "remindersNewAppointment": "New appointment",
+  "remindersName": "Name",
+  "remindersDose": "Dose",
+  "remindersNotes": "Notes",
+  "remindersNewReminder": "Add reminder",
+  "remindersChooseType": "What do you want to add?",
+  "remindersAll": "All",
+  "remindersPastAppointment": "Past",
+  "remindersFromRecord": "From record: {title}",
+  "@remindersFromRecord": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersTimes": "Times of day",
+  "remindersAddTime": "Add time",
+  "remindersStartDate": "Start date",
+  "remindersEndDate": "End date (optional)",
+  "remindersClear": "Clear",
+  "remindersActive": "Active",
+  "remindersSave": "Save",
+  "remindersDelete": "Delete",
+  "remindersCancel": "Cancel",
+  "remindersDeleteConfirm": "Delete this item?",
+  "remindersRequired": "Required",
+  "remindersAddOneTime": "Add at least one time",
+  "remindersEndBeforeStart": "End date is before start date",
+  "remindersDateTime": "Date and time",
+  "remindersChooseDateTime": "Select date and time",
+  "remindersMustBeFuture": "Pick a date and time in the future",
+  "remindersHospital": "Hospital",
+  "remindersDoctor": "Doctor",
+  "remindersRemindBefore": "Remind me before",
+  "remindersDayBeforeNote": "A reminder is also sent one day before.",
+  "remindersRemindDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@remindersRemindDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRemindHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@remindersRemindHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRemindMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@remindersRemindMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRepeats": "Repeats",
+  "remindersScheduleDaily": "Every day",
+  "remindersScheduleEveryNDays": "Every few days",
+  "remindersScheduleWeekdays": "Specific days",
+  "remindersScheduleEveryNHours": "Every few hours",
+  "remindersScheduleAsNeeded": "As needed",
+  "remindersEveryNDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@remindersEveryNDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersEveryNHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@remindersEveryNHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersDays": "Days",
+  "remindersPickOneDay": "Pick at least one day",
+  "remindersFromTime": "From",
+  "remindersUntilTime": "Until",
+  "remindersUntilBeforeFrom": "End time is before start time",
+  "remindersAsNeededHint": "No alarm. Log each dose from Reminders when you take it.",
+  "remindersLogDose": "Log dose",
+  "remindersDoseLoggedSnack": "Dose logged",
+  "remindersDiscardTitle": "Discard changes?",
+  "remindersDiscardBody": "Your changes will be lost.",
+  "remindersDiscard": "Discard",
+  "remindersKeepEditing": "Keep editing",
+  "remindersNotifDoseTitle": "Time for your medicine",
+  "remindersNotifFollowUpTitle": "Did you take your medicine?",
+  "remindersSnooze": "Snooze 10 min",
+  "remindersNotifAppointmentTitle": "Upcoming appointment",
+  "remindersNotifDoseBodyPrivate": "Open Muied to see which one",
+  "remindersNotifAppointmentBodyPrivate": "Open Muied for the details",
+  "remindersChannelDoses": "Medicine reminders",
+  "remindersChannelAppointments": "Appointment reminders"
 }

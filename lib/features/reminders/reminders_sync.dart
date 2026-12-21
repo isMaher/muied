@@ -5,15 +5,16 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'notification_routes.dart';
 import '../../app/settings.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/schedule.dart';
+import '../../l10n/l10n.dart';
+import '../widget/widget_sync.dart';
 import 'data/appointments_repository.dart';
 import 'data/medicines_repository.dart';
-import 'reminders_strings.dart';
-import '../widget/widget_sync.dart';
+import 'notification_routes.dart';
 import 'reminder_notifications.dart';
+import 'reminders_text.dart';
 
 export 'reminder_notifications.dart' show reminderLanguageProvider;
 
@@ -103,7 +104,7 @@ class RemindersSync {
   }
 
   Future<void> _resync(DateTime now) async {
-    final s = RemindersStrings.byCode(languageCode());
+    final s = l10nFor(languageCode());
     final private = hideNames();
     await service.init();
     final pending = await service.pending();
@@ -133,17 +134,19 @@ class RemindersSync {
     for (final r in plan) {
       final m = r.medicine;
       final body = private
-          ? (m != null ? s.notifDoseBodyPrivate : s.notifAppointmentBodyPrivate)
+          ? (m != null
+                ? s.remindersNotifDoseBodyPrivate
+                : s.remindersNotifAppointmentBodyPrivate)
           : (m != null
-                ? s.notifDoseBody(m.name, m.dose)
+                ? s.remindersNotifDoseBody(m.name, m.dose)
                 : r.appointment!.title);
       await service.schedule(
         r.id,
         m == null
-            ? s.notifAppointmentTitle
+            ? s.remindersNotifAppointmentTitle
             : r.followUp
-            ? s.notifFollowUpTitle
-            : s.notifDoseTitle,
+            ? s.remindersNotifFollowUpTitle
+            : s.remindersNotifDoseTitle,
         body,
         r.at,
         payload: r.payload,
