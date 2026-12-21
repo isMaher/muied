@@ -14,10 +14,12 @@ import org.json.JSONArray
 /**
  * Home-screen widget: the next dose today and a big SOS button.
  *
- * The app saves today's and tomorrow's remaining doses (see
- * lib/features/widget/widget_data.dart); this picks the first one still ahead
- * of the clock on the current day, so the widget stays right between app
- * launches. With the app lock on, the app sends no medicine names.
+ * The app saves the unlogged doses still due plus today's and tomorrow's
+ * remaining ones (see lib/features/widget/widget_data.dart); this picks the
+ * one to show from the clock, so the widget stays right between app launches.
+ * A dose stays shown as due for [DUE_GRACE_MS] after its time, the same rule
+ * as the app's home screen. With the app lock on, the app sends no medicine
+ * names.
  */
 class NextDoseWidgetProvider : HomeWidgetProvider() {
 
@@ -52,6 +54,7 @@ class NextDoseWidgetProvider : HomeWidgetProvider() {
 
         val validUntil = (data.all["valid_until"] as? Number)?.toLong()
         val entry = pick(data.getString("doses", null), now)
+        val due = data.getString("due", null) ?: context.getString(R.string.widget_due_now)
         when {
             validUntil == null || now >= validUntil -> {
                 // Never synced, or the saved days ran out.
@@ -69,11 +72,12 @@ class NextDoseWidgetProvider : HomeWidgetProvider() {
                 views.setViewVisibility(R.id.widget_secondary, View.GONE)
             }
             else -> {
-                views.setTextViewText(R.id.widget_primary, entry.first)
-                views.setTextViewText(R.id.widget_secondary, entry.second)
+                val second = secondary(entry, now, due)
+                views.setTextViewText(R.id.widget_primary, entry.primary)
+                views.setTextViewText(R.id.widget_secondary, second)
                 views.setViewVisibility(
                     R.id.widget_secondary,
-                    if (entry.second.isEmpty()) View.GONE else View.VISIBLE,
+                    if (second.isEmpty()) View.GONE else View.VISIBLE,
                 )
             }
         }
@@ -96,12 +100,19 @@ class NextDoseWidgetProvider : HomeWidgetProvider() {
     private fun isSystemRtl(context: Context): Boolean =
         context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
+    /** One saved dose entry. */
+    data class Entry(val at: Long, val primary: String, val secondary: String)
+
     companion object {
+        /** Same as doseDueGrace in lib/core/notifications/schedule.dart. */
+        const val DUE_GRACE_MS = 60L * 60 * 1000
+
         /**
-         * First entry after [now] on the same local day as [now], as
-         * (primary, secondary). Mirrors WidgetData.entryAt in Dart.
+         * First entry whose due window has not ended: one still due (time
+         * passed less than [DUE_GRACE_MS] ago), else the next one on the same
+         * local day as [now]. Mirrors WidgetData.entryAt in Dart.
          */
-        fun pick(json: String?, now: Long): Pair<String, String>? {
+        fun pick(json: String?, now: Long): Entry? {
             if (json == null) return null
             val list = try {
                 JSONArray(json)
@@ -112,14 +123,26 @@ class NextDoseWidgetProvider : HomeWidgetProvider() {
             for (i in 0 until list.length()) {
                 val o = list.optJSONObject(i) ?: continue
                 val at = o.optLong("at")
-                if (at <= now) continue
+                if (now >= at + DUE_GRACE_MS) continue
+                val entry = Entry(at, o.optString("primary"), o.optString("secondary"))
+                if (at <= now) return entry
                 val day = Calendar.getInstance().apply { timeInMillis = at }
                 val sameDay = day.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
                     day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
                 if (!sameDay) return null
-                return Pair(o.optString("primary"), o.optString("secondary"))
+                return entry
             }
             return null
+        }
+
+        /**
+         * Second line: "Due now · 15:00" once the time has come. Mirrors
+         * WidgetData.secondaryAt in Dart.
+         */
+        fun secondary(e: Entry, now: Long, due: String): String = when {
+            e.at > now -> e.secondary
+            e.secondary.isEmpty() -> due
+            else -> "$due · ${e.secondary}"
         }
     }
 }

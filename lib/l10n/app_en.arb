@@ -640,8 +640,61 @@
       }
     }
   },
+  "countdownLeftHm": "{h}h {m}m left",
+  "@countdownLeftHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftH": "{h}h left",
+  "@countdownLeftH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftM": "{m}m left",
+  "@countdownLeftM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownTimesLeft": "{count, plural, =1{1 time left} other{{count} times left}}",
+  "@countdownTimesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownInDays": "{days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@countdownInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "homeUntilDose": "until your next dose",
   "homeUntilAppointment": "until your appointment",
+  "homeDueNow": "Due now",
+  "homeOverdueBy": "{minutes, plural, =1{Overdue by 1 min} other{Overdue by {minutes} min}}",
+  "@homeOverdueBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDueCaption": "Mark it taken or skip it",
   "caregiverShareAction": "Share status",
   "caregiverSheetTitle": "Share with family",
   "caregiverToday": "Today's status",
@@ -945,6 +998,7 @@
   "widgetHeader": "Next dose",
   "widgetSos": "SOS",
   "widgetEmpty": "No doses left today",
+  "widgetDueNow": "Due now",
   "widgetStale": "Open the app to update",
   "widgetNextDoseAt": "Next dose at {time}",
   "@widgetNextDoseAt": {

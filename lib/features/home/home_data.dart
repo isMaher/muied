@@ -14,18 +14,35 @@ class NextDose {
   const NextDose(this.medicine, this.time);
   final Medicine medicine;
   final DateTime time;
+
+  /// True once the dose time has come: the card shows "Due now" or
+  /// "Overdue by N min" instead of a countdown.
+  bool isDueAt(DateTime now) => !time.isAfter(now);
 }
 
-/// Same rule as the reminder scheduler ([dosesOnDay]): only future times,
-/// only inside start..end and on scheduled days, nothing for inactive or
-/// as-needed medicines. Looks at today and tomorrow.
-NextDose? computeNextDose(List<Medicine> medicines, DateTime now) {
+/// Same rule as the reminder scheduler ([dosesOnDay]): only inside
+/// start..end and on scheduled days, nothing for inactive or as-needed
+/// medicines. Looks at yesterday (for a dose still in its window after
+/// midnight), today and tomorrow.
+///
+/// A future dose is always a candidate (one logged early shows as done). A
+/// dose whose time has passed stays a candidate for [doseDueGrace] while it
+/// is not logged as taken or skipped. The earliest candidate wins, so an
+/// overdue dose is shown before a later one until it is logged.
+NextDose? computeNextDose(
+  List<Medicine> medicines,
+  DateTime now, {
+  List<DoseLog> logs = const [],
+}) {
   NextDose? best;
   for (final m in medicines) {
-    for (var offset = 0; offset < 2; offset++) {
+    for (var offset = -1; offset < 2; offset++) {
       final day = DateTime(now.year, now.month, now.day + offset);
       for (final t in dosesOnDay(m, day)) {
-        if (!t.isAfter(now)) continue;
+        if (!t.isAfter(now)) {
+          if (!now.isBefore(t.add(doseDueGrace))) continue;
+          if (doseLogStateFor(logs, m.id, t) != DoseLogState.none) continue;
+        }
         if (best == null || t.isBefore(best.time)) best = NextDose(m, t);
       }
     }
@@ -73,11 +90,14 @@ DoseLogState doseLogStateFor(
 }
 
 /// Recomputed every minute from [nowProvider]; the query only re-runs daily.
+/// Waits for the dose logs too, so a dose already logged never flashes up as
+/// due.
 final nextDoseProvider = Provider<AsyncValue<NextDose?>>((ref) {
   final now = ref.watch(nowProvider);
-  return ref
-      .watch(_activeMedicinesProvider)
-      .whenData((list) => computeNextDose(list, now));
+  final logs = ref.watch(_homeDoseLogsProvider);
+  if (logs.isLoading && !logs.hasValue) return const AsyncLoading();
+  return ref.watch(_activeMedicinesProvider).whenData(
+      (list) => computeNextDose(list, now, logs: logs.value ?? const []));
 });
 
 /// Logged state of the next dose, read from the database so it survives an

@@ -32,16 +32,27 @@ void main() {
   });
 
   test('counts use plural rules and Western digits', () {
-    expect(timesLeft(3, true), '3 مرات متبقية');
-    expect(timesLeft(11, true), '11 مرة متبقية');
-    expect(timesLeft(103, true), '103 مرات متبقية');
-    expect(inDays(2, true), 'بعد يومين');
-    expect(inDays(11, true), 'بعد 11 يوماً');
-    expect(inDays(100, true), 'بعد 100 يوم');
+    expect(timesLeft(3, ar), '3 مرات متبقية');
+    expect(timesLeft(11, ar), '11 مرة متبقية');
+    expect(timesLeft(103, ar), '103 مرات متبقية');
+    expect(inDays(2, ar), 'بعد يومين');
+    expect(inDays(11, ar), 'بعد 11 يوماً');
+    expect(inDays(100, ar), 'بعد 100 يوم');
     expect(
-      durationLeft(const Duration(hours: 2, minutes: 13), true),
+      durationLeft(const Duration(hours: 2, minutes: 13), ar),
       'متبقٍ 2س 13د',
     );
+  });
+
+  test('due and overdue labels en/ar', () {
+    expect(en.homeDueLabel(const Duration(seconds: 59)), 'Due now');
+    expect(en.homeDueLabel(const Duration(minutes: 1)), 'Overdue by 1 min');
+    expect(en.homeDueLabel(const Duration(minutes: 12)), 'Overdue by 12 min');
+    expect(ar.homeDueLabel(Duration.zero), 'حان موعدها');
+    expect(ar.homeOverdueBy(1), 'متأخرة دقيقة');
+    expect(ar.homeOverdueBy(2), 'متأخرة دقيقتين');
+    expect(ar.homeOverdueBy(3), 'متأخرة 3 دقائق');
+    expect(ar.homeOverdueBy(12), 'متأخرة 12 دقيقة');
   });
 
   test('home countdowns in Arabic use Western digits', () {

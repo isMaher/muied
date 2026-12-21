@@ -82,10 +82,12 @@ class WidgetSync {
     try {
       final c = _container;
       final repo = c.read(medicinesRepositoryProvider);
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
       final tomorrow = DateTime(now.year, now.month, now.day + 1);
       final data = buildWidgetData(
         medicines: await repo.watchActive(now).first,
         logs: [
+          ...await repo.watchDosesForDay(yesterday).first,
           ...await repo.watchDosesForDay(now).first,
           ...await repo.watchDosesForDay(tomorrow).first,
         ],

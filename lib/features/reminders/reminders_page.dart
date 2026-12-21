@@ -89,8 +89,6 @@ class RemindersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.l10n;
     final c = MuiedColors.of(context);
-    final locale = Localizations.localeOf(context);
-    final ar = locale.languageCode == 'ar';
     final filter = ref.watch(reminderFilterProvider);
     final now = ref.watch(nowProvider);
     final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
@@ -124,7 +122,7 @@ class RemindersPage extends ConsumerWidget {
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
-            isPast ? s.remindersPastAppointment : appointmentChip(a, now, ar) ?? '',
+            isPast ? s.remindersPastAppointment : appointmentChip(a, now, s) ?? '',
             muted: isPast,
           ),
           onTap: () => context.push('/reminders/appointment/${a.id}'),
@@ -264,7 +262,6 @@ class _DoseRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.l10n;
     final c = MuiedColors.of(context);
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final at = slot.scheduledAt;
     final missed = !slot.logged && now.isAfter(at.add(_missedAfter));
     final later = !slot.logged && at.isAfter(now.add(_missedAfter));
@@ -314,7 +311,7 @@ class _DoseRow extends ConsumerWidget {
       );
     } else if (later) {
       status = RemCountdownPill(
-        durationLeft(at.difference(now), ar),
+        durationLeft(at.difference(now), s),
         muted: true,
       );
     } else {
