@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/sos/emergency_numbers.dart';
 import '../../features/sos/sos_page.dart' show uriLauncherProvider;
-import '../../features/sos/sos_strings.dart';
+import '../../l10n/l10n.dart';
 import 'lock_service.dart';
 
 /// Shows [child] only after the user authenticated. Does nothing while
@@ -285,7 +285,8 @@ class _EmergencyPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = SosStrings.of(context);
+    final s = context.l10n;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       key: const Key('lock-emergency-panel'),
@@ -293,7 +294,7 @@ class _EmergencyPanel extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsetsDirectional.all(24),
           children: [
-            Text(s.tapToCall,
+            Text(s.sosTapToCall,
                 style: const TextStyle(
                     fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
@@ -311,14 +312,14 @@ class _EmergencyPanel extends ConsumerWidget {
                   ),
                   onPressed: () => onCall(n.number),
                   icon: const Icon(Icons.call),
-                  label: Text('${n.number}  ·  ${n.label(ar: s.ar)}'),
+                  label: Text('${n.number}  ·  ${n.label(ar: ar)}'),
                 ),
               ),
             const SizedBox(height: 8),
             TextButton(
               key: const Key('lock-emergency-back'),
               onPressed: onBack,
-              child: Text(s.ar ? 'رجوع' : 'Back'),
+              child: Text(s.sosBack),
             ),
           ],
         ),

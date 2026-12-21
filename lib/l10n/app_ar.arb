@@ -146,5 +146,17 @@
   "iRefilled": "جدّدت الدواء",
   "refillDialogTitle": "كم حبة لديك الآن؟",
   "wholeNumber": "أدخل عدداً صحيحاً",
-  "pillsLeftCount": "بقي {count}"
+  "pillsLeftCount": "بقي {count}",
+  "sosTitle": "طوارئ",
+  "sosTapToCall": "اضغط على الرقم للاتصال",
+  "sosEmergencyCard": "بطاقة الطوارئ",
+  "sosBloodType": "فصيلة الدم",
+  "sosBloodUnknown": "غير معروفة",
+  "sosAllergies": "الحساسية",
+  "sosConditions": "الأمراض المزمنة",
+  "sosMedicines": "الأدوية الحالية",
+  "sosNone": "لا يوجد",
+  "sosCallContact": "اتصل بجهة الطوارئ",
+  "sosCallFailed": "تعذر بدء الاتصال",
+  "sosBack": "رجوع"
 }

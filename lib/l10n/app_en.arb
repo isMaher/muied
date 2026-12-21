@@ -259,5 +259,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sosTitle": "SOS",
+  "sosTapToCall": "Tap a number to call",
+  "sosEmergencyCard": "Emergency card",
+  "sosBloodType": "Blood type",
+  "sosBloodUnknown": "Unknown",
+  "sosAllergies": "Allergies",
+  "sosConditions": "Chronic conditions",
+  "sosMedicines": "Current medicines",
+  "sosNone": "None",
+  "sosCallContact": "Call contact",
+  "sosCallFailed": "Could not start the call",
+  "sosBack": "Back"
 }
