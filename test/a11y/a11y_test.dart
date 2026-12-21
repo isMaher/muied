@@ -177,8 +177,9 @@ Future<void> _check(WidgetTester tester) async {
       textContrastGuideline,
     ]) {
       final result = await g.evaluate(tester);
-      if (!result.passed)
+      if (!result.passed) {
         failures.add('[$where] ${g.description}\n${result.reason}');
+      }
     }
   }
 
