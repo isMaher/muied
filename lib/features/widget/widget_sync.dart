@@ -6,11 +6,10 @@ import 'package:home_widget/home_widget.dart';
 
 import '../../app/router.dart';
 import '../../app/settings.dart';
-import '../../core/notifications/notification_service.dart'
-    show reminderLanguageProvider;
 import '../../core/time/now.dart';
 import '../reminders/data/medicines_repository.dart';
 import 'widget_data.dart';
+import '../reminders/reminder_notifications.dart';
 
 /// Android provider class of the next-dose widget.
 const nextDoseWidgetProvider = 'io.github.ismaher.mouid.NextDoseWidgetProvider';

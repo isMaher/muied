@@ -13,7 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/core/models/enums.dart';
-import 'package:mouid/core/notifications/notification_routes.dart';
+import 'package:mouid/features/reminders/notification_routes.dart';
 import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/core/notifications/schedule.dart';
 import 'package:mouid/app/router.dart' show routerProvider;
@@ -24,6 +24,7 @@ import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 import 'package:mouid/features/reminders/data/medicines_repository.dart';
 import 'package:mouid/features/reminders/data/appointments_repository.dart';
+import 'package:mouid/features/reminders/reminder_notifications.dart';
 
 typedef FakeEntry = ({
   int id,

@@ -14,6 +14,7 @@ import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/features/reminders/data/medicines_repository.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mouid/features/reminders/reminder_notifications.dart';
 
 /// Records the notifications shown right away.
 class _ShowService implements NotificationService {
