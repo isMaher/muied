@@ -9,12 +9,13 @@ import 'package:mouid/features/backup/backup_archive.dart';
 import 'package:mouid/features/backup/backup_crypto.dart';
 import 'package:mouid/features/backup/backup_service.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart' as sql;
+
+import '../../generated_migrations/schema_v1.dart';
 
 const pass = 'correct horse battery';
 
 /// The app's current schema version (AppDatabase.schemaVersion).
-const schema = 3;
+const schema = 4;
 
 void main() {
   late Directory root;
@@ -177,39 +178,12 @@ void main() {
 
   test('v1 backup restores and migrates on open', () async {
     final v1 = File(p.join(root.path, 'v1.sqlite'));
-    final raw = sql.sqlite3.open(v1.path);
-    raw.execute('''
-CREATE TABLE records (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL,
-  title TEXT NOT NULL, date INTEGER NOT NULL, hospital TEXT NOT NULL DEFAULT '',
-  doctor TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
-  updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now')));
-CREATE TABLE medicines (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
-  dose TEXT NOT NULL DEFAULT '', form TEXT NOT NULL DEFAULT '',
-  times_of_day TEXT NOT NULL, start_date INTEGER NOT NULL, end_date INTEGER,
-  notes TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
-CREATE TABLE dose_logs (id INTEGER PRIMARY KEY AUTOINCREMENT,
-  medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE,
-  scheduled_at INTEGER NOT NULL, taken_at INTEGER);
-CREATE TABLE appointments (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
-  scheduled_at INTEGER NOT NULL, hospital TEXT NOT NULL DEFAULT '',
-  doctor TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
-  remind_before_minutes INTEGER NOT NULL DEFAULT 60);
-CREATE TABLE profiles (id INTEGER NOT NULL DEFAULT 1 PRIMARY KEY,
-  name TEXT NOT NULL DEFAULT '', birth_date INTEGER NULL,
-  sex TEXT NOT NULL DEFAULT 'unspecified', blood_type TEXT NOT NULL DEFAULT 'unknown',
-  height_cm REAL NULL, weight_kg REAL NULL, allergies TEXT NOT NULL DEFAULT '',
-  chronic_conditions TEXT NOT NULL DEFAULT '',
-  emergency_contact_name TEXT NOT NULL DEFAULT '',
-  emergency_contact_phone TEXT NOT NULL DEFAULT '');
-CREATE TABLE attachments (id INTEGER PRIMARY KEY AUTOINCREMENT,
-  record_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
-  file_path TEXT NOT NULL, mime_type TEXT NOT NULL DEFAULT '',
-  original_name TEXT NOT NULL DEFAULT '');
-INSERT INTO medicines (name, times_of_day, start_date) VALUES ('Old med', '["08:00"]', 0);
-PRAGMA user_version = 1;
-''');
-    raw.close();
+    // The real v1 shape, from the drift_schemas snapshot.
+    final old = DatabaseAtV1(NativeDatabase(v1));
+    await old.customStatement(
+        "INSERT INTO medicines (name, times_of_day, start_date) "
+        "VALUES ('Old med', '[\"08:00\"]', 0)");
+    await old.close();
     final zip = packBackup(BackupContents(
       schemaVersion: 1,
       createdAt: DateTime(2025),
