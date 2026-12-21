@@ -9,7 +9,10 @@ import 'ai_consent_sheet.dart';
 import 'doctor_ai_strings.dart';
 
 class AiSettingsSection extends ConsumerStatefulWidget {
-  const AiSettingsSection({super.key});
+  const AiSettingsSection({super.key, this.showConsent = true});
+
+  /// Settings shows the consent switch under Privacy instead.
+  final bool showConsent;
 
   @override
   ConsumerState<AiSettingsSection> createState() => _AiSettingsSectionState();
@@ -204,25 +207,28 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
             ),
           ),
         ),
-        Material(
-          type: MaterialType.transparency,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              s.consentSetting,
-              style: MuiedType.label.copyWith(
-                color: c.ink,
-                fontWeight: FontWeight.w600,
+        if (widget.showConsent)
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                s.consentSetting,
+                style: MuiedType.label.copyWith(
+                  color: c.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              subtitle: Text(
+                consentAt == null
+                    ? s.consentNotGiven
+                    : s.consentGiven(consentAt),
+                style: MuiedType.label.copyWith(color: c.inkMuted),
+              ),
+              value: consentAt != null,
+              onChanged: _setConsent,
             ),
-            subtitle: Text(
-              consentAt == null ? s.consentNotGiven : s.consentGiven(consentAt),
-              style: MuiedType.label.copyWith(color: c.inkMuted),
-            ),
-            value: consentAt != null,
-            onChanged: _setConsent,
           ),
-        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

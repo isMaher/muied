@@ -162,7 +162,7 @@ void main() {
       );
       expect(text, startsWith('مُعِدّ — السبت 15 يونيو:'));
       expect(text, contains('أُخذت 1 من 3 جرعات.'));
-      expect(text, contains('فاتت: ميتفورمين 08:00، ميتفورمين 20:00.'));
+      expect(text, contains('فائتة: ميتفورمين 08:00، ميتفورمين 20:00.'));
       expect(text, contains('غداً.'));
     });
 
@@ -248,7 +248,7 @@ void main() {
       final text = ar.week(medicines: meds, logs: logs, now: at(12));
       expect(text, startsWith('مُعِدّ — 9 يونيو – 15 يونيو:'));
       expect(text, contains('أُخذت 6 من 7 جرعات (86٪).'));
-      expect(text, contains('فاتت: أسبرين (1).'));
+      expect(text, contains('فائتة: أسبرين (1).'));
       final all = ar.week(
         medicines: meds,
         logs: [...logs, log(1, at(8, 0, 9))],

@@ -64,7 +64,7 @@ class BackupStrings {
   String get deleteTitle => _t('Delete all your data?', 'حذف كل بياناتك؟');
   String get deleteBody => _t(
       'This removes your profile, records, attachments, medicines, appointments, reminders and settings from this phone. It cannot be undone. Make a backup first if you may need them.',
-      'سيحذف هذا ملفك الشخصي وسجلاتك ومرفقاتك وأدويتك ومواعيدك وتذكيراتك وإعداداتك من هذا الجهاز. لا يمكن التراجع. أنشئ نسخة احتياطية أولاً إن كنت قد تحتاجها.');
+      'سيحذف هذا ملفك الشخصي وسجلاتك ومرفقاتك وأدويتك ومواعيدك وتذكيراتك وإعداداتك من هذا الهاتف. لا يمكن التراجع. أنشئ نسخة احتياطية أولاً إن كنت قد تحتاجها.');
   String get confirmWord => _t('DELETE', 'حذف');
   String get typeToConfirm =>
       _t('Type DELETE to confirm', 'اكتب «حذف» للتأكيد');

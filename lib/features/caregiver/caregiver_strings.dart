@@ -60,8 +60,8 @@ class CaregiverStrings {
 
   String missed(List<String> items, int more) {
     final list = items.join(_t(', ', '، '));
-    if (more == 0) return _t('Missed: $list.', 'فاتت: $list.');
-    return _t('Missed: $list and $more more.', 'فاتت: $list و$more غيرها.');
+    if (more == 0) return _t('Missed: $list.', 'فائتة: $list.');
+    return _t('Missed: $list and $more more.', 'فائتة: $list و$more غيرها.');
   }
 
   String next(String what, {required bool tomorrow}) => tomorrow

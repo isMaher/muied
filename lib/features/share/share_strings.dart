@@ -24,9 +24,9 @@ class ShareStrings {
   String get alwaysIncluded => _t('Always included', 'يُضاف دائماً');
   String get profileRow => _t('Your profile', 'ملفك الشخصي');
   String get profileRowHint => _t('Name, age, blood type, allergies, conditions, emergency contact',
-      'الاسم والعمر وفصيلة الدم والحساسية والأمراض وجهة الطوارئ');
+      'الاسم والعمر وفصيلة الدم والحساسية والأمراض وجهة الاتصال للطوارئ');
   String get medicinesRow => _t('Current medicines', 'الأدوية الحالية');
-  String medicinesCount(int n) => _t(n == 0 ? 'None active' : '$n active', n == 0 ? 'لا يوجد أدوية فعّالة' : '$n فعّالة');
+  String medicinesCount(int n) => _t(n == 0 ? 'None active' : '$n active', n == 0 ? 'لا توجد أدوية فعّالة' : '$n فعّالة');
   String get recordsSection => _t('Records', 'السجلات');
   String selectedCount(int a, int b) => _t('$a of $b selected', 'تم تحديد $a من $b');
   String get optional => _t('Optional', 'اختياري');
@@ -80,7 +80,7 @@ class ShareStrings {
 
   String recordType(RecordType t) => switch (t) {
         RecordType.visit => _t('Visit', 'زيارة'),
-        RecordType.lab => _t('Lab', 'مختبر'),
+        RecordType.lab => _t('Lab', 'تحليل'),
         RecordType.prescription => _t('Prescription', 'وصفة'),
         RecordType.imaging => _t('Imaging', 'أشعة'),
         RecordType.vaccine => _t('Vaccine', 'تطعيم'),

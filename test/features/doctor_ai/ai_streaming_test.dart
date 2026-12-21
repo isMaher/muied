@@ -429,7 +429,7 @@ void main() {
     fake.ctl.addError(http.ClientException('reset'));
     await t.pumpAndSettle();
     expect(find.text('Half an'), findsOneWidget);
-    expect(find.textContaining('Could not reach Doctor.AI'), findsOneWidget);
+    expect(find.textContaining("Doctor.AI isn't answering"), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 }
