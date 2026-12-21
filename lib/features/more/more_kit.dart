@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 
 /// Private building blocks for the More area (More, Settings, Profile, SOS,
@@ -35,6 +36,8 @@ class KitPage extends StatelessWidget {
     final c = MuiedColors.of(context);
     final bandColor = band ?? c.band;
     final fg = onBand ?? c.onBand;
+    // Above 130% text a long title takes two lines instead of "…".
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Scaffold(
       backgroundColor: bandColor,
       resizeToAvoidBottomInset: true,
@@ -47,8 +50,8 @@ class KitPage extends StatelessWidget {
               ),
               SafeArea(
                 bottom: false,
-                child: SizedBox(
-                  height: 64,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
                   child: Row(
                     children: [
                       const SizedBox(width: Space.s),
@@ -62,11 +65,15 @@ class KitPage extends StatelessWidget {
                       else
                         const SizedBox(width: Space.m),
                       Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuiedType.title.copyWith(color: fg),
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(vertical: Space.s),
+                          child: FitWords(
+                            title,
+                            maxLines: large ? 2 : 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuiedType.title.copyWith(color: fg),
+                          ),
                         ),
                       ),
                       const SizedBox(width: Space.l),
