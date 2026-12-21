@@ -369,6 +369,7 @@ class _MoreDetailsExpander extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           button: true,
           expanded: open,
           child: InkWell(
@@ -377,6 +378,8 @@ class _MoreDetailsExpander extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(
                   vertical: Space.m),
+              child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 24),
               child: Row(
                 children: [
                   Expanded(
@@ -391,6 +394,7 @@ class _MoreDetailsExpander extends StatelessWidget {
                     child: Icon(Icons.expand_more, color: c.primary),
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -482,7 +486,6 @@ class _AttachmentRow extends StatelessWidget {
           ),
           IconButton(
             tooltip: removeLabel,
-            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close, size: 18, color: c.inkMuted),
             onPressed: onRemove,
           ),

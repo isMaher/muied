@@ -29,7 +29,10 @@ class RecordTile extends StatelessWidget {
       else if (record.doctor.trim().isNotEmpty)
         record.doctor.trim(),
     ].join(' · ');
-    return InkWell(
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
       key: ValueKey('record-${record.id}'),
       onTap: onTap,
       child: Padding(
@@ -67,6 +70,7 @@ class RecordTile extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
