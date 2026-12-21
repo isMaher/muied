@@ -9,13 +9,13 @@ import '../../app/settings.dart';
 import '../../core/db/providers.dart';
 import '../../core/db/vault.dart';
 import '../../core/db/vault_keys.dart';
-import '../../core/notifications/notification_service.dart';
 import '../doctor_ai/ai_config.dart';
 import '../doctor_ai/chat_controller.dart';
 import '../records/data/attachment_store.dart';
 import '../reminders/reminders_sync.dart';
 import 'backup_service.dart';
 import 'data_wipe.dart';
+import '../reminders/reminder_notifications.dart';
 
 /// Where data lives on disk; override in tests.
 final backupLocationsProvider =

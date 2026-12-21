@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/now.dart';
 import '../history/adherence.dart';
 import '../history/history_providers.dart' show historyRepositoryProvider;
+import '../records/data/records_repository.dart';
+import '../reminders/data/medicines_repository.dart';
+import '../reminders/data/appointments_repository.dart';
+import '../profile/data/profile_repository.dart';
 
 class NextDose {
   const NextDose(this.medicine, this.time);

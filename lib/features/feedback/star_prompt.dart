@@ -15,9 +15,6 @@ import 'feedback_page.dart' show feedbackLauncherProvider;
 /// Good moments that can lead to the star prompt.
 enum StarMoment { doseTaken, pdfShared }
 
-/// Moments after which the prompt must stay away for a while.
-enum QuietMoment { sos, doseSkipped }
-
 /// What the prompt rules remember between launches.
 class StarPromptState {
   const StarPromptState({

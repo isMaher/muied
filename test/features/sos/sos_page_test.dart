@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/sos/emergency_numbers.dart';
+import 'package:mouid/core/platform/uri_launcher.dart';
 import 'package:mouid/features/sos/sos_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

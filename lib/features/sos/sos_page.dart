@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
-import '../../core/time/now.dart';
 import '../../core/models/enums.dart';
+import '../../core/platform/uri_launcher.dart';
 import '../../core/text/bidi.dart';
+import '../../core/time/now.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
+import '../reminders/data/medicines_repository.dart';
 import 'emergency_numbers.dart';
-
-/// Opens a URI; overridable in tests.
-final uriLauncherProvider = Provider<Future<bool> Function(Uri)>(
-    (ref) => (uri) => launchUrl(uri));
 
 final _sosMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
     .watch(medicinesRepositoryProvider)

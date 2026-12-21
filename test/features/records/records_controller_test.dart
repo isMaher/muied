@@ -12,6 +12,7 @@ import 'package:mouid/features/records/data/attachment_store.dart';
 import 'package:mouid/features/records/records_controller.dart';
 
 import 'records_test_utils.dart';
+import 'package:mouid/features/records/data/records_repository.dart';
 
 void main() {
   late AppDatabase db;

@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/settings.dart';
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/text/split_items.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../backup/backup_ui.dart';
+import '../profile/data/profile_repository.dart';
 import 'more_kit.dart';
 
 final _moreProfileProvider = StreamProvider<Profile?>(

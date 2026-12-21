@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/db/providers.dart';
 
 class ProfileRepository {
   ProfileRepository(this._db);
@@ -18,3 +20,7 @@ class ProfileRepository {
         .insertOnConflictUpdate(profile.copyWith(id: const Value(1)));
   }
 }
+
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ProfileRepository(ref.watch(appDatabaseProvider)),
+);

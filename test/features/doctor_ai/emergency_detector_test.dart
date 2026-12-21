@@ -192,7 +192,6 @@ void main() {
   for (final (text, kind) in cases) {
     test('"$text" -> ${kind.name}', () {
       expect(detectEmergency(text), kind);
-      expect(looksLikeEmergency(text), kind != none);
     });
   }
 

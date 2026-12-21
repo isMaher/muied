@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/notifications/schedule.dart'
     show allWeekdaysMask, parseTimeOfDay, weekdayBit;
@@ -20,6 +19,7 @@ import 'reminders_providers.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
+import 'data/medicines_repository.dart';
 
 /// A dose later than this after its time counts as missed.
 const _missedAfter = Duration(minutes: 60);

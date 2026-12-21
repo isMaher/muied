@@ -5,8 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/db/providers.dart';
-import '../../core/notifications/notification_routes.dart';
+import 'notification_routes.dart';
 import '../../app/settings.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/schedule.dart';
@@ -14,9 +13,9 @@ import 'data/appointments_repository.dart';
 import 'data/medicines_repository.dart';
 import 'reminders_strings.dart';
 import '../widget/widget_sync.dart';
+import 'reminder_notifications.dart';
 
-export '../../core/notifications/notification_service.dart'
-    show reminderLanguageProvider;
+export 'reminder_notifications.dart' show reminderLanguageProvider;
 
 class RemindersSync {
   RemindersSync({

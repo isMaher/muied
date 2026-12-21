@@ -20,7 +20,9 @@ import '../history/history_providers.dart' show historyRepositoryProvider;
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
 import '../records/data/attachment_store.dart';
+import '../records/data/records_repository.dart';
 import '../records/record_type_label.dart';
+import '../reminders/data/medicines_repository.dart';
 import 'pdf_builder.dart';
 import 'pdf_photos.dart';
 

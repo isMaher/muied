@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/discard_changes_guard.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
+import 'data/records_repository.dart';
 import 'record_dates.dart';
 import 'record_type_label.dart';
 import 'records_controller.dart';

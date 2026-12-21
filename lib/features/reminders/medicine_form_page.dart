@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/time_format.dart';
@@ -15,6 +14,8 @@ import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
+import '../records/data/records_repository.dart';
+import 'data/medicines_repository.dart';
 
 /// Choices offered for "every N days" and "every N hours".
 const _dayIntervals = [2, 3, 4, 5, 6, 7, 10, 14, 21, 28, 30];
