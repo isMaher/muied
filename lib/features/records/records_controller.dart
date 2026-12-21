@@ -2,11 +2,11 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import 'data/attachment_picker.dart';
 import 'data/attachment_store.dart';
 import 'search_normalize.dart';
+import 'data/records_repository.dart';
 
 class RecordQueryNotifier extends Notifier<String> {
   @override

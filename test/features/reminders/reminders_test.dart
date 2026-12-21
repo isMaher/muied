@@ -22,6 +22,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mouid/core/time/now.dart';
 import 'package:mouid/features/reminders/reminders_routes.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
+import 'package:mouid/features/reminders/data/medicines_repository.dart';
+import 'package:mouid/features/reminders/data/appointments_repository.dart';
 
 typedef FakeEntry = ({
   int id,

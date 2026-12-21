@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/now.dart';
+import 'data/medicines_repository.dart';
+import 'data/appointments_repository.dart';
 
 final medicinesStreamProvider = StreamProvider<List<Medicine>>(
   (ref) => ref.watch(medicinesRepositoryProvider).watchAll(),

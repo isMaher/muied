@@ -6,7 +6,6 @@ import 'package:home_widget/home_widget.dart';
 
 import '../../app/router.dart';
 import '../../app/settings.dart';
-import '../../core/db/providers.dart';
 import '../../core/notifications/notification_service.dart'
     show reminderLanguageProvider;
 import '../../core/time/now.dart';

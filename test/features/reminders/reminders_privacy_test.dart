@@ -15,6 +15,8 @@ import 'package:mouid/core/notifications/notification_service.dart';
 import 'package:mouid/core/notifications/schedule.dart';
 import 'package:mouid/features/reminders/reminders_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mouid/features/reminders/data/medicines_repository.dart';
+import 'package:mouid/features/reminders/data/appointments_repository.dart';
 
 /// Keeps the text of each pending notification by id, like the plugin:
 /// scheduling an id again replaces it.

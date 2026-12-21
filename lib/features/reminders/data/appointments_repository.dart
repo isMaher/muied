@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/db/providers.dart';
 
 class AppointmentsRepository {
   AppointmentsRepository(this._db);
@@ -32,3 +34,7 @@ class AppointmentsRepository {
     _db.appointments,
   )..where((a) => a.id.equals(id))).getSingleOrNull();
 }
+
+final appointmentsRepositoryProvider = Provider<AppointmentsRepository>(
+  (ref) => AppointmentsRepository(ref.watch(appDatabaseProvider)),
+);

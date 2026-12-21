@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
 import '../../core/models/enums.dart';
 import '../../ui/fit_words.dart';
@@ -12,6 +11,7 @@ import '../home/home_data.dart';
 import '../more/more_kit.dart';
 import 'emergency_numbers.dart';
 import 'sos_strings.dart';
+import '../reminders/data/medicines_repository.dart';
 
 /// Opens a URI; overridable in tests.
 final uriLauncherProvider = Provider<Future<bool> Function(Uri)>(

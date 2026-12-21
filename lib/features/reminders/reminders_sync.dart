@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/db/providers.dart';
 import '../../core/notifications/notification_routes.dart';
 import '../../app/settings.dart';
 import '../../core/notifications/notification_service.dart';

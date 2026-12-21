@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/db/providers.dart';
 import '../../../core/models/enums.dart';
 
 class RecordsRepository {
@@ -86,3 +88,7 @@ class RecordsRepository {
     await (_db.delete(_db.attachments)..where((a) => a.id.equals(id))).go();
   }
 }
+
+final recordsRepositoryProvider = Provider<RecordsRepository>(
+  (ref) => RecordsRepository(ref.watch(appDatabaseProvider)),
+);

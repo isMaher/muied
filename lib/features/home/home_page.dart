@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
@@ -17,6 +16,7 @@ import '../reminders/reminders_sync.dart';
 import '../reminders/reminders_widgets.dart' show RemCountdownPill;
 import 'home_data.dart';
 import 'home_strings.dart';
+import '../reminders/data/medicines_repository.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
