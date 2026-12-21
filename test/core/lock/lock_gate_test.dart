@@ -6,6 +6,7 @@ import 'package:mouid/core/lock/lock_service.dart';
 import 'package:mouid/features/sos/emergency_numbers.dart';
 import 'package:mouid/core/platform/uri_launcher.dart';
 import 'package:mouid/features/sos/lock_emergency_panel.dart';
+import 'package:mouid/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeLock implements LockService {
@@ -61,6 +62,8 @@ Widget app(FakeLock lock, bool enabled,
         }),
       ],
       child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: LockGate(
               enabled: enabled,
               clock: () => now,

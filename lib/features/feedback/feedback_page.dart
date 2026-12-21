@@ -4,10 +4,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/diagnostics/error_log.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
 import 'feedback_info.dart';
-import 'feedback_strings.dart';
 
 /// Opens a link outside the app; returns false when nothing can open it.
 /// Overridden in tests.
@@ -44,7 +44,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
 
   Future<void> _open(Uri uri) async {
     final messenger = ScaffoldMessenger.of(context);
-    final failed = FeedbackStrings.of(context).openFailed;
+    final failed = context.l10n.feedbackOpenFailed;
     var ok = false;
     try {
       ok = await ref.read(feedbackLauncherProvider)(uri);
@@ -53,35 +53,35 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
   }
 
   Future<void> _email(FeedbackInfo info, String to) async {
-    final s = FeedbackStrings.of(context);
-    if (!_attachLog) return _open(info.mailto(to, s.bodyPrompt));
+    final s = context.l10n;
+    if (!_attachLog) return _open(info.mailto(to, s.feedbackBodyPrompt));
     final messenger = ScaffoldMessenger.of(context);
     final file = await ref.read(errorLogProvider).readyFile();
     if (file == null) {
-      messenger.showSnackBar(SnackBar(content: Text(s.noLog)));
+      messenger.showSnackBar(SnackBar(content: Text(s.feedbackNoLog)));
       return;
     }
     await ref.read(feedbackSharerProvider)(
       info.subject(),
-      '${s.sendTo(to)}\n\n${info.body(s.bodyPrompt)}',
+      '${s.feedbackSendTo(to)}\n\n${info.body(s.feedbackBodyPrompt)}',
       file.path,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = FeedbackStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final info = ref.watch(feedbackInfoProvider(locale)).value;
     final to = ref.watch(feedbackEmailProvider).trim();
 
     return KitPage(
-      title: s.title,
+      title: s.feedbackTitle,
       child: KitList(
         children: [
           Text(
-            s.intro,
+            s.feedbackIntro,
             style: MuiedType.body.copyWith(color: c.ink, height: 1.6),
           ),
           const SizedBox(height: Space.l),
@@ -91,7 +91,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
               bottom: Space.s,
             ),
             child: Text(
-              s.whatWeSend,
+              s.feedbackWhatWeSend,
               style: MuiedType.label.copyWith(
                 color: c.inkMuted,
                 fontWeight: FontWeight.w600,
@@ -113,7 +113,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(
-                      info?.details ?? s.loading,
+                      info?.details ?? s.feedbackLoading,
                       key: const Key('feedbackDetails'),
                       style: MuiedType.label.copyWith(
                         color: c.ink,
@@ -123,7 +123,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   ),
                   const SizedBox(height: Space.m),
                   Text(
-                    s.noHealthData,
+                    s.feedbackNoHealthData,
                     style: MuiedType.caption.copyWith(color: c.inkMuted),
                   ),
                 ],
@@ -134,7 +134,7 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
           if (to.isNotEmpty) ...[
             KitPrimaryButton(
               key: const Key('feedbackEmail'),
-              label: s.email,
+              label: s.feedbackEmail,
               icon: Icons.mail_outline,
               onPressed: info == null ? null : () => _email(info, to),
             ),
@@ -148,11 +148,11 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 value: _attachLog,
                 onChanged: (v) => setState(() => _attachLog = v ?? false),
                 title: Text(
-                  s.attachLog,
+                  s.feedbackAttachLog,
                   style: MuiedType.label.copyWith(color: c.ink),
                 ),
                 subtitle: Text(
-                  s.attachLogHint,
+                  s.feedbackAttachLogHint,
                   style: MuiedType.caption.copyWith(color: c.inkMuted),
                 ),
               ),
@@ -161,14 +161,14 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
           ],
           KitSecondaryButton(
             key: const Key('feedbackGithub'),
-            label: s.githubIssue,
+            label: s.feedbackGithubIssue,
             onPressed: info == null
                 ? null
-                : () => _open(info.githubIssue(s.bodyPrompt)),
+                : () => _open(info.githubIssue(s.feedbackBodyPrompt)),
           ),
           const SizedBox(height: Space.s),
           Text(
-            s.githubHint,
+            s.feedbackGithubHint,
             style: MuiedType.caption.copyWith(color: c.inkMuted),
           ),
         ],

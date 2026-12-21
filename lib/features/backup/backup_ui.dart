@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
 import 'backup_crypto.dart';
 import 'backup_providers.dart';
-import 'backup_strings.dart';
 
 const minPassphraseLength = 8;
 
@@ -16,27 +16,27 @@ class BackupGroup extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = BackupStrings.of(context);
-    return KitGroup(title: s.group, children: [
+    final s = context.l10n;
+    return KitGroup(title: s.backupGroup, children: [
       KitRow(
         key: const Key('backupNow'),
         icon: Icons.cloud_upload_outlined,
-        title: s.backUpNow,
-        subtitle: s.backUpHint,
+        title: s.backupBackUpNow,
+        subtitle: s.backupBackUpHint,
         trailing: const KitChevron(),
         onTap: () => runBackup(context, ref),
       ),
       KitRow(
         key: const Key('restoreBackup'),
         icon: Icons.settings_backup_restore,
-        title: s.restore,
+        title: s.backupRestore,
         trailing: const KitChevron(),
         onTap: () => runRestore(context, ref),
       ),
       KitRow(
         key: const Key('deleteAllData'),
         icon: Icons.delete_forever_outlined,
-        title: s.deleteAll,
+        title: s.backupDeleteAll,
         danger: true,
         trailing: const KitChevron(),
         onTap: () => runDeleteAll(context, ref),
@@ -46,7 +46,7 @@ class BackupGroup extends ConsumerWidget {
 }
 
 Future<void> runBackup(BuildContext context, WidgetRef ref) async {
-  final s = BackupStrings.of(context);
+  final s = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final pass = await showDialog<String>(
     context: context,
@@ -60,7 +60,7 @@ Future<void> runBackup(BuildContext context, WidgetRef ref) async {
 }
 
 Future<void> runRestore(BuildContext context, WidgetRef ref) async {
-  final s = BackupStrings.of(context);
+  final s = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final bytes = await ref.read(backupFilePickerProvider)();
   if (bytes == null || !context.mounted) return;
@@ -76,21 +76,21 @@ Future<void> runRestore(BuildContext context, WidgetRef ref) async {
         context, () => ref.read(backupActionsProvider).restore(bytes, pass));
     final e = r.error;
     if (e == null) {
-      messenger.showSnackBar(SnackBar(content: Text(s.restoreDone)));
+      messenger.showSnackBar(SnackBar(content: Text(s.backupRestoreDone)));
       return;
     }
     final code = e is BackupException ? e.error : BackupError.restoreFailed;
     if (code != BackupError.wrongPassphrase) {
-      messenger.showSnackBar(SnackBar(content: Text(s.error(code))));
+      messenger.showSnackBar(SnackBar(content: Text(s.backupError(code))));
       return;
     }
     // Ask again with the error shown under the field.
-    error = s.error(code);
+    error = s.backupError(code);
   }
 }
 
 Future<void> runDeleteAll(BuildContext context, WidgetRef ref) async {
-  final s = BackupStrings.of(context);
+  final s = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final router = GoRouter.maybeOf(context);
   final ok = await showDialog<bool>(
@@ -101,7 +101,7 @@ Future<void> runDeleteAll(BuildContext context, WidgetRef ref) async {
   final r = await _withProgress(
       context, () => ref.read(backupActionsProvider).deleteAll());
   if (r.error != null) {
-    messenger.showSnackBar(SnackBar(content: Text(s.deleteFailed)));
+    messenger.showSnackBar(SnackBar(content: Text(s.backupDeleteFailed)));
   }
   router?.go('/onboarding');
 }
@@ -109,7 +109,7 @@ Future<void> runDeleteAll(BuildContext context, WidgetRef ref) async {
 Future<({Object? error})> _withProgress(
     BuildContext context, Future<void> Function() work) async {
   final nav = Navigator.of(context, rootNavigator: true);
-  final s = BackupStrings.of(context);
+  final s = context.l10n;
   final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
@@ -120,7 +120,7 @@ Future<({Object? error})> _withProgress(
           const SizedBox(
               width: 24, height: 24, child: CircularProgressIndicator()),
           const SizedBox(width: Space.l),
-          Expanded(child: Text(s.working)),
+          Expanded(child: Text(s.backupWorking)),
         ]),
       ),
     ),
@@ -168,15 +168,15 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   }
 
   void _submit() {
-    final s = BackupStrings.of(context);
+    final s = context.l10n;
     final p = _pass.text;
     if (widget.confirm) {
       if (p.length < minPassphraseLength) {
-        setState(() => _error = s.tooShort);
+        setState(() => _error = s.backupTooShort);
         return;
       }
       if (p != _again.text) {
-        setState(() => _error = s.mismatch);
+        setState(() => _error = s.backupMismatch);
         return;
       }
     } else if (p.isEmpty) {
@@ -187,20 +187,20 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final s = BackupStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     return AlertDialog(
       backgroundColor: c.surface,
       elevation: 0,
       shape: _dialogShape,
-      title: Text(widget.confirm ? s.exportTitle : s.restoreTitle,
+      title: Text(widget.confirm ? s.backupExportTitle : s.backupRestore,
           style: MuiedType.headline.copyWith(color: c.ink)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.confirm ? s.exportBody : s.restoreBody,
+            Text(widget.confirm ? s.backupExportBody : s.backupRestoreBody,
                 style: MuiedType.body.copyWith(color: c.inkMuted)),
             const SizedBox(height: Space.l),
             TextField(
@@ -211,7 +211,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
               enableSuggestions: false,
               autocorrect: false,
               decoration: InputDecoration(
-                labelText: s.passphrase,
+                labelText: s.backupPassphrase,
                 errorText: widget.confirm ? null : _error,
               ),
               onSubmitted: (_) => widget.confirm ? null : _submit(),
@@ -225,7 +225,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
                 enableSuggestions: false,
                 autocorrect: false,
                 decoration: InputDecoration(
-                    labelText: s.confirmPassphrase, errorText: _error),
+                    labelText: s.backupConfirmPassphrase, errorText: _error),
                 onSubmitted: (_) => _submit(),
               ),
             ],
@@ -235,11 +235,11 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(s.cancel)),
+            child: Text(s.backupCancel)),
         TextButton(
           key: const Key('passphraseSubmit'),
           onPressed: _submit,
-          child: Text(widget.confirm ? s.create : s.restoreAction),
+          child: Text(widget.confirm ? s.backupCreate : s.backupRestoreAction),
         ),
       ],
     );
@@ -270,21 +270,21 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final s = BackupStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final ok = isDeleteConfirmation(_text.text);
     return AlertDialog(
       backgroundColor: c.surface,
       elevation: 0,
       shape: _dialogShape,
-      title: Text(s.deleteTitle,
+      title: Text(s.backupDeleteTitle,
           style: MuiedType.headline.copyWith(color: c.danger)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(s.deleteBody,
+            Text(s.backupDeleteBody,
                 style: MuiedType.body.copyWith(color: c.inkMuted)),
             const SizedBox(height: Space.l),
             TextField(
@@ -292,7 +292,7 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
               controller: _text,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: InputDecoration(labelText: s.typeToConfirm),
+              decoration: InputDecoration(labelText: s.backupTypeToConfirm),
               onChanged: (_) => setState(() {}),
             ),
           ],
@@ -301,14 +301,26 @@ class _DeleteAllDialogState extends State<_DeleteAllDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(s.cancel)),
+            child: Text(s.backupCancel)),
         TextButton(
           key: const Key('deleteConfirmButton'),
           style: TextButton.styleFrom(foregroundColor: c.danger),
           onPressed: ok ? () => Navigator.of(context).pop(true) : null,
-          child: Text(s.deleteAction),
+          child: Text(s.backupDeleteAction),
         ),
       ],
     );
   }
+}
+
+extension on AppLocalizations {
+  String backupError(BackupError e) => switch (e) {
+        BackupError.wrongPassphrase => backupErrorWrongPassphrase,
+        BackupError.notABackup => backupErrorNotABackup,
+        BackupError.unsupportedVersion ||
+        BackupError.newerSchema =>
+          backupErrorNewer,
+        BackupError.corrupted => backupErrorCorrupted,
+        BackupError.restoreFailed => backupErrorRestoreFailed,
+      };
 }

@@ -15,7 +15,6 @@ import '../reminders/refill.dart';
 import '../reminders/reminders_sync.dart';
 import '../reminders/reminders_widgets.dart' show RemCountdownPill;
 import 'home_data.dart';
-import 'home_strings.dart';
 import '../reminders/data/medicines_repository.dart';
 
 class HomePage extends ConsumerWidget {
@@ -23,7 +22,7 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = HomeStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final profile = ref.watch(homeProfileProvider).value;
@@ -51,10 +50,10 @@ class HomePage extends ConsumerWidget {
         child: Column(
           children: [
             _HomeHeaderBand(
-              greeting: s.greeting(now.hour, name.isNotEmpty),
-              name: name.isEmpty ? s.fallbackName : name,
+              greeting: s.homeGreeting(now.hour),
+              name: name.isEmpty ? s.homeFallbackName : name,
               date: DateFormat.MMMMEEEEd(lang).format(now),
-              sosLabel: s.sos,
+              sosLabel: s.homeSos,
               onSos: () => context.go('/more/sos'),
             ),
             Expanded(
@@ -64,9 +63,9 @@ class HomePage extends ConsumerWidget {
                       Space.screen, Space.xxl, Space.screen, Space.x4),
                   children: [
                     _SectionTitleRow(
-                      title: s.nextUp,
+                      title: s.homeNextUp,
                       trailing: _ThinButton(
-                        label: s.add,
+                        label: s.homeAdd,
                         filled: true,
                         onPressed: () => _showAddSheet(context, s),
                       ),
@@ -84,10 +83,10 @@ class HomePage extends ConsumerWidget {
                           if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
                           formatTime(context, dose.time),
                         ].join(' · '),
-                        big: s.bigCountdown(dose.time.difference(now)),
-                        caption: s.untilDose,
-                        actionLabel: s.taken,
-                        doneLabel: s.takenDone,
+                        big: s.homeBigCountdown(dose.time.difference(now)),
+                        caption: s.homeUntilDose,
+                        actionLabel: s.homeTaken,
+                        doneLabel: s.homeTakenDone,
                         logged: doseLogged,
                         onAction: () async {
                           final at = ref.read(clockProvider)();
@@ -119,44 +118,44 @@ class HomePage extends ConsumerWidget {
                         icon: Icons.event_outlined,
                         title: appt.title,
                         subtitle: formatDateTime(context, appt.scheduledAt),
-                        big: s.bigCountdown(appt.scheduledAt.difference(now)),
-                        caption: s.untilAppointment,
-                        actionLabel: s.openAppointment,
+                        big: s.homeBigCountdown(appt.scheduledAt.difference(now)),
+                        caption: s.homeUntilAppointment,
+                        actionLabel: s.homeOpenAppointment,
                         onAction: () =>
                             context.push('/reminders/appointment/${appt.id}'),
                         navigates: true,
                       )
                     else
                       _QuietEmpty(
-                        title: s.allClear,
-                        body: s.allClearHint,
+                        title: s.homeAllClear,
+                        body: s.homeAllClearHint,
                         icon: Icons.check_circle_outline,
                       ),
                     if (week != null) ...[
                       const SizedBox(height: Space.l),
                       _WeekCard(
-                        title: s.yourWeek,
+                        title: s.homeYourWeek,
                         value: week.ratio == null
                             ? '–'
-                            : s.percent((week.ratio! * 100).round()),
+                            : s.historyPercent((week.ratio! * 100).round()),
                         caption: week.ratio == null
-                            ? s.weekNoneDue
-                            : s.weekTaken(week.taken, week.scheduled),
+                            ? s.homeWeekNoneDue
+                            : s.homeWeekTaken(week.taken, week.scheduled),
                         onTap: () => context.push('/history'),
                       ),
                     ],
                     const SizedBox(height: Space.x3),
                     _SectionTitleRow(
-                      title: s.myRecords,
+                      title: s.homeMyRecords,
                       trailing: _TextLink(
-                          label: s.showAll,
+                          label: s.homeShowAll,
                           onPressed: () => context.go('/records')),
                     ),
                     const SizedBox(height: Space.s),
                     if (records.isEmpty)
                       _QuietEmpty(
-                        title: s.addFirstRecord,
-                        body: s.recordsEmpty,
+                        title: s.homeAddFirstRecord,
+                        body: s.homeRecordsEmpty,
                         icon: Icons.description_outlined,
                         onTap: () => context.push('/records/new'),
                       )
@@ -175,16 +174,16 @@ class HomePage extends ConsumerWidget {
                       ],
                     const SizedBox(height: Space.x3),
                     _SectionTitleRow(
-                      title: s.myReminders,
+                      title: s.homeMyReminders,
                       trailing: _TextLink(
-                          label: s.showAll,
+                          label: s.homeShowAll,
                           onPressed: () => context.go('/reminders')),
                     ),
                     const SizedBox(height: Space.s),
                     if (dose == null && appts.isEmpty)
                       _QuietEmpty(
-                        title: s.addFirstReminder,
-                        body: s.remindersEmpty,
+                        title: s.homeAddFirstReminder,
+                        body: s.homeRemindersEmpty,
                         icon: Icons.notifications_none,
                         onTap: () => context.go('/reminders'),
                       )
@@ -195,7 +194,7 @@ class HomePage extends ConsumerWidget {
                       ],
                       if (upcomingAfterFocus.isEmpty)
                         _TextLink(
-                            label: s.viewReminders,
+                            label: s.homeViewReminders,
                             onPressed: () => context.go('/reminders')),
                     ],
                   ],
@@ -209,7 +208,7 @@ class HomePage extends ConsumerWidget {
   }
 
   Widget _reminderRow(
-      BuildContext context, Object item, HomeStrings s, DateTime now) {
+      BuildContext context, Object item, AppLocalizations s, DateTime now) {
     if (item is NextDose) {
       return _HomeRow(
         icon: Icons.medication_outlined,
@@ -218,7 +217,7 @@ class HomePage extends ConsumerWidget {
           if (item.medicine.dose.isNotEmpty) item.medicine.dose,
           formatTime(context, item.time),
         ].join(' · '),
-        meta: s.countdown(item.time.difference(now)),
+        meta: s.homeCountdown(item.time.difference(now)),
         onTap: () => context.push('/reminders/medicine/${item.medicine.id}'),
       );
     }
@@ -227,8 +226,8 @@ class HomePage extends ConsumerWidget {
       icon: Icons.event_outlined,
       title: a.title,
       subtitle:
-          '${s.appointment} · ${formatDateTime(context, a.scheduledAt)}',
-      meta: s.countdown(a.scheduledAt.difference(now)),
+          '${s.homeAppointment} · ${formatDateTime(context, a.scheduledAt)}',
+      meta: s.homeCountdown(a.scheduledAt.difference(now)),
       onTap: () => context.push('/reminders/appointment/${a.id}'),
     );
   }
@@ -243,7 +242,7 @@ IconData _recordIcon(RecordType t) => switch (t) {
       RecordType.other => Icons.description_outlined,
     };
 
-void _showAddSheet(BuildContext context, HomeStrings s) {
+void _showAddSheet(BuildContext context, AppLocalizations s) {
   final c = MuiedColors.of(context);
   showModalBottomSheet<void>(
     context: context,
@@ -490,7 +489,7 @@ class _Hairline extends StatelessWidget {
 class _DoseLogActions {
   const _DoseLogActions(
       {required this.strings, required this.onSkip, required this.onUndo});
-  final HomeStrings strings;
+  final AppLocalizations strings;
   final VoidCallback onSkip, onUndo;
 }
 
@@ -552,8 +551,8 @@ class _NextUpCardState extends State<_NextUpCard> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(
-            kind == DoseLogState.taken ? s.doseTakenSnack : s.doseSkippedSnack),
-        action: SnackBarAction(label: s.undo, onPressed: _undo),
+            kind == DoseLogState.taken ? s.homeDoseTakenSnack : s.homeDoseSkippedSnack),
+        action: SnackBarAction(label: s.homeUndo, onPressed: _undo),
       ));
   }
 
@@ -623,7 +622,7 @@ class _NextUpCardState extends State<_NextUpCard> {
                 child: Text(
                     _logged == DoseLogState.taken || dose == null
                         ? widget.doneLabel!
-                        : dose.strings.skippedDone,
+                        : dose.strings.homeSkippedDone,
                     style: MuiedType.label.copyWith(
                         color: _logged == DoseLogState.taken
                             ? c.success
@@ -631,7 +630,7 @@ class _NextUpCardState extends State<_NextUpCard> {
                         fontWeight: FontWeight.w600)),
               ),
               if (dose != null)
-                _TextLink(label: dose.strings.undo, onPressed: _undo),
+                _TextLink(label: dose.strings.homeUndo, onPressed: _undo),
             ])
           else
             Row(children: [
@@ -643,7 +642,7 @@ class _NextUpCardState extends State<_NextUpCard> {
               if (dose != null) ...[
                 const SizedBox(width: Space.s),
                 _ThinButton(
-                  label: dose.strings.skip,
+                  label: dose.strings.homeSkip,
                   onPressed: () => _log(DoseLogState.skipped),
                 ),
               ],
@@ -826,7 +825,7 @@ class _HomeRow extends StatelessWidget {
 
 class _HomeAddSheet extends StatelessWidget {
   const _HomeAddSheet({required this.s, required this.onPick});
-  final HomeStrings s;
+  final AppLocalizations s;
   final void Function(String route) onPick;
 
   @override
@@ -878,17 +877,42 @@ class _HomeAddSheet extends StatelessWidget {
                       color: c.line, borderRadius: BorderRadius.circular(2))),
             ),
             const SizedBox(height: Space.l),
-            choice(Icons.description_outlined, s.addRecord, s.addRecordHint,
+            choice(Icons.description_outlined, s.homeAddRecord, s.homeAddRecordHint,
                 '/records/new'),
             _Hairline(color: c.line),
-            choice(Icons.medication_outlined, s.medicineReminder, s.medicineHint,
+            choice(Icons.medication_outlined, s.homeMedicineReminder, s.homeMedicineHint,
                 '/reminders/medicine/new'),
             _Hairline(color: c.line),
-            choice(Icons.event_outlined, s.appointmentAdd, s.appointmentHint,
+            choice(Icons.event_outlined, s.homeAppointment, s.homeAppointmentHint,
                 '/reminders/appointment/new'),
           ],
         ),
       ),
     );
+  }
+}
+
+extension HomeText on AppLocalizations {
+  String homeGreeting(int hour) => hour < 12
+      ? homeGreetingMorning
+      : (hour < 18 ? homeGreetingAfternoon : homeGreetingEvening);
+
+  /// Big countdown value without a suffix: "2h 13m", "2 days".
+  String homeBigCountdown(Duration d) {
+    if (d.isNegative) return homeNow;
+    if (d.inDays >= 1) return homeBigCountdownDays(d.inDays);
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    return h > 0 ? homeBigCountdownHm(h, m) : homeBigCountdownM(m);
+  }
+
+  /// "2h 13m left" / "in 2 days", Arabic "متبقٍ 2س 13د" / "بعد يومين".
+  /// Arabic keeps Western digits, matching the times next to it.
+  String homeCountdown(Duration d) {
+    if (d.isNegative) return homeNow;
+    if (d.inDays >= 1) return homeCountdownDays(d.inDays);
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    return h > 0 ? homeCountdownHm(h, m) : homeCountdownM(m);
   }
 }

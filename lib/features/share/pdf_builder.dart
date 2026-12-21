@@ -9,8 +9,10 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/db/database.dart';
+import '../../core/models/enums.dart';
+import '../../l10n/l10n.dart';
 import '../history/adherence.dart';
-import 'share_strings.dart';
+import '../records/record_type_label.dart';
 
 /// Where the QR code in the footer points.
 const muiedRepoUrl = 'https://github.com/isMaher/muied';
@@ -124,7 +126,7 @@ Future<pw.Document> composeHealthPdf(
   final locale = Locale(languageCode);
   final ar = locale.languageCode == 'ar';
   await initializeDateFormatting(ar ? 'ar' : 'en');
-  final s = ShareStrings.forLanguage(locale.languageCode);
+  final s = l10nFor(locale.languageCode);
   final naskhFont = pw.Font.ttf(naskh);
   final sansFont = pw.Font.ttf(sans);
   final dir = ar ? pw.TextDirection.rtl : pw.TextDirection.ltr;
@@ -140,7 +142,7 @@ Future<pw.Document> composeHealthPdf(
 
   pw.Widget line(String label, String value) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 3),
-        child: pw.Text('$label: ${value.trim().isEmpty ? s.none : value}',
+        child: pw.Text('$label: ${value.trim().isEmpty ? s.shareNone : value}',
             textDirection: dir),
       );
 
@@ -204,9 +206,9 @@ Future<pw.Document> composeHealthPdf(
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
           children: ordered([
-            cell(s.medicine, head: true),
-            cell(s.takenOfDue, head: true),
-            cell(s.percent, head: true),
+            cell(s.shareMedicine, head: true),
+            cell(s.shareTakenOfDue, head: true),
+            cell(s.sharePercent, head: true),
           ]),
         ),
         for (final r in rows)
@@ -229,7 +231,7 @@ Future<pw.Document> composeHealthPdf(
           .join(' · ');
 
   final doc = pw.Document(
-      title: s.pdfTitle, creator: 'Muied', subject: s.enteredByPatient);
+      title: s.sharePdfTitle, creator: 'Muied', subject: s.shareEnteredByPatient);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -245,7 +247,7 @@ Future<pw.Document> composeHealthPdf(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
             pw.Expanded(
-              child: pw.Text('${s.generated} · ${s.enteredByPatient}',
+              child: pw.Text('${s.shareGenerated} · ${s.shareEnteredByPatient}',
                   style: base.copyWith(fontSize: 9, color: PdfColors.grey700),
                   textDirection: dir),
             ),
@@ -261,31 +263,35 @@ Future<pw.Document> composeHealthPdf(
         ),
       ),
       build: (context) => [
-        pw.Text(s.pdfTitle, style: bold(22), textDirection: dir),
+        pw.Text(s.sharePdfTitle, style: bold(22), textDirection: dir),
         pw.SizedBox(height: 4),
-        pw.Text(s.createdOn(date.format(now)),
+        pw.Text(s.shareCreatedOn(date.format(now)),
             style: base.copyWith(color: PdfColors.grey700),
             textDirection: dir),
-        pw.Text(s.enteredByPatient,
+        pw.Text(s.shareEnteredByPatient,
             style: base.copyWith(color: PdfColors.grey700),
             textDirection: dir),
-        heading(s.patient),
-        line(s.name, p?.name ?? ''),
-        line(s.birthDate, p?.birthDate == null ? '' : date.format(p!.birthDate!)),
-        line(s.sex, p == null ? '' : s.sexLabel(p.sex)),
+        heading(s.sharePatient),
+        line(s.shareName, p?.name ?? ''),
+        line(s.shareBirthDate, p?.birthDate == null ? '' : date.format(p!.birthDate!)),
+        line(s.shareSex, p == null ? '' : switch (p.sex) {
+          Sex.male => s.sexMale,
+          Sex.female => s.sexFemale,
+          Sex.unspecified => '',
+        }),
         line(
-            s.bloodType,
+            s.shareBloodType,
             p == null || p.bloodType.name == 'unknown'
                 ? ''
                 : p.bloodType.label),
-        line(s.height, p?.heightCm?.toStringAsFixed(0) ?? ''),
-        line(s.weight, p?.weightKg?.toStringAsFixed(1) ?? ''),
-        line(s.allergies, p?.allergies ?? ''),
-        line(s.conditions, p?.chronicConditions ?? ''),
-        line(s.contact, contact),
-        heading(s.medicines),
+        line(s.shareHeight, p?.heightCm?.toStringAsFixed(0) ?? ''),
+        line(s.shareWeight, p?.weightKg?.toStringAsFixed(1) ?? ''),
+        line(s.shareAllergies, p?.allergies ?? ''),
+        line(s.shareConditions, p?.chronicConditions ?? ''),
+        line(s.shareContact, contact),
+        heading(s.shareMedicinesRow),
         if (activeMedicines.isEmpty)
-          pw.Text(s.none, textDirection: dir)
+          pw.Text(s.shareNone, textDirection: dir)
         else
           for (final m in activeMedicines)
             pw.Padding(
@@ -296,21 +302,21 @@ Future<pw.Document> composeHealthPdf(
                   if (m.dose.isNotEmpty) m.dose,
                   if (m.form.isNotEmpty) m.form,
                   if (m.timesOfDay.isNotEmpty)
-                    '${s.times}: ${m.timesOfDay.join(', ')}',
+                    '${s.shareTimes}: ${m.timesOfDay.join(', ')}',
                 ].join(' · '),
                 textDirection: dir,
               ),
             ),
         if (extras.adherence != null) ...[
-          heading(s.adherenceTitle(pdfAdherenceDays)),
+          heading(s.shareAdherenceTitle(pdfAdherenceDays)),
           if (extras.adherence!.isEmpty)
-            pw.Text(s.noDosesDue, textDirection: dir)
+            pw.Text(s.shareNoDosesDue, textDirection: dir)
           else
             adherenceTable(extras.adherence!),
         ],
-        heading(s.records),
+        heading(s.shareRecordsSection),
         if (records.isEmpty)
-          pw.Text(s.none, textDirection: dir)
+          pw.Text(s.shareNone, textDirection: dir)
         else
           for (final r in records) ...[
             pw.Container(
@@ -328,14 +334,14 @@ Future<pw.Document> composeHealthPdf(
                       style: base.copyWith(color: PdfColors.grey700),
                       textDirection: dir),
                   if (r.hospital.isNotEmpty)
-                    pw.Text('${s.hospital}: ${r.hospital}', textDirection: dir),
+                    pw.Text('${s.shareHospital}: ${r.hospital}', textDirection: dir),
                   if (r.doctor.isNotEmpty)
-                    pw.Text('${s.doctor}: ${r.doctor}', textDirection: dir),
+                    pw.Text('${s.shareDoctor}: ${r.doctor}', textDirection: dir),
                   if (r.notes.isNotEmpty)
-                    pw.Text('${s.notes}: ${r.notes}', textDirection: dir),
+                    pw.Text('${s.shareNotes}: ${r.notes}', textDirection: dir),
                   if (extras.files[r.id]?.isNotEmpty ?? false)
                     pw.Text(
-                        '${s.attachedFiles}: ${extras.files[r.id]!.join('، ')}',
+                        '${s.shareAttachedFiles}: ${extras.files[r.id]!.join('، ')}',
                         textDirection: dir),
                 ],
               ),

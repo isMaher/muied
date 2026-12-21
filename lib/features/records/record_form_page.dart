@@ -4,13 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/discard_changes_guard.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
-import 'records_controller.dart';
-import 'records_strings.dart';
-import 'widgets/records_ui.dart';
 import 'data/records_repository.dart';
+import 'record_dates.dart';
+import 'record_type_label.dart';
+import 'records_controller.dart';
+import 'widgets/records_ui.dart';
 
 /// Create ([recordId] null) or edit a record.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -168,7 +170,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(RecordsStrings.of(context).saveError)));
+            SnackBar(content: Text(context.l10n.recordsSaveError)));
       }
       return null;
     }
@@ -206,30 +208,30 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       );
 
   Widget _page(BuildContext context) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final editing = widget.recordId != null;
     return RecordsCompactHeader(
-      title: editing ? s.editRecord : s.newRecord,
+      title: editing ? s.recordsEditRecord : s.recordsNewRecord,
       showBack: true,
       bottom: _loading
           ? null
           : RecordsBottomActionBar(children: [
               ThinButton(
                 key: const ValueKey('cancel-record'),
-                label: s.cancel,
+                label: s.recordsCancel,
                 onPressed:
                     _saving ? null : () => Navigator.maybePop(context),
               ),
               ThinButton(
                 key: const ValueKey('remind-record'),
-                label: s.remind,
+                label: s.recordsRemind,
                 kind: ThinButtonKind.tonal,
                 onPressed: _saving ? null : _saveAndRemind,
               ),
               ThinButton(
                 key: const ValueKey('save-record'),
-                label: s.save,
+                label: s.recordsSave,
                 kind: ThinButtonKind.primary,
                 onPressed: _saving ? null : _save,
               ),
@@ -247,32 +249,32 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                   RecordsLabeledField(
                     fieldKey: const ValueKey('field-title'),
                     controller: _title,
-                    label: '${s.recordTitle} *',
+                    label: '${s.recordsRecordTitle} *',
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? s.requiredField
+                        ? s.recordsRequiredField
                         : null,
                   ),
                   RecordsFieldShell(
-                    label: s.type,
+                    label: s.recordsType,
                     child: RecordsSegmentedRow<RecordType>(
                       key: const ValueKey('field-type'),
                       segments: [
                         for (final t in RecordType.values)
-                          (t, s.typeLabel(t), ValueKey('type-${t.name}')),
+                          (t, s.recordType(t), ValueKey('type-${t.name}')),
                       ],
                       isSelected: (t) => t == _type,
                       onTap: (t) => setState(() => _type = t),
                     ),
                   ),
                   RecordsFieldShell(
-                    label: s.date,
+                    label: s.recordsDate,
                     child: InkWell(
                       key: const ValueKey('field-date'),
                       onTap: _pickDate,
                       borderRadius: BorderRadius.circular(Radii.control),
                       child: InputDecorator(
                         decoration: recordsFieldDecoration(c).copyWith(
-                          errorText: _dateError ? s.requiredField : null,
+                          errorText: _dateError ? s.recordsRequiredField : null,
                           suffixIcon: Icon(Icons.calendar_today_outlined,
                               size: 18, color: c.inkMuted),
                         ),
@@ -281,58 +283,58 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                       ),
                     ),
                   ),
-                  _field('field-specialty', _specialty, s.specialty),
-                  _field('field-doctor', _doctor, s.doctor),
-                  _field('field-hospital', _hospital, s.hospital),
+                  _field('field-specialty', _specialty, s.recordsSpecialty),
+                  _field('field-doctor', _doctor, s.recordsDoctor),
+                  _field('field-hospital', _hospital, s.recordsHospital),
                   _MoreDetailsExpander(
                     key: const ValueKey('more-details'),
-                    label: s.moreDetails,
+                    label: s.recordsMoreDetails,
                     open: _moreOpen,
                     onToggle: () => setState(() => _moreOpen = !_moreOpen),
                     children: [
-                      _field('field-complaint', _complaint, s.complaint,
+                      _field('field-complaint', _complaint, s.recordsComplaint,
                           minLines: 2, maxLines: 4),
                       _field('field-investigations', _investigations,
-                          s.investigations,
+                          s.recordsInvestigations,
                           minLines: 2, maxLines: 4),
-                      _field('field-diagnosis', _diagnosis, s.diagnosis,
+                      _field('field-diagnosis', _diagnosis, s.recordsDiagnosis,
                           minLines: 2, maxLines: 4),
-                      _field('field-medication', _medication, s.medication,
+                      _field('field-medication', _medication, s.recordsMedication,
                           minLines: 2, maxLines: 4),
                     ],
                   ),
-                  _field('field-notes', _notes, s.notes,
+                  _field('field-notes', _notes, s.recordsNotes,
                       minLines: 3, maxLines: 6),
                   const SizedBox(height: Space.s),
                   _AttachmentsArea(
-                    title: s.attachments,
+                    title: s.recordsAttachments,
                     rows: [
                       for (final a in _existing)
                         if (!_removed.contains(a))
                           _AttachmentRow(
                             name: a.originalName,
                             mime: a.mimeType,
-                            removeLabel: s.remove,
+                            removeLabel: s.recordsRemove,
                             onRemove: () => setState(() => _removed.add(a)),
                           ),
                       for (final f in _newFiles)
                         _AttachmentRow(
                           name: f.name,
                           mime: f.mimeType,
-                          removeLabel: s.remove,
+                          removeLabel: s.recordsRemove,
                           onRemove: () => setState(() => _newFiles.remove(f)),
                         ),
                     ],
                     actions: [
                       ThinButton(
                         key: const ValueKey('add-file'),
-                        label: s.addFile,
+                        label: s.recordsAddFile,
                         icon: Icons.attach_file,
                         onPressed: _addFiles,
                       ),
                       ThinButton(
                         key: const ValueKey('take-photo'),
-                        label: s.takePhoto,
+                        label: s.recordsTakePhoto,
                         icon: Icons.photo_camera_outlined,
                         onPressed: _takePhoto,
                       ),

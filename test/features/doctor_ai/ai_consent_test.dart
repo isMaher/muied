@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +12,7 @@ import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/core/platform/uri_launcher.dart';
 import 'package:mouid/l10n/app_localizations.dart';
+import 'package:mouid/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _openRouter = 'https://openrouter.ai/api';
@@ -57,11 +57,7 @@ Widget _app(
   child: MaterialApp(
     locale: locale,
     supportedLocales: const [Locale('en'), Locale('ar')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     home: home,
   ),
 );

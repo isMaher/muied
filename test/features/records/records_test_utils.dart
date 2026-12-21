@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import 'package:mouid/core/db/providers.dart';
 import 'package:mouid/features/records/data/attachment_picker.dart';
 import 'package:mouid/features/records/data/attachment_store.dart';
 import 'package:mouid/features/records/records_routes.dart';
+import 'package:mouid/l10n/l10n.dart';
 
 class FakeAttachmentStore implements AttachmentStore {
   final deleted = <String>[];
@@ -119,8 +119,8 @@ class Harness {
         child: MaterialApp.router(
           routerConfig: router,
           locale: locale,
-          supportedLocales: const [Locale('en'), Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
         ),
       );
 }

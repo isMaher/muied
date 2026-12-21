@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/settings.dart';
 import '../../core/db/database.dart';
+import '../../core/text/split_items.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
-import '../emergency_card/emergency_card_strings.dart';
 import '../backup/backup_ui.dart';
-import '../feedback/feedback_strings.dart';
-import 'more_kit.dart';
-import 'more_strings.dart';
 import '../profile/data/profile_repository.dart';
+import 'more_kit.dart';
 
 final _moreProfileProvider = StreamProvider<Profile?>(
     (ref) => ref.watch(profileRepositoryProvider).watch());
@@ -22,7 +20,7 @@ class MorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final m = MoreStrings.of(context);
+    final m = context.l10n;
     final profile = ref.watch(_moreProfileProvider).value;
     final lock = ref.watch(settingsProvider).value?.lockEnabled ?? false;
     void go(String p) => context.push(p);
@@ -35,7 +33,7 @@ class MorePage extends ConsumerWidget {
           _ProfileSummaryCard(
               profile: profile, onTap: () => go('/more/profile')),
           const SizedBox(height: Space.xxl),
-          KitGroup(title: m.health, children: [
+          KitGroup(title: m.moreHealth, children: [
             KitRow(
                 icon: Icons.person_outline,
                 title: l.moreProfile,
@@ -52,7 +50,7 @@ class MorePage extends ConsumerWidget {
                 trailing: const KitChevron(),
                 onTap: () => go('/more/reminder-check')),
           ]),
-          KitGroup(title: m.safety, children: [
+          KitGroup(title: m.moreSafety, children: [
             KitRow(
                 icon: Icons.emergency_outlined,
                 title: l.moreSos,
@@ -61,30 +59,30 @@ class MorePage extends ConsumerWidget {
                 onTap: () => go('/more/sos')),
             KitRow(
                 icon: Icons.badge_outlined,
-                title: EmergencyCardStrings.of(context).moreRow,
-                subtitle: EmergencyCardStrings.of(context).moreRowHint,
+                title: context.l10n.emergencyCardTitle,
+                subtitle: context.l10n.emergencyCardMoreRowHint,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/emergency-card')),
             KitRow(
                 icon: Icons.lock_outline,
-                title: m.appLock,
-                trailing: _Value(lock ? m.on : m.off),
+                title: m.moreAppLock,
+                trailing: _Value(lock ? m.moreOn : m.moreOff),
                 onTap: () => go('/more/settings')),
           ]),
-          KitGroup(title: m.app, children: [
+          KitGroup(title: m.moreApp, children: [
             KitRow(
                 icon: Icons.language,
-                title: m.language,
+                title: m.moreLanguage,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/settings')),
             KitRow(
                 icon: Icons.contrast,
-                title: m.theme,
+                title: m.moreTheme,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/settings')),
             KitRow(
                 icon: Icons.auto_awesome_outlined,
-                title: m.aiSettings,
+                title: m.moreAiSettings,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/settings')),
             KitRow(
@@ -100,7 +98,7 @@ class MorePage extends ConsumerWidget {
             KitRow(
                 key: const Key('moreFeedback'),
                 icon: Icons.feedback_outlined,
-                title: FeedbackStrings.of(context).title,
+                title: context.l10n.feedbackTitle,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/feedback')),
           ]),
@@ -145,13 +143,13 @@ class _ProfileSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final m = MoreStrings.of(context);
+    final m = context.l10n;
     final p = profile;
     final name = p?.name.trim() ?? '';
     final hasProfile = p != null && name.isNotEmpty;
     final age = _ageOf(p?.birthDate, DateTime.now());
     final blood = p == null || p.bloodType.name == 'unknown'
-        ? m.dash
+        ? '-'
         : p.bloodType.label;
     final allergies = p == null ? 0 : splitItems(p.allergies).length;
 
@@ -190,12 +188,12 @@ class _ProfileSummaryCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(hasProfile ? name : m.setUpProfile,
+                        Text(hasProfile ? name : m.moreSetUpProfile,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: MuiedType.headline.copyWith(color: c.ink)),
                         if (!hasProfile)
-                          Text(m.setUpProfileHint,
+                          Text(m.moreSetUpProfileHint,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: MuiedType.label.copyWith(
@@ -212,9 +210,9 @@ class _ProfileSummaryCard extends StatelessWidget {
                 const SizedBox(height: Space.m),
                 Row(
                   children: [
-                    _Stat(m.age, age?.toString() ?? m.dash),
-                    _Stat(m.bloodType, blood),
-                    _Stat(m.allergies, m.allergyCount(allergies)),
+                    _Stat(m.moreAge, age?.toString() ?? '-'),
+                    _Stat(m.moreBloodType, blood),
+                    _Stat(m.moreAllergies, m.moreAllergyCount(allergies)),
                   ],
                 ),
               ],

@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/time/now.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../doctor_ai/chat_controller.dart' show chatControllerProvider;
 import '../doctor_ai/emergency_detector.dart' show EmergencyKind;
 import '../more/more_kit.dart';
 import 'feedback_info.dart';
 import 'feedback_page.dart' show feedbackLauncherProvider;
-import 'feedback_strings.dart';
 
 /// Good moments that can lead to the star prompt.
 enum StarMoment { doseTaken, pdfShared }
@@ -185,7 +185,7 @@ void watchQuietMoments(Ref ref, GoRouter router) {
 
 /// The dismissible prompt itself.
 Future<void> showStarPrompt(BuildContext context, Ref ref) {
-  final s = FeedbackStrings.of(context);
+  final s = context.l10n;
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -205,18 +205,18 @@ Future<void> showStarPrompt(BuildContext context, Ref ref) {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                s.starTitle,
+                s.feedbackStarTitle,
                 style: MuiedType.headline.copyWith(color: c.ink),
               ),
               const SizedBox(height: Space.s),
               Text(
-                s.starBody,
+                s.feedbackStarBody,
                 style: MuiedType.body.copyWith(color: c.ink, height: 1.6),
               ),
               const SizedBox(height: Space.l),
               KitPrimaryButton(
                 key: const Key('starPromptStar'),
-                label: s.starAction,
+                label: s.feedbackStarAction,
                 icon: Icons.star_outline,
                 onPressed: () {
                   Navigator.of(sheet).pop();
@@ -226,7 +226,7 @@ Future<void> showStarPrompt(BuildContext context, Ref ref) {
               const SizedBox(height: Space.s),
               KitSecondaryButton(
                 key: const Key('starPromptLater'),
-                label: s.notNow,
+                label: s.feedbackNotNow,
                 onPressed: () => Navigator.of(sheet).pop(),
               ),
             ],

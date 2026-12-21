@@ -6,15 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/db/database.dart';
+import '../../core/text/split_items.dart';
 import '../../core/time/now.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
-import '../more/more_strings.dart' show splitItems;
-import '../sos/emergency_numbers.dart';
-import 'emergency_card_strings.dart';
-import 'emergency_card_view.dart';
 import '../reminders/data/medicines_repository.dart';
+import '../sos/emergency_numbers.dart';
+import 'emergency_card_view.dart';
 
 /// Shares a PNG with a short instruction; overridable in tests.
 final cardImageSharerProvider =
@@ -63,15 +63,16 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
   bool _busy = false;
 
   Future<void> _share() async {
-    final s = EmergencyCardStrings.of(context);
+    final s = context.l10n;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final messenger = ScaffoldMessenger.of(context);
     final share = ref.read(cardImageSharerProvider);
     setState(() => _busy = true);
     try {
       final png = await renderCardPng(_boundary);
-      await share(png, EmergencyCardStrings(_cardAr ?? s.ar).shareText);
+      await share(png, l10nFor((_cardAr ?? ar) ? 'ar' : 'en').emergencyCardShareText);
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.shareFailed)));
+      messenger.showSnackBar(SnackBar(content: Text(s.emergencyCardShareFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,17 +80,18 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = EmergencyCardStrings.of(context);
+    final s = context.l10n;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final c = MuiedColors.of(context);
-    final cardAr = _cardAr ?? s.ar;
+    final cardAr = _cardAr ?? ar;
     final data = ref.watch(emergencyCardDataProvider);
     final chosen = ref.watch(emergencyCountryOverrideProvider).value;
 
     return KitPage(
-      title: s.title,
+      title: s.emergencyCardTitle,
       child: KitList(
         children: [
-          Text(s.intro, style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(s.emergencyCardIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.l),
           Center(
             child: ClipRRect(
@@ -106,31 +108,31 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
             ),
           ),
           const SizedBox(height: Space.l),
-          Text(s.cardLanguage,
+          Text(s.emergencyCardLanguage,
               style: MuiedType.label.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.s),
           SegmentedButton<bool>(
             key: const Key('cardLanguage'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: true, label: Text(s.arabic)),
-              ButtonSegment(value: false, label: Text(s.english)),
+              ButtonSegment(value: true, label: Text(s.emergencyCardArabic)),
+              ButtonSegment(value: false, label: Text(s.emergencyCardEnglish)),
             ],
             selected: {cardAr},
             onSelectionChanged: (v) => setState(() => _cardAr = v.first),
           ),
           const SizedBox(height: Space.l),
-          Text(s.country, style: MuiedType.label.copyWith(color: c.inkMuted)),
+          Text(s.emergencyCardCountry, style: MuiedType.label.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.s),
           DropdownButton<String?>(
             key: const Key('emergencyCountry'),
             isExpanded: true,
             value: chosen,
             items: [
-              DropdownMenuItem(value: null, child: Text(s.countryAuto)),
-              DropdownMenuItem(value: 'SA', child: Text(s.countrySa)),
-              DropdownMenuItem(value: 'SY', child: Text(s.countrySy)),
-              DropdownMenuItem(value: 'OTHER', child: Text(s.countryOther)),
+              DropdownMenuItem(value: null, child: Text(s.emergencyCardCountryAuto)),
+              DropdownMenuItem(value: 'SA', child: Text(s.emergencyCardCountrySa)),
+              DropdownMenuItem(value: 'SY', child: Text(s.emergencyCardCountrySy)),
+              DropdownMenuItem(value: 'OTHER', child: Text(s.emergencyCardCountryOther)),
             ],
             onChanged: (v) =>
                 ref.read(emergencyCountryOverrideProvider.notifier).set(v),
@@ -139,12 +141,12 @@ class _EmergencyCardPageState extends ConsumerState<EmergencyCardPage> {
           KitPrimaryButton(
             key: const Key('shareCard'),
             icon: Icons.ios_share,
-            label: s.share,
+            label: s.emergencyCardShare,
             onPressed: _busy ? null : _share,
           ),
           const SizedBox(height: Space.m),
           KitSecondaryButton(
-            label: s.phoneSteps,
+            label: s.emergencyCardPhoneSteps,
             onPressed: () => context.push('/more/emergency-card/phone-steps'),
           ),
         ],

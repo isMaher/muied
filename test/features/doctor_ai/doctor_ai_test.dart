@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +11,7 @@ import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
 import 'package:mouid/features/doctor_ai/ai_settings_section.dart';
 import 'package:mouid/features/doctor_ai/chat_controller.dart';
 import 'package:mouid/core/platform/uri_launcher.dart';
+import 'package:mouid/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget app(
@@ -27,11 +27,7 @@ Widget app(
     child: MaterialApp(
       locale: locale,
       supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: DoctorAiPage(onOpenSos: () {}),
     ),
   );
@@ -120,7 +116,10 @@ void main() {
             return true;
           }),
         ],
-        child: MaterialApp(home: DoctorAiPage(onOpenSos: () => opened = true)),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DoctorAiPage(onOpenSos: () => opened = true),
+        ),
       ),
     );
     await t.enterText(find.byType(TextField), 'I have chest pain');
@@ -147,7 +146,10 @@ void main() {
           aiConfigProvider.overrideWith(() => _Cfg('http://x')),
           uriLauncherProvider.overrideWithValue((_) async => false),
         ],
-        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DoctorAiPage(onOpenSos: () {}),
+        ),
       ),
     );
     await t.enterText(find.byType(TextField), 'chest pain');
@@ -227,7 +229,10 @@ void main() {
           aiConfigProvider.overrideWith(() => _Cfg('http://x')),
           aiClientProvider.overrideWithValue(_FailClient()),
         ],
-        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DoctorAiPage(onOpenSos: () {}),
+        ),
       ),
     );
     await t.enterText(find.byType(TextField), 'hello');
@@ -476,6 +481,7 @@ void main() {
             aiConfigProvider.overrideWith(() => _KeyCfg()),
           ],
           child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Scaffold(
               body: SingleChildScrollView(child: AiSettingsSection()),
             ),

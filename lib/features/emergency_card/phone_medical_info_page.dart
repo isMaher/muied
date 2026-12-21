@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
-import 'emergency_card_strings.dart';
 
 /// Step-by-step: add medical info to the phone's own lock screen
 /// (Android Medical information, iPhone Medical ID).
@@ -11,16 +11,27 @@ class PhoneMedicalInfoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = EmergencyCardStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     return KitPage(
-      title: s.stepsTitle,
+      title: s.emergencyCardStepsTitle,
       child: KitList(
         children: [
-          Text(s.stepsIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(s.emergencyCardStepsIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.xl),
-          _Steps(title: s.android, steps: s.androidSteps),
-          _Steps(title: s.iphone, steps: s.iosSteps),
+          _Steps(title: s.emergencyCardAndroid, steps: [
+            s.emergencyCardAndroidStep1,
+            s.emergencyCardAndroidStep2,
+            s.emergencyCardAndroidStep3,
+            s.emergencyCardAndroidStep4,
+            s.emergencyCardAndroidStep5,
+          ]),
+          _Steps(title: s.emergencyCardIphone, steps: [
+            s.emergencyCardIosStep1,
+            s.emergencyCardIosStep2,
+            s.emergencyCardIosStep3,
+            s.emergencyCardIosStep4,
+          ]),
         ],
       ),
     );

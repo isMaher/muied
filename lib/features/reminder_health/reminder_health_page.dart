@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
-import '../reminders/reminders_strings.dart';
 import 'reminder_health_platform.dart';
 
 /// Reminder check (M-27): shows the phone settings that stop reminders,
@@ -56,13 +55,12 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
 
   Future<void> _sendTest() async {
     final s = context.l10n;
-    final lang = Localizations.localeOf(context).languageCode;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     var ok = true;
     try {
       await _platform.sendTest(
-        channelName: RemindersStrings.byCode(lang).channelDoses,
+        channelName: s.remindersChannelDoses,
         title: s.reminderHealthTestTitle,
         body: s.reminderHealthTestBody,
       );

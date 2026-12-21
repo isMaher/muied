@@ -1,5 +1,4 @@
 import 'dart:developer' as developer;
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -9,7 +8,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../db/database.dart';
-import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n.dart';
 import 'schedule.dart';
 import 'timezone_fallback.dart';
 
@@ -68,7 +67,7 @@ Future<void> notifyRunningLow(
   required String languageCode,
   required bool hideNames,
 }) async {
-  final l = lookupAppLocalizations(Locale(languageCode == 'ar' ? 'ar' : 'en'));
+  final l = l10nFor(languageCode);
   await service.show(
     refillNotificationId(m.id),
     l.refillSoon,

@@ -122,7 +122,7 @@ void main() {
       final d = build([]);
       expect(d.entries, isEmpty);
       expect(d.entryAt(now), isNull);
-      expect(d.strings.empty, 'No doses left today');
+      expect(d.strings.widgetEmpty, 'No doses left today');
     });
 
     test('all of today\'s doses already past', () {
@@ -161,7 +161,7 @@ void main() {
       ], lang: 'ar');
       expect(d.entryAt(now)!.primary, 'بنادول، ميتفورمين');
       expect(d.entryAt(now)!.secondary, '20:00');
-      expect(d.strings.empty, 'لا جرعات متبقية اليوم');
+      expect(d.strings.widgetEmpty, 'لا جرعات متبقية اليوم');
       expect(d.toStorage()['rtl'], true);
       expect(d.toStorage()['sos'], 'طوارئ');
     });

@@ -12,9 +12,8 @@ import '../doctor_ai/ai_config.dart';
 import '../doctor_ai/ai_consent.dart';
 import '../doctor_ai/ai_consent_sheet.dart';
 import '../doctor_ai/ai_settings_section.dart';
-import '../doctor_ai/doctor_ai_strings.dart';
+import '../doctor_ai/doctor_ai_text.dart';
 import '../more/more_kit.dart';
-import 'settings_strings.dart';
 
 final _lockAvailableProvider = FutureProvider<bool>(
   (ref) => ref.watch(lockServiceProvider).isAvailable(),
@@ -48,7 +47,7 @@ class SettingsPage extends ConsumerWidget {
     WidgetRef ref,
     bool want,
   ) async {
-    final s = SettingsStrings.of(context);
+    final s = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     if (!want) {
@@ -59,14 +58,14 @@ class SettingsPage extends ConsumerWidget {
     // Only with a screen lock or enrolled biometrics on the phone: without
     // them the lock could never be opened again.
     if (!await service.isAvailable()) {
-      messenger.showSnackBar(SnackBar(content: Text(s.lockFailed)));
+      messenger.showSnackBar(SnackBar(content: Text(s.settingsLockFailed)));
       return;
     }
-    final ok = await service.authenticate(s.lockReason);
+    final ok = await service.authenticate(s.settingsLockReason);
     if (ok) {
       await notifier.setLockEnabled(true);
     } else {
-      messenger.showSnackBar(SnackBar(content: Text(s.lockFailed)));
+      messenger.showSnackBar(SnackBar(content: Text(s.settingsLockFailed)));
     }
   }
 
@@ -81,14 +80,14 @@ class SettingsPage extends ConsumerWidget {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
-    final done = DoctorAiStrings.of(context).consentWithdrawn;
+    final done = context.l10n.doctorAiConsentWithdrawn;
     await ref.read(aiConsentProvider.notifier).withdraw();
     messenger.showSnackBar(SnackBar(content: Text(done)));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = SettingsStrings.of(context);
+    final s = context.l10n;
     final settings = ref.watch(settingsProvider).value ?? const AppSettings();
     final canLock = ref.watch(_lockAvailableProvider).value ?? false;
     final notifier = ref.read(settingsProvider.notifier);
@@ -118,7 +117,7 @@ class SettingsPage extends ConsumerWidget {
       settings.showHijri,
       Localizations.localeOf(context).languageCode,
     );
-    final ai = DoctorAiStrings.of(context);
+    final ai = context.l10n;
     final consentAt = ref.watch(aiConsentProvider);
 
     Widget section(String title) => Padding(
@@ -134,13 +133,13 @@ class SettingsPage extends ConsumerWidget {
       title: context.l10n.moreSettings,
       child: KitList(
         children: [
-          section(s.general),
+          section(s.settingsGeneral),
           KitGroup(
-            title: s.language,
+            title: s.settingsLanguage,
             children: [
               choice<String?>(
                 Icons.translate,
-                s.langSystem,
+                s.settingsLangSystem,
                 null,
                 lang,
                 () => notifier.setLocale(null),
@@ -148,7 +147,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               choice<String?>(
                 Icons.language,
-                s.langAr,
+                s.settingsLangAr,
                 'ar',
                 lang,
                 () => notifier.setLocale(const Locale('ar')),
@@ -156,7 +155,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               choice<String?>(
                 Icons.language,
-                s.langEn,
+                s.settingsLangEn,
                 'en',
                 lang,
                 () => notifier.setLocale(const Locale('en')),
@@ -165,11 +164,11 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
           KitGroup(
-            title: s.theme,
+            title: s.settingsTheme,
             children: [
               choice<ThemeMode>(
                 Icons.brightness_auto_outlined,
-                s.themeSystem,
+                s.settingsThemeSystem,
                 ThemeMode.system,
                 mode,
                 () => notifier.setThemeMode(ThemeMode.system),
@@ -177,7 +176,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               choice<ThemeMode>(
                 Icons.light_mode_outlined,
-                s.themeLight,
+                s.settingsThemeLight,
                 ThemeMode.light,
                 mode,
                 () => notifier.setThemeMode(ThemeMode.light),
@@ -185,7 +184,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               choice<ThemeMode>(
                 Icons.dark_mode_outlined,
-                s.themeDark,
+                s.settingsThemeDark,
                 ThemeMode.dark,
                 mode,
                 () => notifier.setThemeMode(ThemeMode.dark),
@@ -194,12 +193,12 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
           KitGroup(
-            title: s.dates,
+            title: s.settingsDates,
             children: [
               KitRow(
                 icon: Icons.calendar_month_outlined,
-                title: s.showHijri,
-                subtitle: s.showHijriHint,
+                title: s.settingsShowHijri,
+                subtitle: s.settingsShowHijriHint,
                 onTap: () => notifier.setShowHijri(!hijri),
                 trailing: KitSwitch(
                   key: const Key('hijriSwitch'),
@@ -209,7 +208,7 @@ class SettingsPage extends ConsumerWidget {
               ),
             ],
           ),
-          section(s.privacy),
+          section(s.settingsPrivacy),
           KitGroup(
             children: [
               // Kept while the lock is on, so it can be turned off even after
@@ -217,8 +216,8 @@ class SettingsPage extends ConsumerWidget {
               if (canLock || settings.lockEnabled)
                 KitRow(
                   icon: Icons.lock_outline,
-                  title: s.appLock,
-                  subtitle: s.appLockHint,
+                  title: s.settingsAppLock,
+                  subtitle: s.settingsAppLockHint,
                   onTap: () => _toggleLock(context, ref, !settings.lockEnabled),
                   trailing: KitSwitch(
                     key: const Key('lockSwitch'),
@@ -228,10 +227,10 @@ class SettingsPage extends ConsumerWidget {
                 ),
               KitRow(
                 icon: Icons.verified_user_outlined,
-                title: ai.consentSetting,
+                title: ai.doctorAiConsentSetting,
                 subtitle: consentAt == null
-                    ? ai.consentNotGiven
-                    : ai.consentGiven(consentAt),
+                    ? ai.doctorAiConsentNotGiven
+                    : ai.doctorAiConsentGivenOn(consentAt),
                 onTap: () => _setConsent(context, ref, consentAt == null),
                 trailing: KitSwitch(
                   key: const Key('aiConsentSwitch'),
@@ -248,7 +247,7 @@ class SettingsPage extends ConsumerWidget {
               ),
             ],
           ),
-          section(s.doctorAi),
+          section(s.settingsDoctorAi),
           DecoratedBox(
             decoration: BoxDecoration(
               color: c.surface,

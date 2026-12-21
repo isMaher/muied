@@ -2,8 +2,8 @@ import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
 import '../../core/notifications/schedule.dart' show dosesOnDay, nextDoseTimes;
+import '../../l10n/l10n.dart';
 import '../history/adherence.dart';
-import 'caregiver_strings.dart';
 
 /// Formats a dose time, e.g. "20:00" or "8:00 PM".
 typedef TimeLabel = String Function(DateTime t);
@@ -14,23 +14,32 @@ String _hhmm(DateTime t) =>
 DateTime _midnight(DateTime t) => DateTime(t.year, t.month, t.day);
 
 /// Builds the short plain-text status a user sends to a family member or
-/// caregiver through the share sheet. Pure: no Flutter, no I/O.
+/// caregiver through the share sheet. Needs no BuildContext and no I/O.
 ///
 /// Date formats need intl's symbols for [lang]; the app loads them through
 /// its localization delegates, tests call `initializeDateFormatting`.
 class CaregiverMessage {
   CaregiverMessage({required this.lang, TimeLabel? time})
-    : _s = CaregiverStrings.byCode(lang),
+    : _s = l10nFor(lang),
       _time = time ?? _hhmm;
 
   final String lang;
-  final CaregiverStrings _s;
+  final AppLocalizations _s;
   final TimeLabel _time;
+
+  bool get _isArabic => lang == 'ar';
 
   /// Most entries listed in a missed list; the rest become "and N more".
   static const maxMissed = 5;
 
-  String _header(String when) => '${_s.appName} — $when:';
+  String _header(String when) => '${_s.caregiverAppName} — $when:';
+
+  String _missed(List<String> items, int more) {
+    final list = items.join(_isArabic ? '، ' : ', ');
+    return more == 0
+        ? _s.caregiverMissed(list)
+        : _s.caregiverMissedMore(list, more);
+  }
 
   /// Today's status: doses taken so far, missed slots and the next dose.
   String today({
@@ -100,27 +109,28 @@ class CaregiverMessage {
 
     final out = <String>[_header(_dayLabel(local))];
     if (summary.scheduled == 0) {
-      out.add(_s.nothingDueToday);
+      out.add(_s.caregiverNothingDueToday);
     } else if (summary.taken >= summary.scheduled) {
-      out.add(_s.allTakenToday(summary.scheduled));
+      out.add(_s.caregiverAllTakenToday(summary.scheduled));
     } else {
-      out.add(_s.takenOf(summary.taken, summary.scheduled));
+      out.add(_s.caregiverTakenOf(summary.taken, summary.scheduled));
     }
     if (missed.isNotEmpty) {
       out.add(
-        _s.missed([
+        _missed([
           for (final (at, name) in missed.take(maxMissed)) '$name ${_time(at)}',
         ], (missed.length - maxMissed).clamp(0, missed.length)),
       );
     }
     if (nextAt != null) {
       nextNames.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      final sep = _s.isArabic ? '، ' : ', ';
+      final sep = _isArabic ? '، ' : ', ';
       out.add(
-        _s.next(
-          '${nextNames.join(sep)} ${_time(nextAt)}',
-          tomorrow: _midnight(nextAt) != today,
-        ),
+        _midnight(nextAt) != today
+            ? _s.caregiverNextTomorrow(
+                '${nextNames.join(sep)} ${_time(nextAt)}',
+              )
+            : _s.caregiverNext('${nextNames.join(sep)} ${_time(nextAt)}'),
       );
     }
     return out.join(' ');
@@ -143,11 +153,11 @@ class CaregiverMessage {
     final out = <String>[_header(range)];
     final due = summary.scheduled, taken = summary.taken;
     if (due == 0) {
-      out.add(_s.nothingDueWeek);
+      out.add(_s.caregiverNothingDueWeek);
     } else if (taken >= due) {
-      out.add(_s.allTakenWeek(due));
+      out.add(_s.caregiverAllTakenWeek(due));
     } else {
-      out.add(_s.takenOfWeek(taken, due, (taken * 100 / due).round()));
+      out.add(_s.caregiverTakenOfWeek(taken, due, (taken * 100 / due).round()));
     }
     final missed =
         [
@@ -159,9 +169,8 @@ class CaregiverMessage {
         });
     if (missed.isNotEmpty) {
       out.add(
-        _s.missed([
-          for (final (name, n) in missed.take(maxMissed))
-            _s.missedCount(name, n),
+        _missed([
+          for (final (name, n) in missed.take(maxMissed)) '$name ($n)',
         ], (missed.length - maxMissed).clamp(0, missed.length)),
       );
     }
@@ -170,7 +179,7 @@ class CaregiverMessage {
 
   // Day numbers stay in Western digits, like the counts, whatever digits
   // the locale's date symbols use.
-  String _dayLabel(DateTime d) => _s.isArabic
+  String _dayLabel(DateTime d) => _isArabic
       ? '${DateFormat('EEEE', lang).format(d)} ${d.day} '
             '${DateFormat('MMMM', lang).format(d)}'
       : '${DateFormat('EEE', lang).format(d)} ${d.day} '

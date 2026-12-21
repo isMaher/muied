@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
 import '../../core/time/hijri.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'data/attachment_store.dart';
+import 'record_dates.dart';
+import 'record_type_label.dart';
 import 'records_controller.dart';
-import 'records_strings.dart';
 import 'widgets/records_ui.dart';
 
 class RecordDetailPage extends ConsumerWidget {
@@ -19,7 +21,7 @@ class RecordDetailPage extends ConsumerWidget {
   final int recordId;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -28,20 +30,20 @@ class RecordDetailPage extends ConsumerWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.section)),
-        title: Text(s.deleteTitle,
+        title: Text(s.recordsDeleteTitle,
             style: MuiedType.headline.copyWith(color: c.ink)),
-        content: Text(s.deleteBody,
+        content: Text(s.recordsDeleteBody,
             style: MuiedType.body.copyWith(color: c.inkMuted)),
         actionsPadding: const EdgeInsetsDirectional.fromSTEB(
             Space.xl, 0, Space.xl, Space.l),
         actions: [
           ThinButton(
-            label: s.cancel,
+            label: s.recordsCancel,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
           ThinButton(
             key: const ValueKey('confirm-delete'),
-            label: s.delete,
+            label: s.recordsDelete,
             kind: ThinButtonKind.primary,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
@@ -55,7 +57,7 @@ class RecordDetailPage extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref, Attachment a) async {
     if (isImageMime(a.mimeType)) return _preview(context, ref, a);
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final store = ref.read(attachmentStoreProvider);
     final opener = ref.read(attachmentOpenerProvider);
@@ -70,7 +72,7 @@ class RecordDetailPage extends ConsumerWidget {
         await store.releaseTemp(file);
       }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.fileUnavailable)));
+      messenger.showSnackBar(SnackBar(content: Text(s.recordsFileUnavailable)));
     }
   }
 
@@ -85,7 +87,7 @@ class RecordDetailPage extends ConsumerWidget {
       bytes = Uint8List(0);
     }
     if (!context.mounted) return;
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     // Decode at screen size (x2 for zoom) instead of full camera resolution.
     final mq = MediaQuery.of(context);
     final cacheWidth = (mq.size.width * mq.devicePixelRatio * 2).round();
@@ -104,7 +106,7 @@ class RecordDetailPage extends ConsumerWidget {
                   fit: BoxFit.contain,
                   cacheWidth: cacheWidth > 0 ? cacheWidth : null,
                   errorBuilder: (_, _, _) => Center(
-                      child: Text(s.imageUnavailable,
+                      child: Text(s.recordsImageUnavailable,
                           style: const TextStyle(color: Colors.white))),
                 ),
               ),
@@ -114,7 +116,7 @@ class RecordDetailPage extends ConsumerWidget {
               end: 8,
               child: SafeArea(
                 child: IconButton(
-                  tooltip: s.close,
+                  tooltip: s.recordsClose,
                   color: Colors.white,
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(ctx).pop(),
@@ -129,7 +131,7 @@ class RecordDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final record = ref.watch(recordProvider(recordId));
     final attachments =
@@ -139,25 +141,25 @@ class RecordDetailPage extends ConsumerWidget {
     final sections = r == null
         ? const <(String, String)>[]
         : [
-            (s.complaint, r.complaint),
-            (s.investigations, r.investigations),
-            (s.diagnosis, r.diagnosis),
-            (s.medication, r.medication),
-            (s.notes, r.notes),
+            (s.recordsComplaint, r.complaint),
+            (s.recordsInvestigations, r.investigations),
+            (s.recordsDiagnosis, r.diagnosis),
+            (s.recordsMedication, r.medication),
+            (s.recordsNotes, r.notes),
           ]
             .where((e) => e.$2 != null && e.$2!.trim().isNotEmpty)
             .map((e) => (e.$1, e.$2!.trim()))
             .toList();
 
     return RecordsCompactHeader(
-      title: r == null ? s.title : s.typeLabel(r.type),
+      title: r == null ? s.recordsTitle : s.recordType(r.type),
       showBack: true,
       actions: r == null
           ? const []
           : [
               PopupMenuButton<String>(
                 key: const ValueKey('more-record'),
-                tooltip: s.more,
+                tooltip: s.recordsMore,
                 icon: const Icon(Icons.more_horiz, color: Colors.white),
                 color: c.surface,
                 elevation: 2,
@@ -168,7 +170,7 @@ class RecordDetailPage extends ConsumerWidget {
                   PopupMenuItem<String>(
                     key: const ValueKey('delete-record'),
                     value: 'delete',
-                    child: Text(s.delete,
+                    child: Text(s.recordsDelete,
                         style: MuiedType.body.copyWith(
                             color: c.danger, fontWeight: FontWeight.w600)),
                   ),
@@ -180,12 +182,12 @@ class RecordDetailPage extends ConsumerWidget {
           : RecordsBottomActionBar(children: [
               ThinButton(
                 key: const ValueKey('edit-record'),
-                label: s.edit,
+                label: s.recordsEdit,
                 onPressed: () => context.push('/records/$recordId/edit'),
               ),
               ThinButton(
                 key: const ValueKey('detail-remind'),
-                label: s.remind,
+                label: s.recordsRemind,
                 kind: ThinButtonKind.primary,
                 onPressed: () =>
                     context.push('/reminders/medicine/new?recordId=$recordId'),
@@ -194,7 +196,7 @@ class RecordDetailPage extends ConsumerWidget {
       body: record.isLoading && r == null
           ? const SizedBox.shrink()
           : r == null
-              ? RecordsEmptyState(title: s.notFound, body: '')
+              ? RecordsEmptyState(title: s.recordsNotFound, body: '')
               : ListView(
                   padding: const EdgeInsetsDirectional.fromSTEB(
                       Space.screen, Space.xxl, Space.screen, Space.x3),
@@ -204,7 +206,7 @@ class RecordDetailPage extends ConsumerWidget {
                       _Section(label: label, child: Text(value)),
                     if (attachments.isNotEmpty)
                       _Section(
-                        label: s.attachments,
+                        label: s.recordsAttachments,
                         child: _AttachmentGrid(
                           attachments: attachments,
                           onOpen: (a) => _open(context, ref, a),
@@ -220,15 +222,15 @@ class _HeroSummary extends StatelessWidget {
   const _HeroSummary({required this.record, required this.strings});
 
   final Record record;
-  final RecordsStrings strings;
+  final AppLocalizations strings;
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final facts = [
-      (strings.specialty, record.specialty),
-      (strings.doctor, record.doctor),
-      (strings.hospital, record.hospital),
+      (strings.recordsSpecialty, record.specialty),
+      (strings.recordsDoctor, record.doctor),
+      (strings.recordsHospital, record.hospital),
     ].where((e) => e.$2 != null && e.$2!.trim().isNotEmpty).toList();
     return Container(
       padding: const EdgeInsetsDirectional.all(Space.xl),

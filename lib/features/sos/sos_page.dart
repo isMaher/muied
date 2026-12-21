@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
-import '../../core/platform/uri_launcher.dart';
-import '../../core/time/now.dart';
 import '../../core/models/enums.dart';
+import '../../core/platform/uri_launcher.dart';
+import '../../core/text/bidi.dart';
+import '../../core/time/now.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
-import 'emergency_numbers.dart';
-import 'sos_strings.dart';
 import '../reminders/data/medicines_repository.dart';
+import 'emergency_numbers.dart';
 
 final _sosMedicinesProvider = StreamProvider<List<Medicine>>((ref) => ref
     .watch(medicinesRepositoryProvider)
@@ -26,40 +27,41 @@ class SosPage extends ConsumerWidget {
         await ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: number));
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(SosStrings.of(context).callFailed)));
+          SnackBar(content: Text(context.l10n.sosCallFailed)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = SosStrings.of(context);
+    final s = context.l10n;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final c = MuiedColors.of(context);
     final profile = ref.watch(homeProfileProvider).value;
     final meds = ref.watch(_sosMedicinesProvider).value ?? const [];
     final numbers = [
       for (final n in ref.watch(emergencyNumbersProvider).numbers)
-        (n.number, n.label(ar: s.ar)),
+        (n.number, n.label(ar: ar)),
     ];
 
-    String orNone(String? v) => (v == null || v.trim().isEmpty) ? s.none : v;
+    String orNone(String? v) => (v == null || v.trim().isEmpty) ? s.sosNone : v;
     final bloodKnown =
         profile != null && profile.bloodType != BloodType.unknown;
-    final blood = bloodKnown ? profile.bloodType.label : s.bloodUnknown;
+    final blood = bloodKnown ? profile.bloodType.label : s.sosBloodUnknown;
     final phone = profile?.emergencyContactPhone.trim() ?? '';
     final contactName = profile?.emergencyContactName.trim() ?? '';
     final medsText = meds.isEmpty
-        ? s.none
+        ? s.sosNone
         : meds
             .map((m) => m.dose.isEmpty ? m.name : '${m.name} ${m.dose}')
             .join('، ');
 
     return KitPage(
-      title: s.title,
+      title: s.sosTitle,
       band: c.danger,
       onBand: c.onDanger,
       child: KitList(
         children: [
-          Text(s.tapToCall,
+          Text(s.sosTapToCall,
               style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.l),
           _NumberGrid(
@@ -67,25 +69,25 @@ class SosPage extends ConsumerWidget {
           if (phone.isNotEmpty) ...[
             const SizedBox(height: Space.l),
             _ContactCallTile(
-              title: s.callContact,
+              title: s.sosCallContact,
               name: contactName,
               phone: phone,
               onTap: () => _call(context, ref, phone),
             ),
           ],
           const SizedBox(height: Space.x3),
-          Text(s.emergencyCard,
+          Text(s.sosEmergencyCard,
               style: MuiedType.headline.copyWith(color: c.ink)),
           const SizedBox(height: Space.m),
           _MedicalIdCard(
             name: profile?.name.trim() ?? '',
             blood: blood,
             bloodKnown: bloodKnown,
-            bloodLabel: s.bloodType,
+            bloodLabel: s.sosBloodType,
             fields: [
-              (s.allergies, orNone(profile?.allergies)),
-              (s.conditions, orNone(profile?.chronicConditions)),
-              (s.medicines, medsText),
+              (s.sosAllergies, orNone(profile?.allergies)),
+              (s.sosConditions, orNone(profile?.chronicConditions)),
+              (s.sosMedicines, medsText),
             ],
           ),
         ],
@@ -234,7 +236,7 @@ class _ContactCallTile extends StatelessWidget {
                         style: MuiedType.body.copyWith(
                             fontWeight: FontWeight.w600, color: c.ink)),
                     Text(
-                        [name, SosStrings.ltr(phone)]
+                        [name, ltrIsolate(phone)]
                             .where((e) => e.isNotEmpty)
                             .join(' · '),
                         key: const Key('sos-contact-text'),

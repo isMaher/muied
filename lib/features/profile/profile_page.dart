@@ -5,10 +5,10 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
+import '../../core/text/split_items.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
-import '../more/more_strings.dart';
 import 'data/profile_repository.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -167,7 +167,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final m = MoreStrings.of(context);
+    final m = context.l10n;
     final c = MuiedColors.of(context);
     final inkStyle = MuiedType.body.copyWith(color: c.ink);
     const gap = SizedBox(height: Space.l);
@@ -186,7 +186,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.xxl),
         ],
-        _FormSection(title: m.basics, children: [
+        _FormSection(title: m.profileBasics, children: [
           _Labeled(
             l.profileName,
             TextField(
@@ -271,7 +271,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           ),
         ]),
         gap,
-        _FormSection(title: m.body, children: [
+        _FormSection(title: m.profileBody, children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -306,15 +306,15 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           ),
         ]),
         gap,
-        _FormSection(title: m.medical, children: [
+        _FormSection(title: m.profileMedical, children: [
           _ChipField(
             label: l.profileAllergies,
             fieldKey: const Key('allergiesField'),
             controller: _allergies,
             items: _allergyItems,
-            decoration: _dec(context, hint: m.typeAndAdd),
-            addLabel: m.add,
-            emptyLabel: m.noneYet,
+            decoration: _dec(context, hint: m.profileTypeAndAdd),
+            addLabel: m.profileAdd,
+            emptyLabel: m.profileNoneYet,
             onChanged: () => setState(() {}),
             onCommit: () => setState(() => _commit(_allergies, _allergyItems)),
           ),
@@ -323,16 +323,16 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
             fieldKey: const Key('conditionsField'),
             controller: _conditions,
             items: _conditionItems,
-            decoration: _dec(context, hint: m.typeAndAdd),
-            addLabel: m.add,
-            emptyLabel: m.noneYet,
+            decoration: _dec(context, hint: m.profileTypeAndAdd),
+            addLabel: m.profileAdd,
+            emptyLabel: m.profileNoneYet,
             onChanged: () => setState(() {}),
             onCommit: () =>
                 setState(() => _commit(_conditions, _conditionItems)),
           ),
         ]),
         gap,
-        _FormSection(title: m.emergency, children: [
+        _FormSection(title: m.profileEmergency, children: [
           _Labeled(
             l.profileContactName,
             TextField(
@@ -374,7 +374,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         KitBottomBar(children: [
           KitSecondaryButton(
               key: const Key('cancelProfileButton'),
-              label: m.cancel,
+              label: m.profileCancel,
               onPressed: widget.onCancel),
           saveButton,
         ]),

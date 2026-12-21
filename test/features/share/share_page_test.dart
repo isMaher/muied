@@ -9,7 +9,7 @@ import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/share/pdf_builder.dart';
 import 'package:mouid/features/share/share_page.dart';
-import 'package:mouid/features/share/share_strings.dart';
+import 'package:mouid/l10n/l10n.dart';
 
 import '../../support/harness.dart';
 
@@ -50,12 +50,12 @@ void main() {
 
   test('pdf notes the creation date and that the patient entered the data',
       () {
-    final en = ShareStrings.forLanguage('en');
-    final ar = ShareStrings.forLanguage('ar');
-    expect(en.createdOn('Dec 20, 2026'), 'Created on Dec 20, 2026');
-    expect(en.enteredByPatient, startsWith('Entered by the patient'));
-    expect(ar.createdOn('٢٠ ديسمبر'), contains('٢٠ ديسمبر'));
-    expect(ar.enteredByPatient, contains('المريض'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    expect(en.shareCreatedOn('Dec 20, 2026'), 'Created on Dec 20, 2026');
+    expect(en.shareEnteredByPatient, startsWith('Entered by the patient'));
+    expect(ar.shareCreatedOn('٢٠ ديسمبر'), contains('٢٠ ديسمبر'));
+    expect(ar.shareEnteredByPatient, contains('المريض'));
   });
 
   test('pdf layout runs in a separate isolate', () async {

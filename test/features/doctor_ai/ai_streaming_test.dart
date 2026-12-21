@@ -10,6 +10,7 @@ import 'package:mouid/features/doctor_ai/ai_client.dart';
 import 'package:mouid/features/doctor_ai/ai_config.dart';
 import 'package:mouid/features/doctor_ai/chat_controller.dart';
 import 'package:mouid/features/doctor_ai/doctor_ai_page.dart';
+import 'package:mouid/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Answers every request with a stream the test feeds chunk by chunk.
@@ -367,7 +368,10 @@ void main() {
           httpClientProvider.overrideWithValue(fake),
           aiConfigProvider.overrideWith(_Cfg.new),
         ],
-        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DoctorAiPage(onOpenSos: () {}),
+        ),
       ),
     );
     await t.enterText(find.byType(TextField), 'tips for sleep');
@@ -417,7 +421,10 @@ void main() {
           httpClientProvider.overrideWithValue(fake),
           aiConfigProvider.overrideWith(_Cfg.new),
         ],
-        child: MaterialApp(home: DoctorAiPage(onOpenSos: () {})),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: DoctorAiPage(onOpenSos: () {}),
+        ),
       ),
     );
     await t.enterText(find.byType(TextField), 'hello');

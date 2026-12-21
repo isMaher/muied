@@ -12,18 +12,19 @@ import 'package:printing/printing.dart';
 import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
+import '../feedback/star_prompt.dart';
 import '../history/adherence.dart';
 import '../history/history_providers.dart' show historyRepositoryProvider;
-import '../feedback/star_prompt.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
 import '../records/data/attachment_store.dart';
+import '../records/data/records_repository.dart';
+import '../records/record_type_label.dart';
+import '../reminders/data/medicines_repository.dart';
 import 'pdf_builder.dart';
 import 'pdf_photos.dart';
-import 'share_strings.dart';
-import '../records/data/records_repository.dart';
-import '../reminders/data/medicines_repository.dart';
 
 typedef HealthPdfBuilder = Future<Uint8List> Function(
   Profile? profile,
@@ -138,7 +139,7 @@ class _SharePageState extends ConsumerState<SharePage> {
   }
 
   Future<void> _share(List<Record> all) async {
-    final s = ShareStrings.of(context);
+    final s = context.l10n;
     final locale = Localizations.localeOf(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
@@ -158,7 +159,7 @@ class _SharePageState extends ConsumerState<SharePage> {
             context, StarMoment.pdfShared, ref.read(clockProvider)());
       }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
+      messenger.showSnackBar(SnackBar(content: Text(s.shareFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -166,7 +167,7 @@ class _SharePageState extends ConsumerState<SharePage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ShareStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final fmt = DateFormat.yMMMd(lang);
@@ -187,45 +188,45 @@ class _SharePageState extends ConsumerState<SharePage> {
         );
 
     return KitPage(
-      title: s.title,
+      title: s.shareTitle,
       bottomBar: KitBottomBar(children: [
         KitPrimaryButton(
           key: const Key('createPdfButton'),
-          label: s.share,
+          label: s.shareShare,
           icon: Icons.picture_as_pdf_outlined,
           onPressed: _busy ? null : () => _share(records),
         ),
       ]),
       child: KitList(
         children: [
-          Text(s.intro, style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(s.shareIntro, style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.xxl),
-          KitGroup(title: s.alwaysIncluded, children: [
+          KitGroup(title: s.shareAlwaysIncluded, children: [
             KitRow(
                 icon: Icons.person_outline,
-                title: s.profileRow,
-                subtitle: s.profileRowHint,
+                title: s.shareProfileRow,
+                subtitle: s.shareProfileRowHint,
                 trailing: Icon(Icons.check, size: 20, color: c.success)),
             KitRow(
                 icon: Icons.medication_outlined,
-                title: s.medicinesRow,
-                subtitle: s.medicinesCount(meds.length),
+                title: s.shareMedicinesRow,
+                subtitle: s.shareMedicinesCount(meds.length),
                 trailing: Icon(Icons.check, size: 20, color: c.success)),
           ]),
-          KitGroup(title: s.optional, children: [
+          KitGroup(title: s.shareOptional, children: [
             _OptionRow(
               key: const Key('includePhotos'),
               icon: Icons.photo_outlined,
-              title: s.includePhotos,
-              subtitle: s.includePhotosHint,
+              title: s.shareIncludePhotos,
+              subtitle: s.shareIncludePhotosHint,
               value: _includePhotos,
               onChanged: (v) => setState(() => _includePhotos = v),
             ),
             _OptionRow(
               key: const Key('includeAdherence'),
               icon: Icons.fact_check_outlined,
-              title: s.includeAdherence,
-              subtitle: s.includeAdherenceHint,
+              title: s.shareIncludeAdherence,
+              subtitle: s.shareIncludeAdherenceHint,
               value: _includeAdherence,
               onChanged: (v) => setState(() => _includeAdherence = v),
             ),
@@ -238,8 +239,8 @@ class _SharePageState extends ConsumerState<SharePage> {
               children: [
                 Text(
                   records.isEmpty
-                      ? s.recordsSection
-                      : '${s.recordsSection} · ${s.selectedCount(selected, records.length)}',
+                      ? s.shareRecordsSection
+                      : '${s.shareRecordsSection} · ${s.shareSelectedCount(selected, records.length)}',
                   maxLines: largeText ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: MuiedType.label
@@ -248,9 +249,9 @@ class _SharePageState extends ConsumerState<SharePage> {
                 if (records.isNotEmpty)
                   Wrap(
                     children: [
-                      action(s.selectAll, () => setState(_excluded.clear)),
+                      action(s.shareSelectAll, () => setState(_excluded.clear)),
                       action(
-                          s.selectNone,
+                          s.shareSelectNone,
                           () => setState(() =>
                               _excluded.addAll(records.map((r) => r.id)))),
                     ],
@@ -263,7 +264,7 @@ class _SharePageState extends ConsumerState<SharePage> {
               padding: const EdgeInsetsDirectional.symmetric(
                   vertical: Space.xxl),
               child: Center(
-                child: Text(s.noRecords,
+                child: Text(s.shareNoRecords,
                     style: MuiedType.body.copyWith(color: c.inkMuted)),
               ),
             )
