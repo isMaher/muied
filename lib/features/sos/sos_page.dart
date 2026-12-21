@@ -113,14 +113,21 @@ class _NumberGrid extends StatelessWidget {
       children: [
         for (var i = 0; i < numbers.length; i += 2) ...[
           if (i > 0) const SizedBox(height: Space.m),
-          Row(children: [
-            tile(numbers[i]),
-            const SizedBox(width: Space.m),
-            if (i + 1 < numbers.length)
-              tile(numbers[i + 1])
-            else
-              const Spacer(),
-          ]),
+          // Both tiles in a row take the taller one's height, so large
+          // text grows the row instead of overflowing it.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tile(numbers[i]),
+                const SizedBox(width: Space.m),
+                if (i + 1 < numbers.length)
+                  tile(numbers[i + 1])
+                else
+                  const Spacer(),
+              ],
+            ),
+          ),
         ],
       ],
     );
@@ -144,8 +151,8 @@ class _EmergencyTile extends StatelessWidget {
         key: ValueKey('sos-$number'),
         borderRadius: BorderRadius.circular(Radii.section),
         onTap: onTap,
-        child: SizedBox(
-          height: 112,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 112),
           child: Padding(
             padding: const EdgeInsetsDirectional.all(Space.l),
             child: Column(
@@ -161,7 +168,7 @@ class _EmergencyTile extends StatelessWidget {
                         style: MuiedType.number
                             .copyWith(fontSize: 34, height: 1.1, color: fg)),
                     Text(label,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: MuiedType.label
                             .copyWith(color: fg, fontWeight: FontWeight.w600)),

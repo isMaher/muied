@@ -49,9 +49,4 @@ void main() {
 /// Screens whose 200% overflows belong to work in progress elsewhere.
 /// Each entry names the overflowing widget; remove it once fixed.
 /// Skipped tests are left out of the overflow gate until then.
-const knownOverflow = <Screen, String>{
-  Screen.sos: 'Column in the call tile (lib/features/sos/sos_page.dart:144) '
-      'overflows by 130px: the tile has a fixed height: 112. Use '
-      'ConstrainedBox(minHeight: 112) instead of SizedBox(height: 112) and '
-      'let the label wrap.',
-};
+const knownOverflow = <Screen, String>{};
