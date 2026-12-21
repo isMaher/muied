@@ -592,5 +592,7 @@
   "widgetSos": "طوارئ",
   "widgetEmpty": "لا جرعات متبقية اليوم",
   "widgetStale": "افتح التطبيق للتحديث",
-  "widgetNextDoseAt": "الجرعة التالية الساعة {time}"
+  "widgetNextDoseAt": "الجرعة التالية الساعة {time}",
+  "a11yRemove": "إزالة {item}",
+  "a11yCallNumber": "اتصال بالرقم {number}، {name}"
 }

@@ -953,5 +953,26 @@
         "type": "String"
       }
     }
+  },
+  "a11yRemove": "Remove {item}",
+  "@a11yRemove": {
+    "description": "Screen-reader label for a button that removes an item (a time, an allergy).",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yCallNumber": "Call {number}, {name}",
+  "@a11yCallNumber": {
+    "description": "Screen-reader label for an SOS tile, e.g. Call 997, Ambulance.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
