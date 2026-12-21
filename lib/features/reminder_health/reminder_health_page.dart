@@ -94,8 +94,9 @@ class _ReminderHealthPageState extends ConsumerState<ReminderHealthPage>
           ? const Center(child: CircularProgressIndicator())
           : KitList(
               children: [
-                Text(s.reminderHealthIntro,
-                    style: MuiedType.body.copyWith(color: c.inkMuted)),
+                _IntroText(s.reminderHealthIntro,
+                    style: MuiedType.body.copyWith(color: c.inkMuted),
+                    mark: c.danger),
                 const SizedBox(height: Space.l),
                 Semantics(
                   liveRegion: true,
@@ -195,11 +196,46 @@ class _CheckRow extends StatelessWidget {
       trailing: Semantics(
         label: ok ? s.reminderHealthOk : s.reminderHealthNeedsFix,
         child: ExcludeSemantics(
-          child: Text(
-            ok ? '✓' : '✗',
-            style: MuiedType.headline
-                .copyWith(color: ok ? c.primary : c.danger),
+          // An icon: the app font has no ✓ or ✗ glyph.
+          child: Icon(
+            ok ? Icons.check_rounded : Icons.close_rounded,
+            size: 26,
+            color: ok ? c.primary : c.danger,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The intro with its ✗ drawn as the same icon the rows use: the app font
+/// has no ✗ glyph. Screen readers still read the text as written.
+class _IntroText extends StatelessWidget {
+  const _IntroText(this.text, {required this.style, required this.mark});
+  final String text;
+  final TextStyle style;
+  final Color mark;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = text.split('✗');
+    // Text scales widget spans itself, so the icon is sized unscaled.
+    final size = style.fontSize ?? 16;
+    return Semantics(
+      label: text,
+      child: ExcludeSemantics(
+        child: Text.rich(
+          TextSpan(children: [
+            for (var i = 0; i < parts.length; i++) ...[
+              if (i > 0)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(Icons.close_rounded, size: size, color: mark),
+                ),
+              TextSpan(text: parts[i]),
+            ],
+          ]),
+          style: style,
         ),
       ),
     );

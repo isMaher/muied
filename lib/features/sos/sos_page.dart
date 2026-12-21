@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/time/now.dart';
 import '../../core/models/enums.dart';
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import '../home/home_data.dart';
 import '../more/more_kit.dart';
@@ -109,18 +110,43 @@ class _NumberGrid extends StatelessWidget {
           child: _EmergencyTile(
               number: n.$1, label: n.$2, onTap: () => onCall(n.$1)),
         );
+    // At large text the numbers and labels shrink only as far as needed
+    // to keep each word whole inside its tile.
+    return LayoutBuilder(builder: (context, box) {
+      final inner = (box.maxWidth - Space.m) / 2 - 2 * Space.l;
+      final scaler = fitWordsScaler(context, [
+        for (final n in numbers) ...[
+          (n.$1, _EmergencyTile.numberStyle),
+          (n.$2, _EmergencyTile.labelStyle),
+        ],
+      ], inner);
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+        child: _grid(tile),
+      );
+    });
+  }
+
+  Widget _grid(Widget Function((String, String)) tile) {
     return Column(
       children: [
         for (var i = 0; i < numbers.length; i += 2) ...[
           if (i > 0) const SizedBox(height: Space.m),
-          Row(children: [
-            tile(numbers[i]),
-            const SizedBox(width: Space.m),
-            if (i + 1 < numbers.length)
-              tile(numbers[i + 1])
-            else
-              const Spacer(),
-          ]),
+          // Both tiles in a row take the taller one's height, so large
+          // text grows the row instead of overflowing it.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tile(numbers[i]),
+                const SizedBox(width: Space.m),
+                if (i + 1 < numbers.length)
+                  tile(numbers[i + 1])
+                else
+                  const Spacer(),
+              ],
+            ),
+          ),
         ],
       ],
     );
@@ -133,6 +159,11 @@ class _EmergencyTile extends StatelessWidget {
   final String number, label;
   final VoidCallback onTap;
 
+  static final numberStyle =
+      MuiedType.number.copyWith(fontSize: 34, height: 1.1);
+  static final labelStyle =
+      MuiedType.label.copyWith(fontWeight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
@@ -144,8 +175,8 @@ class _EmergencyTile extends StatelessWidget {
         key: ValueKey('sos-$number'),
         borderRadius: BorderRadius.circular(Radii.section),
         onTap: onTap,
-        child: SizedBox(
-          height: 112,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 112),
           child: Padding(
             padding: const EdgeInsetsDirectional.all(Space.l),
             child: Column(
@@ -158,13 +189,11 @@ class _EmergencyTile extends StatelessWidget {
                   children: [
                     Text(number,
                         textDirection: TextDirection.ltr,
-                        style: MuiedType.number
-                            .copyWith(fontSize: 34, height: 1.1, color: fg)),
+                        style: numberStyle.copyWith(color: fg)),
                     Text(label,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: MuiedType.label
-                            .copyWith(color: fg, fontWeight: FontWeight.w600)),
+                        style: labelStyle.copyWith(color: fg)),
                   ],
                 ),
               ],
@@ -283,7 +312,7 @@ class _MedicalIdCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (name.isNotEmpty)
-                        Text(name,
+                        FitWords(name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: MuiedType.headline.copyWith(color: c.ink)),

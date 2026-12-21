@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 
 // Visual pieces for the reminders feature, built only from the design tokens.
@@ -92,49 +93,87 @@ class RemSegmentedFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // Equal segments while every label fits. At large text each segment
+    // gets the width of its longest word instead, and the labels shrink
+    // only if even that does not fit, so no word breaks in the middle.
+    return LayoutBuilder(builder: (context, box) {
+      const pad = 2 * Space.s + 2;
+      final avail = box.maxWidth - 2 * Space.xs;
+      final style = MuiedType.label.copyWith(fontWeight: _semibold);
+      final words = [
+        for (final l in labels) longestWordWidth(context, l, style),
+      ];
+      final equal = avail / labels.length - pad;
+      var flex = [for (final _ in labels) 1];
+      var scaler = MediaQuery.textScalerOf(context);
+      if (words.any((w) => w > equal)) {
+        final total = words.fold(0.0, (a, w) => a + w);
+        final ratio = (avail - labels.length * pad) / total;
+        scaler = scaledBy(scaler, ratio);
+        final fit = ratio >= 1 ? 1.0 : ratio * 0.98;
+        // Room left over is shared equally, so short labels are not cramped.
+        final spare = ratio >= 1
+            ? (avail - labels.length * pad - total) / labels.length
+            : 0.0;
+        flex = [for (final w in words) ((w * fit + pad + spare) * 10).ceil()];
+      }
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+        child: _segments(c, flex),
+      );
+    });
+  }
+
+  Widget _segments(MuiedColors c, List<int> flex) {
     return Container(
       padding: const EdgeInsets.all(Space.xs),
       decoration: BoxDecoration(
         color: c.surfaceMuted,
         borderRadius: BorderRadius.circular(Radii.control),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(i),
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    height: 36,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                    decoration: BoxDecoration(
-                      color: i == selected ? c.surface : Colors.transparent,
-                      borderRadius: BorderRadius.circular(Radii.control - 4),
-                      border: Border.all(
-                        color: i == selected ? c.line : Colors.transparent,
+      // Segments share the tallest one's height when a label wraps.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                flex: flex[i],
+                child: Semantics(
+                  button: true,
+                  selected: i == selected,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(i),
+                    child: AnimatedContainer(
+                      duration: Motion.fast,
+                      curve: Motion.curve,
+                      constraints: const BoxConstraints(minHeight: 36),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s, vertical: Space.xs),
+                      decoration: BoxDecoration(
+                        color: i == selected ? c.surface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(Radii.control - 4),
+                        border: Border.all(
+                          color: i == selected ? c.line : Colors.transparent,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: MuiedType.label.copyWith(
-                        fontWeight: i == selected ? _semibold : FontWeight.w500,
-                        color: i == selected ? c.ink : c.inkMuted,
+                      child: Text(
+                        labels[i],
+                        textAlign: TextAlign.center,
+                        style: MuiedType.label.copyWith(
+                          fontWeight:
+                              i == selected ? _semibold : FontWeight.w500,
+                          color: i == selected ? c.ink : c.inkMuted,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

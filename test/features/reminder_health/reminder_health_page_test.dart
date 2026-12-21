@@ -64,7 +64,8 @@ void main() {
       ),
     );
     expect(find.text('3 things to fix'), findsOneWidget);
-    expect(find.text('✗'), findsNWidgets(3));
+    // Three rows plus the one in the intro text.
+    expect(find.byIcon(Icons.close_rounded), findsNWidgets(4));
     await tester.tap(find.byKey(const Key('check-notifications')));
     await tester.tap(find.byKey(const Key('check-exactAlarms')));
     await tester.tap(find.byKey(const Key('check-battery')));
@@ -86,7 +87,7 @@ void main() {
       ),
     );
     expect(find.text('Reminders are set up'), findsOneWidget);
-    expect(find.text('✓'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.byKey(const Key('check-exactAlarms')), findsNothing);
     expect(find.byKey(const Key('check-battery')), findsNothing);
     expect(find.textContaining(RegExp('Today|Tomorrow')), findsOneWidget);
