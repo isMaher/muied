@@ -62,6 +62,12 @@ const snoozeDelay = Duration(minutes: 10);
 /// A dose not confirmed this long after its time gets one follow-up.
 const followUpDelay = Duration(minutes: 30);
 
+/// How long an unlogged dose stays "the next dose" after its time, on the
+/// home screen card and the home-screen widget. A fixed window: within it
+/// the earliest unlogged dose is shown as due or overdue (with Taken and
+/// Skip); logging it, or the window running out, moves on to the next one.
+const doseDueGrace = Duration(minutes: 60);
+
 /// Follow-ups are planned only this far ahead, to spare the iOS budget.
 const followUpHorizon = Duration(hours: 24);
 

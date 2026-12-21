@@ -99,7 +99,7 @@ void main() {
       await db.close();
     });
 
-    test('next dose moves on when the minute passes', () async {
+    test('next dose moves on when its grace window ends', () async {
       await db
           .into(db.medicines)
           .insert(
@@ -117,7 +117,15 @@ void main() {
         (d) => d?.time == DateTime(2024, 6, 15, 8),
       );
 
+      // Unlogged, it stays due for the grace window, then moves on.
       clock = DateTime(2024, 6, 15, 8, 1);
+      c.read(nowProvider.notifier).refresh();
+      await until<NextDose?>(
+        c,
+        nextDoseProvider,
+        (d) => d?.time == DateTime(2024, 6, 15, 8),
+      );
+      clock = DateTime(2024, 6, 15, 9);
       c.read(nowProvider.notifier).refresh();
       await until<NextDose?>(
         c,
