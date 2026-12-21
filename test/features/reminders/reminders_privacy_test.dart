@@ -38,6 +38,10 @@ class _TextService implements NotificationService {
   Future<void> cancel(int id) async => byId.remove(id);
   @override
   Future<void> cancelAll() async => byId.clear();
+  final shown = <int, (String, String)>{};
+  @override
+  Future<void> show(int id, String title, String body) async =>
+      shown[id] = (title, body);
   @override
   Future<bool> refreshTimezone() async => false;
   @override

@@ -20,6 +20,8 @@ Medicine med(
   notes: '',
   active: active,
   scheduleType: ScheduleType.daily,
+  pillsPerDose: 1,
+  refillAt: 7,
 );
 
 var _logId = 0;

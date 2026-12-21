@@ -90,6 +90,10 @@ class FakeService implements NotificationService {
   Future<NotificationResponse?> launchResponse() async => launch;
   @override
   Future<void> cancelAll() async => _pending.clear();
+  final shown = <({int id, String title, String body})>[];
+  @override
+  Future<void> show(int id, String title, String body) async =>
+      shown.add((id: id, title: title, body: body));
 
   @override
   Future<List<PendingNotificationRequest>> pending() async {

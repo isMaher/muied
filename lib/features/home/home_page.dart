@@ -10,6 +10,7 @@ import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import '../feedback/star_prompt.dart';
+import '../reminders/reminders_sync.dart';
 import 'home_data.dart';
 import 'home_strings.dart';
 
@@ -84,7 +85,7 @@ class HomePage extends ConsumerWidget {
                         onAction: () async {
                           final at = ref.read(clockProvider)();
                           await ref
-                              .read(medicinesRepositoryProvider)
+                              .read(remindersSyncProvider)
                               .markTaken(dose.medicine.id, dose.time, at);
                           if (context.mounted) {
                             await ref.read(starPromptProvider).moment(

@@ -231,5 +231,33 @@
         "type": "int"
       }
     }
+  },
+  "refillSoon": "Refill soon",
+  "refillNotifBody": "Running low: {name}, {count} left",
+  "@refillNotifBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refillNotifBodyPrivate": "A medicine is running low",
+  "pillsLeft": "Pills left",
+  "pillsLeftHint": "Optional. Goes down each time you mark a dose taken.",
+  "pillsPerDose": "Pills per dose",
+  "refillAt": "Remind me when this many are left",
+  "iRefilled": "I refilled",
+  "refillDialogTitle": "How many pills do you have now?",
+  "wholeNumber": "Enter a whole number",
+  "pillsLeftCount": "{count} left",
+  "@pillsLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

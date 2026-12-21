@@ -69,6 +69,24 @@ class RemindersSync {
     await resyncAll(now);
   }
 
+  /// Logs a dose as taken from the app. When that leaves the medicine at
+  /// its refill threshold, shows the "running low" notification once.
+  Future<void> markTaken(
+    int medicineId,
+    DateTime scheduled,
+    DateTime takenAt,
+  ) async {
+    final low = await medicines.markTaken(medicineId, scheduled, takenAt);
+    if (low == null) return;
+    await service.init();
+    await notifyRunningLow(
+      service,
+      low,
+      languageCode: languageCode(),
+      hideNames: hideNames(),
+    );
+  }
+
   Future<void> _run(DateTime now) async {
     try {
       await _resync(now);

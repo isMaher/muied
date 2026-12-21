@@ -16,6 +16,7 @@ import '../../l10n/l10n.dart';
 import 'countdown.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
+import 'reminders_sync.dart';
 import 'reminders_widgets.dart';
 
 /// A dose later than this after its time counts as missed.
@@ -335,7 +336,9 @@ class _DoseRow extends ConsumerWidget {
           RemTextAction(
             label: s.taken,
             onPressed: () {
-              repo.markTaken(id, at, ref.read(clockProvider)());
+              ref
+                  .read(remindersSyncProvider)
+                  .markTaken(id, at, ref.read(clockProvider)());
               logged(s.doseTakenSnack);
             },
           ),
@@ -486,7 +489,7 @@ Future<void> _logAsNeeded(
   final repo = ref.read(medicinesRepositoryProvider);
   final t = ref.read(clockProvider)();
   final at = DateTime(t.year, t.month, t.day, t.hour, t.minute);
-  await repo.markTaken(m.id, at, t);
+  await ref.read(remindersSyncProvider).markTaken(m.id, at, t);
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

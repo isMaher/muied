@@ -27,6 +27,8 @@ class _Notifications implements NotificationService {
   @override
   Future<void> cancelAll() async => cancelAllCalls++;
   @override
+  Future<void> show(int id, String title, String body) async {}
+  @override
   Future<void> cancel(int id) async {}
   @override
   Future<void> init() async {}

@@ -22,7 +22,7 @@ void main() {
             endDate: end,
             notes: '',
             active: active,
-            scheduleType: ScheduleType.daily);
+            scheduleType: ScheduleType.daily, pillsPerDose: 1, refillAt: 7);
     final now = DateTime(2024, 6, 15, 12);
     final d = computeNextDose([
       med(1, ['08:00', '20:00']),
