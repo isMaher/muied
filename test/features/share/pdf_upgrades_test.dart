@@ -42,7 +42,7 @@ Medicine med(int id, String name) => Medicine(
     startDate: DateTime(2026, 1, 1),
     notes: '',
     active: true,
-    scheduleType: ScheduleType.daily);
+    scheduleType: ScheduleType.daily, pillsPerDose: 1, refillAt: 7);
 
 class _FakeStore implements AttachmentStore {
   _FakeStore(this.dir);

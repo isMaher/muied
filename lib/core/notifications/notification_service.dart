@@ -10,6 +10,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../db/database.dart';
+import '../../l10n/app_localizations.dart';
 import 'notification_routes.dart';
 import 'schedule.dart';
 import 'timezone_fallback.dart';
@@ -35,6 +36,10 @@ abstract class NotificationService {
   });
   Future<void> cancel(int id);
   Future<void> cancelAll();
+
+  /// Shows a notification now. Shown notifications are not pending, so a
+  /// resync leaves them alone.
+  Future<void> show(int id, String title, String body);
 
   /// Notifications waiting to fire. Called at the start of each resync.
   Future<List<PendingNotificationRequest>> pending();
@@ -72,9 +77,19 @@ Future<void> handleNotificationResponse(
   final dose = parseDosePayload(response.payload, now: at);
   if (dose == null) return;
   if (action == takenActionId) {
-    await repo.markTaken(dose.medicineId, dose.scheduled, at);
+    final low = await repo.markTaken(dose.medicineId, dose.scheduled, at);
     if (service != null) {
       await cancelDoseExtras(service, dose.medicineId, dose.scheduled, now: at);
+      if (low != null) {
+        await notifyRunningLow(
+          service,
+          low,
+          languageCode: (languageCode ?? _systemLanguage)(),
+          hideNames: hideNames != null
+              ? hideNames()
+              : await _savedLockEnabled(),
+        );
+      }
     }
     return;
   }
@@ -104,6 +119,28 @@ Future<bool> _savedLockEnabled() async {
   } catch (_) {
     return true;
   }
+}
+
+/// Id of the "running low" notification of a medicine: one per medicine, in
+/// the range no reminder uses (see schedule.dart), so it never replaces one.
+int refillNotificationId(int medicineId) => 500000 + medicineId % 500000;
+
+/// Shows "Running low: NAME, N left" once [m] has dropped to its refill
+/// threshold. While the app lock is on ([hideNames]) the text is generic.
+Future<void> notifyRunningLow(
+  NotificationService service,
+  Medicine m, {
+  required String languageCode,
+  required bool hideNames,
+}) async {
+  final l = lookupAppLocalizations(Locale(languageCode == 'ar' ? 'ar' : 'en'));
+  await service.show(
+    refillNotificationId(m.id),
+    l.refillSoon,
+    hideNames
+        ? l.refillNotifBodyPrivate
+        : l.refillNotifBody(m.name, m.pillsLeft ?? 0),
+  );
 }
 
 /// True for a pending snooze of the medicine named in its own [payload].
@@ -331,6 +368,24 @@ class LocalNotificationService implements NotificationService {
           : AndroidScheduleMode.inexactAllowWhileIdle,
       payload: payload,
       matchDateTimeComponents: daily ? DateTimeComponents.time : null,
+    );
+  }
+
+  @override
+  Future<void> show(int id, String title, String body) async {
+    final s = RemindersStrings.byCode(_languageCode());
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'doses',
+          s.channelDoses,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
     );
   }
 

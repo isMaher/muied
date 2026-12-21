@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
@@ -454,12 +455,16 @@ class RemLabeledField extends StatelessWidget {
     this.validator,
     this.maxLines = 1,
     this.hint,
+    this.digitsOnly = false,
   });
   final String label;
   final TextEditingController controller;
   final String? Function(String?)? validator;
   final int maxLines;
   final String? hint;
+
+  /// Whole numbers only, with the number keyboard.
+  final bool digitsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -475,6 +480,10 @@ class RemLabeledField extends StatelessWidget {
             validator: validator,
             maxLines: maxLines,
             minLines: maxLines,
+            keyboardType: digitsOnly ? TextInputType.number : null,
+            inputFormatters: digitsOnly
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : null,
             style: MuiedType.body.copyWith(color: c.ink),
             cursorColor: c.primary,
             decoration: _fieldDecoration(c, hint: hint),

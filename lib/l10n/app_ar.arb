@@ -135,5 +135,16 @@
   "onboardingFirstMedicineBody": "أضف دواءً لتصلك تذكرة في موعد كل جرعة.",
   "onboardingAddFirstMedicine": "أضف دواءك الأول",
   "onboardingLater": "لاحقاً",
-  "onboardingProgress": "الخطوة {step} من {total}"
+  "onboardingProgress": "الخطوة {step} من {total}",
+  "refillSoon": "جدّد الدواء قريباً",
+  "refillNotifBody": "الدواء قارب على النفاد: {name}، بقي {count}",
+  "refillNotifBodyPrivate": "أحد الأدوية قارب على النفاد",
+  "pillsLeft": "الحبوب المتبقية",
+  "pillsLeftHint": "اختياري. ينقص كلما سجّلت أخذ جرعة.",
+  "pillsPerDose": "عدد الحبوب في الجرعة",
+  "refillAt": "ذكّرني عندما يتبقى هذا العدد",
+  "iRefilled": "جدّدت الدواء",
+  "refillDialogTitle": "كم حبة لديك الآن؟",
+  "wholeNumber": "أدخل عدداً صحيحاً",
+  "pillsLeftCount": "بقي {count}"
 }

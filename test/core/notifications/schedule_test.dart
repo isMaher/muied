@@ -28,6 +28,8 @@ Medicine med({
   remarks: null,
   recordId: null,
   scheduleType: type,
+  pillsPerDose: 1,
+  refillAt: 7,
   intervalDays: intervalDays,
   weekdays: weekdays,
   intervalHours: intervalHours,

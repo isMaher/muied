@@ -23,6 +23,8 @@ Medicine med(
   notes: '',
   active: active,
   scheduleType: ScheduleType.daily,
+  pillsPerDose: 1,
+  refillAt: 7,
   remarks: null,
   recordId: null,
 );

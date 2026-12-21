@@ -2008,6 +2008,41 @@ class $MedicinesTable extends Medicines
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pillsLeftMeta = const VerificationMeta(
+    'pillsLeft',
+  );
+  @override
+  late final GeneratedColumn<int> pillsLeft = GeneratedColumn<int>(
+    'pills_left',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pillsPerDoseMeta = const VerificationMeta(
+    'pillsPerDose',
+  );
+  @override
+  late final GeneratedColumn<int> pillsPerDose = GeneratedColumn<int>(
+    'pills_per_dose',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _refillAtMeta = const VerificationMeta(
+    'refillAt',
+  );
+  @override
+  late final GeneratedColumn<int> refillAt = GeneratedColumn<int>(
+    'refill_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(7),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2027,6 +2062,9 @@ class $MedicinesTable extends Medicines
     intervalHours,
     hoursFrom,
     hoursUntil,
+    pillsLeft,
+    pillsPerDose,
+    refillAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2137,6 +2175,27 @@ class $MedicinesTable extends Medicines
         hoursUntil.isAcceptableOrUnknown(data['hours_until']!, _hoursUntilMeta),
       );
     }
+    if (data.containsKey('pills_left')) {
+      context.handle(
+        _pillsLeftMeta,
+        pillsLeft.isAcceptableOrUnknown(data['pills_left']!, _pillsLeftMeta),
+      );
+    }
+    if (data.containsKey('pills_per_dose')) {
+      context.handle(
+        _pillsPerDoseMeta,
+        pillsPerDose.isAcceptableOrUnknown(
+          data['pills_per_dose']!,
+          _pillsPerDoseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('refill_at')) {
+      context.handle(
+        _refillAtMeta,
+        refillAt.isAcceptableOrUnknown(data['refill_at']!, _refillAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2218,6 +2277,18 @@ class $MedicinesTable extends Medicines
         DriftSqlType.string,
         data['${effectivePrefix}hours_until'],
       ),
+      pillsLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pills_left'],
+      ),
+      pillsPerDose: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pills_per_dose'],
+      )!,
+      refillAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}refill_at'],
+      )!,
     );
   }
 
@@ -2262,6 +2333,15 @@ class Medicine extends DataClass implements Insertable<Medicine> {
 
   /// everyNHours: no dose after this time of day, "HH:mm".
   final String? hoursUntil;
+
+  /// Pills (or units) on hand; each taken dose subtracts [pillsPerDose].
+  final int? pillsLeft;
+
+  /// Units one dose uses.
+  final int pillsPerDose;
+
+  /// "Running low" once [pillsLeft] drops to this or below.
+  final int refillAt;
   const Medicine({
     required this.id,
     required this.name,
@@ -2280,6 +2360,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     this.intervalHours,
     this.hoursFrom,
     this.hoursUntil,
+    this.pillsLeft,
+    required this.pillsPerDose,
+    required this.refillAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2325,6 +2408,11 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     if (!nullToAbsent || hoursUntil != null) {
       map['hours_until'] = Variable<String>(hoursUntil);
     }
+    if (!nullToAbsent || pillsLeft != null) {
+      map['pills_left'] = Variable<int>(pillsLeft);
+    }
+    map['pills_per_dose'] = Variable<int>(pillsPerDose);
+    map['refill_at'] = Variable<int>(refillAt);
     return map;
   }
 
@@ -2363,6 +2451,11 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       hoursUntil: hoursUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(hoursUntil),
+      pillsLeft: pillsLeft == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pillsLeft),
+      pillsPerDose: Value(pillsPerDose),
+      refillAt: Value(refillAt),
     );
   }
 
@@ -2391,6 +2484,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       intervalHours: serializer.fromJson<int?>(json['intervalHours']),
       hoursFrom: serializer.fromJson<String?>(json['hoursFrom']),
       hoursUntil: serializer.fromJson<String?>(json['hoursUntil']),
+      pillsLeft: serializer.fromJson<int?>(json['pillsLeft']),
+      pillsPerDose: serializer.fromJson<int>(json['pillsPerDose']),
+      refillAt: serializer.fromJson<int>(json['refillAt']),
     );
   }
   @override
@@ -2416,6 +2512,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       'intervalHours': serializer.toJson<int?>(intervalHours),
       'hoursFrom': serializer.toJson<String?>(hoursFrom),
       'hoursUntil': serializer.toJson<String?>(hoursUntil),
+      'pillsLeft': serializer.toJson<int?>(pillsLeft),
+      'pillsPerDose': serializer.toJson<int>(pillsPerDose),
+      'refillAt': serializer.toJson<int>(refillAt),
     };
   }
 
@@ -2437,6 +2536,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     Value<int?> intervalHours = const Value.absent(),
     Value<String?> hoursFrom = const Value.absent(),
     Value<String?> hoursUntil = const Value.absent(),
+    Value<int?> pillsLeft = const Value.absent(),
+    int? pillsPerDose,
+    int? refillAt,
   }) => Medicine(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2457,6 +2559,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
         : this.intervalHours,
     hoursFrom: hoursFrom.present ? hoursFrom.value : this.hoursFrom,
     hoursUntil: hoursUntil.present ? hoursUntil.value : this.hoursUntil,
+    pillsLeft: pillsLeft.present ? pillsLeft.value : this.pillsLeft,
+    pillsPerDose: pillsPerDose ?? this.pillsPerDose,
+    refillAt: refillAt ?? this.refillAt,
   );
   Medicine copyWithCompanion(MedicinesCompanion data) {
     return Medicine(
@@ -2487,6 +2592,11 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       hoursUntil: data.hoursUntil.present
           ? data.hoursUntil.value
           : this.hoursUntil,
+      pillsLeft: data.pillsLeft.present ? data.pillsLeft.value : this.pillsLeft,
+      pillsPerDose: data.pillsPerDose.present
+          ? data.pillsPerDose.value
+          : this.pillsPerDose,
+      refillAt: data.refillAt.present ? data.refillAt.value : this.refillAt,
     );
   }
 
@@ -2509,7 +2619,10 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           ..write('weekdays: $weekdays, ')
           ..write('intervalHours: $intervalHours, ')
           ..write('hoursFrom: $hoursFrom, ')
-          ..write('hoursUntil: $hoursUntil')
+          ..write('hoursUntil: $hoursUntil, ')
+          ..write('pillsLeft: $pillsLeft, ')
+          ..write('pillsPerDose: $pillsPerDose, ')
+          ..write('refillAt: $refillAt')
           ..write(')'))
         .toString();
   }
@@ -2533,6 +2646,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     intervalHours,
     hoursFrom,
     hoursUntil,
+    pillsLeft,
+    pillsPerDose,
+    refillAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2554,7 +2670,10 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           other.weekdays == this.weekdays &&
           other.intervalHours == this.intervalHours &&
           other.hoursFrom == this.hoursFrom &&
-          other.hoursUntil == this.hoursUntil);
+          other.hoursUntil == this.hoursUntil &&
+          other.pillsLeft == this.pillsLeft &&
+          other.pillsPerDose == this.pillsPerDose &&
+          other.refillAt == this.refillAt);
 }
 
 class MedicinesCompanion extends UpdateCompanion<Medicine> {
@@ -2575,6 +2694,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
   final Value<int?> intervalHours;
   final Value<String?> hoursFrom;
   final Value<String?> hoursUntil;
+  final Value<int?> pillsLeft;
+  final Value<int> pillsPerDose;
+  final Value<int> refillAt;
   const MedicinesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -2593,6 +2715,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.intervalHours = const Value.absent(),
     this.hoursFrom = const Value.absent(),
     this.hoursUntil = const Value.absent(),
+    this.pillsLeft = const Value.absent(),
+    this.pillsPerDose = const Value.absent(),
+    this.refillAt = const Value.absent(),
   });
   MedicinesCompanion.insert({
     this.id = const Value.absent(),
@@ -2612,6 +2737,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.intervalHours = const Value.absent(),
     this.hoursFrom = const Value.absent(),
     this.hoursUntil = const Value.absent(),
+    this.pillsLeft = const Value.absent(),
+    this.pillsPerDose = const Value.absent(),
+    this.refillAt = const Value.absent(),
   }) : name = Value(name),
        timesOfDay = Value(timesOfDay),
        startDate = Value(startDate);
@@ -2633,6 +2761,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Expression<int>? intervalHours,
     Expression<String>? hoursFrom,
     Expression<String>? hoursUntil,
+    Expression<int>? pillsLeft,
+    Expression<int>? pillsPerDose,
+    Expression<int>? refillAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2652,6 +2783,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       if (intervalHours != null) 'interval_hours': intervalHours,
       if (hoursFrom != null) 'hours_from': hoursFrom,
       if (hoursUntil != null) 'hours_until': hoursUntil,
+      if (pillsLeft != null) 'pills_left': pillsLeft,
+      if (pillsPerDose != null) 'pills_per_dose': pillsPerDose,
+      if (refillAt != null) 'refill_at': refillAt,
     });
   }
 
@@ -2673,6 +2807,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Value<int?>? intervalHours,
     Value<String?>? hoursFrom,
     Value<String?>? hoursUntil,
+    Value<int?>? pillsLeft,
+    Value<int>? pillsPerDose,
+    Value<int>? refillAt,
   }) {
     return MedicinesCompanion(
       id: id ?? this.id,
@@ -2692,6 +2829,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       intervalHours: intervalHours ?? this.intervalHours,
       hoursFrom: hoursFrom ?? this.hoursFrom,
       hoursUntil: hoursUntil ?? this.hoursUntil,
+      pillsLeft: pillsLeft ?? this.pillsLeft,
+      pillsPerDose: pillsPerDose ?? this.pillsPerDose,
+      refillAt: refillAt ?? this.refillAt,
     );
   }
 
@@ -2753,6 +2893,15 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     if (hoursUntil.present) {
       map['hours_until'] = Variable<String>(hoursUntil.value);
     }
+    if (pillsLeft.present) {
+      map['pills_left'] = Variable<int>(pillsLeft.value);
+    }
+    if (pillsPerDose.present) {
+      map['pills_per_dose'] = Variable<int>(pillsPerDose.value);
+    }
+    if (refillAt.present) {
+      map['refill_at'] = Variable<int>(refillAt.value);
+    }
     return map;
   }
 
@@ -2775,7 +2924,10 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
           ..write('weekdays: $weekdays, ')
           ..write('intervalHours: $intervalHours, ')
           ..write('hoursFrom: $hoursFrom, ')
-          ..write('hoursUntil: $hoursUntil')
+          ..write('hoursUntil: $hoursUntil, ')
+          ..write('pillsLeft: $pillsLeft, ')
+          ..write('pillsPerDose: $pillsPerDose, ')
+          ..write('refillAt: $refillAt')
           ..write(')'))
         .toString();
   }
@@ -5018,6 +5170,9 @@ typedef $$MedicinesTableCreateCompanionBuilder = MedicinesCompanion Function({
   Value<int?> intervalHours,
   Value<String?> hoursFrom,
   Value<String?> hoursUntil,
+  Value<int?> pillsLeft,
+  Value<int> pillsPerDose,
+  Value<int> refillAt,
 });
 typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
   Value<int> id,
@@ -5037,6 +5192,9 @@ typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
   Value<int?> intervalHours,
   Value<String?> hoursFrom,
   Value<String?> hoursUntil,
+  Value<int?> pillsLeft,
+  Value<int> pillsPerDose,
+  Value<int> refillAt,
 });
 
 final class $$MedicinesTableReferences
@@ -5168,6 +5326,21 @@ class $$MedicinesTableFilterComposer
 
   ColumnFilters<String> get hoursUntil => $composableBuilder(
     column: $table.hoursUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pillsLeft => $composableBuilder(
+    column: $table.pillsLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get refillAt => $composableBuilder(
+    column: $table.refillAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5309,6 +5482,21 @@ class $$MedicinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pillsLeft => $composableBuilder(
+    column: $table.pillsLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get refillAt => $composableBuilder(
+    column: $table.refillAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RecordsTableOrderingComposer get recordId {
     final $$RecordsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5401,6 +5589,17 @@ class $$MedicinesTableAnnotationComposer
     column: $table.hoursUntil,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get pillsLeft =>
+      $composableBuilder(column: $table.pillsLeft, builder: (column) => column);
+
+  GeneratedColumn<int> get pillsPerDose => $composableBuilder(
+    column: $table.pillsPerDose,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get refillAt =>
+      $composableBuilder(column: $table.refillAt, builder: (column) => column);
 
   $$RecordsTableAnnotationComposer get recordId {
     final $$RecordsTableAnnotationComposer composer = $composerBuilder(
@@ -5496,6 +5695,9 @@ class $$MedicinesTableTableManager
                 Value<int?> intervalHours = const Value.absent(),
                 Value<String?> hoursFrom = const Value.absent(),
                 Value<String?> hoursUntil = const Value.absent(),
+                Value<int?> pillsLeft = const Value.absent(),
+                Value<int> pillsPerDose = const Value.absent(),
+                Value<int> refillAt = const Value.absent(),
               }) => MedicinesCompanion(
                 id: id,
                 name: name,
@@ -5514,6 +5716,9 @@ class $$MedicinesTableTableManager
                 intervalHours: intervalHours,
                 hoursFrom: hoursFrom,
                 hoursUntil: hoursUntil,
+                pillsLeft: pillsLeft,
+                pillsPerDose: pillsPerDose,
+                refillAt: refillAt,
               ),
           createCompanionCallback:
               ({
@@ -5534,6 +5739,9 @@ class $$MedicinesTableTableManager
                 Value<int?> intervalHours = const Value.absent(),
                 Value<String?> hoursFrom = const Value.absent(),
                 Value<String?> hoursUntil = const Value.absent(),
+                Value<int?> pillsLeft = const Value.absent(),
+                Value<int> pillsPerDose = const Value.absent(),
+                Value<int> refillAt = const Value.absent(),
               }) => MedicinesCompanion.insert(
                 id: id,
                 name: name,
@@ -5552,6 +5760,9 @@ class $$MedicinesTableTableManager
                 intervalHours: intervalHours,
                 hoursFrom: hoursFrom,
                 hoursUntil: hoursUntil,
+                pillsLeft: pillsLeft,
+                pillsPerDose: pillsPerDose,
+                refillAt: refillAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

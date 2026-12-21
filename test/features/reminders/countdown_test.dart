@@ -13,6 +13,8 @@ Medicine med(List<String> times) => Medicine(
   notes: '',
   active: true,
   scheduleType: ScheduleType.daily,
+  pillsPerDose: 1,
+  refillAt: 7,
 );
 
 Appointment appt(DateTime at) => Appointment(

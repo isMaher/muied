@@ -33,6 +33,8 @@ class _NoNotifications implements NotificationService {
   @override
   Future<void> cancelAll() async {}
   @override
+  Future<void> show(int id, String title, String body) async {}
+  @override
   Future<List<PendingNotificationRequest>> pending() async => const [];
   @override
   Future<bool> refreshTimezone() async => false;

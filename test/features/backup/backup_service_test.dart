@@ -15,7 +15,7 @@ import '../../generated_migrations/schema_v1.dart';
 const pass = 'correct horse battery';
 
 /// The app's current schema version (AppDatabase.schemaVersion).
-const schema = 4;
+const schema = 5;
 
 void main() {
   late Directory root;
@@ -56,7 +56,10 @@ void main() {
         recordId: r, filePath: 'a1.pdf', originalName: const Value('lab.pdf')));
     await db.into(db.medicines).insert(MedicinesCompanion.insert(
         name: 'Metformin', timesOfDay: ['08:00', '20:00'],
-        startDate: DateTime(2026, 1, 1)));
+        startDate: DateTime(2026, 1, 1),
+        pillsLeft: const Value(23),
+        pillsPerDose: const Value(2),
+        refillAt: const Value(5)));
     await db.into(db.appointments).insert(AppointmentsCompanion.insert(
         title: 'Clinic', scheduledAt: DateTime(2026, 2, 1, 10)));
     await loc.attachments.create();
@@ -112,6 +115,9 @@ void main() {
     await restore(out.bytes, pass);
 
     expect(await dump(live!), before);
+    // Refill tracking (schema v5) comes back too.
+    final m = await live!.select(live!.medicines).getSingle();
+    expect((m.pillsLeft, m.pillsPerDose, m.refillAt), (23, 2, 5));
     expect(await files(), beforeFiles);
     // No staging or rollback copies left behind.
     expect(

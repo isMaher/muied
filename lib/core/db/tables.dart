@@ -99,6 +99,17 @@ class Medicines extends Table {
 
   /// everyNHours: no dose after this time of day, "HH:mm".
   TextColumn get hoursUntil => text().nullable()();
+
+  // Schema v5: refill tracking. Off while [pillsLeft] is null.
+
+  /// Pills (or units) on hand; each taken dose subtracts [pillsPerDose].
+  IntColumn get pillsLeft => integer().nullable()();
+
+  /// Units one dose uses.
+  IntColumn get pillsPerDose => integer().withDefault(const Constant(1))();
+
+  /// "Running low" once [pillsLeft] drops to this or below.
+  IntColumn get refillAt => integer().withDefault(const Constant(7))();
 }
 
 class DoseLogs extends Table {

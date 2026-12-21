@@ -89,4 +89,20 @@ INSERT INTO dose_logs (medicine_id, scheduled_at, taken_at) VALUES (1, 100, 150)
     expect(m.hoursUntil, isNull);
     expect(await db.select(db.doseLogs).get(), hasLength(1));
   });
+
+  test('v4 keeps medicines and dose logs, refill tracking off', () async {
+    final db = await openAt(4, '''
+INSERT INTO medicines (name, times_of_day, start_date, schedule_type, interval_days)
+  VALUES ('Metformin', '["08:00"]', 0, 'everyNDays', 3);
+INSERT INTO dose_logs (medicine_id, scheduled_at, taken_at) VALUES (1, 100, 150);
+''');
+    final m = await db.select(db.medicines).getSingle();
+    expect(m.name, 'Metformin');
+    expect(m.scheduleType, ScheduleType.everyNDays);
+    expect(m.intervalDays, 3);
+    expect(m.pillsLeft, isNull);
+    expect(m.pillsPerDose, 1);
+    expect(m.refillAt, 7);
+    expect(await db.select(db.doseLogs).get(), hasLength(1));
+  });
 }
