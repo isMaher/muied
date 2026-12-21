@@ -7,6 +7,7 @@ export 'buttons.dart';
 export 'countdown_pill.dart';
 export 'empty_state.dart';
 export 'fields.dart';
+export 'fit_words.dart';
 export 'mark.dart';
 export 'more_details.dart';
 export 'muied_scaffold.dart';
