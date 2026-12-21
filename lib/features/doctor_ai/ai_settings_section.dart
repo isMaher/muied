@@ -9,7 +9,10 @@ import 'ai_consent_sheet.dart';
 import 'doctor_ai_strings.dart';
 
 class AiSettingsSection extends ConsumerStatefulWidget {
-  const AiSettingsSection({super.key});
+  const AiSettingsSection({super.key, this.showConsent = true});
+
+  /// Settings shows the consent switch under Privacy instead.
+  final bool showConsent;
 
   @override
   ConsumerState<AiSettingsSection> createState() => _AiSettingsSectionState();
@@ -204,6 +207,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
             ),
           ),
         ),
+        if (widget.showConsent)
         Material(
           type: MaterialType.transparency,
           child: SwitchListTile(
