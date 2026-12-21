@@ -110,6 +110,12 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     await pumpL10nPage(tester, const MorePage(), db: db);
+    await tester.scrollUntilVisible(find.byKey(const Key('moreFeedback')), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(MorePage), matching: find.byType(Scrollable))
+            .first);
+    await tester.pumpAndSettle();
     await tap(tester, 'moreFeedback');
     expect(find.text('at /more/feedback'), findsOneWidget);
   });
