@@ -12,7 +12,7 @@ import '../doctor_ai/ai_config.dart';
 import '../doctor_ai/ai_consent.dart';
 import '../doctor_ai/ai_consent_sheet.dart';
 import '../doctor_ai/ai_settings_section.dart';
-import '../doctor_ai/doctor_ai_strings.dart';
+import '../doctor_ai/doctor_ai_text.dart';
 import '../more/more_kit.dart';
 
 final _lockAvailableProvider = FutureProvider<bool>(
@@ -80,7 +80,7 @@ class SettingsPage extends ConsumerWidget {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
-    final done = DoctorAiStrings.of(context).consentWithdrawn;
+    final done = context.l10n.doctorAiConsentWithdrawn;
     await ref.read(aiConsentProvider.notifier).withdraw();
     messenger.showSnackBar(SnackBar(content: Text(done)));
   }
@@ -117,7 +117,7 @@ class SettingsPage extends ConsumerWidget {
       settings.showHijri,
       Localizations.localeOf(context).languageCode,
     );
-    final ai = DoctorAiStrings.of(context);
+    final ai = context.l10n;
     final consentAt = ref.watch(aiConsentProvider);
 
     Widget section(String title) => Padding(
@@ -227,10 +227,10 @@ class SettingsPage extends ConsumerWidget {
                 ),
               KitRow(
                 icon: Icons.verified_user_outlined,
-                title: ai.consentSetting,
+                title: ai.doctorAiConsentSetting,
                 subtitle: consentAt == null
-                    ? ai.consentNotGiven
-                    : ai.consentGiven(consentAt),
+                    ? ai.doctorAiConsentNotGiven
+                    : ai.doctorAiConsentGivenOn(consentAt),
                 onTap: () => _setConsent(context, ref, consentAt == null),
                 trailing: KitSwitch(
                   key: const Key('aiConsentSwitch'),

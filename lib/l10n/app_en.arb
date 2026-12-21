@@ -727,5 +727,88 @@
         "type": "int"
       }
     }
-  }
+  },
+  "doctorAiTitle": "Doctor.AI",
+  "doctorAiHeaderTitle": "Doctor.AI",
+  "doctorAiConsentTitle": "Before you ask Doctor.AI",
+  "doctorAiConsentWhereUs": "The questions you type go to {service} (servers in the US) and to the AI model provider it picks.",
+  "@doctorAiConsentWhereUs": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentWhere": "The questions you type go to {service} and to the AI model behind it.",
+  "@doctorAiConsentWhere": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentFreeModels": "Some free models may keep what you send.",
+  "doctorAiConsentRecords": "Your records are never sent.",
+  "doctorAiConsentNoIds": "Don't type names, ID numbers or phone numbers.",
+  "doctorAiConsentNotDoctor": "Doctor.AI is not a doctor. In an emergency, call 997.",
+  "doctorAiPrivacyPolicy": "Privacy policy",
+  "doctorAiAgree": "I agree",
+  "doctorAiNotNow": "Not now",
+  "doctorAiConsentSetting": "Consent for Doctor.AI",
+  "doctorAiConsentGiven": "Given on {date}. Turn off to withdraw consent.",
+  "@doctorAiConsentGiven": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentNotGiven": "Not given. Doctor.AI asks before your first question.",
+  "doctorAiConsentWithdrawn": "Consent withdrawn",
+  "doctorAiDisclaimer": "Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.",
+  "doctorAiInputHint": "Ask a health question",
+  "doctorAiSend": "Send",
+  "doctorAiClearChat": "Clear chat",
+  "doctorAiEmptyChat": "Ask me a health question.",
+  "doctorAiSosBanner": "This may be an emergency. Call 997 now.",
+  "doctorAiSelfHarmBanner": "You don't have to go through this alone. Talk to someone you trust now. If you might hurt yourself, call 997.",
+  "doctorAiOpenSos": "Open SOS",
+  "doctorAiCall997": "Call 997",
+  "doctorAiCallFailed": "Could not start the call",
+  "doctorAiStarterTitle": "How can I help?",
+  "doctorAiStarter1": "What does a CBC test measure?",
+  "doctorAiStarter2": "Side effects of a medicine",
+  "doctorAiStarter3": "Prepare questions for my doctor",
+  "doctorAiStarter4": "Tips for better sleep",
+  "doctorAiSetupSubtitle": "Three quick steps, about two minutes.",
+  "doctorAiSetupStep1": "Create a free account at openrouter.ai.",
+  "doctorAiSetupStep2": "Create a key at openrouter.ai/keys.",
+  "doctorAiSetupStep3": "Paste it below.",
+  "doctorAiPrivacyLine": "Your questions are sent to the AI service you choose. Your records are not sent.",
+  "doctorAiApiKey": "Access key",
+  "doctorAiShowKey": "Show key",
+  "doctorAiHideKey": "Hide key",
+  "doctorAiRemoveKey": "Remove key",
+  "doctorAiKeyRemoved": "Key removed",
+  "doctorAiAdvanced": "Advanced",
+  "doctorAiAdvancedHint": "Use any OpenAI-compatible server. For Ollama on your computer, use http://10.0.2.2:11434 from the Android emulator.",
+  "doctorAiInvalidKey": "Access key is missing or invalid",
+  "doctorAiRateLimited": "Free limit reached, try again later",
+  "doctorAiTimedOut": "Doctor.AI took too long to answer. Try again in a moment.",
+  "doctorAiEmptyAnswer": "Doctor.AI sent no answer. Try again.",
+  "doctorAiThinking": "Thinking…",
+  "doctorAiAnswering": "Doctor.AI is answering…",
+  "doctorAiStop": "Stop",
+  "doctorAiStopped": "Stopped",
+  "doctorAiErrorMessage": "Doctor.AI isn't answering. Check your internet and try again.",
+  "doctorAiRetry": "Try again",
+  "doctorAiNotConfigured": "Doctor.AI is not set up yet. Add your access key first.",
+  "doctorAiSetupTitle": "Set up Doctor.AI",
+  "doctorAiEndpoint": "Server address",
+  "doctorAiModel": "Model",
+  "doctorAiSave": "Save",
+  "doctorAiTestConnection": "Test connection",
+  "doctorAiConnectionOk": "Connected",
+  "doctorAiConnectionFailed": "Connection failed",
+  "doctorAiSaved": "Saved"
 }

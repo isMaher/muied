@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../ui/tokens.dart';
 import '../../core/platform/uri_launcher.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/tokens.dart';
 import 'ai_config.dart';
 import 'ai_consent.dart';
-import 'doctor_ai_strings.dart';
+import 'doctor_ai_text.dart';
 
 /// Shows the consent sheet. Returns true and stores the date when the user
 /// taps "I agree".
@@ -31,15 +32,15 @@ class AiConsentSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = DoctorAiStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final openRouter = isOpenRouter(endpoint);
     final points = [
-      s.consentWhere(aiServiceName(endpoint), us: openRouter),
-      if (openRouter) s.consentFreeModels,
-      s.consentRecords,
-      s.consentNoIds,
-      s.consentNotDoctor,
+      s.doctorAiConsentWhereFor(aiServiceName(endpoint), us: openRouter),
+      if (openRouter) s.doctorAiConsentFreeModels,
+      s.doctorAiConsentRecords,
+      s.doctorAiConsentNoIds,
+      s.doctorAiConsentNotDoctor,
     ];
     final btnShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.control),
@@ -58,7 +59,7 @@ class AiConsentSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              s.consentTitle,
+              s.doctorAiConsentTitle,
               style: MuiedType.headline.copyWith(color: c.ink),
             ),
             const SizedBox(height: Space.m),
@@ -103,7 +104,7 @@ class AiConsentSheet extends ConsumerWidget {
                   );
                 } catch (_) {}
               },
-              child: Text(s.privacyPolicy),
+              child: Text(s.doctorAiPrivacyPolicy),
             ),
             const SizedBox(height: Space.m),
             Row(
@@ -117,7 +118,7 @@ class AiConsentSheet extends ConsumerWidget {
                       textStyle: btnText,
                     ),
                     onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(s.notNow),
+                    child: Text(s.doctorAiNotNow),
                   ),
                 ),
                 const SizedBox(width: Space.m),
@@ -129,7 +130,7 @@ class AiConsentSheet extends ConsumerWidget {
                       textStyle: btnText,
                     ),
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(s.agree),
+                    child: Text(s.doctorAiAgree),
                   ),
                 ),
               ],
