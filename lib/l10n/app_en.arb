@@ -387,5 +387,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "backupGroup": "Your data",
+  "backupBackUpNow": "Back up now",
+  "backupBackUpHint": "Encrypted file you keep",
+  "backupRestore": "Restore from backup",
+  "backupDeleteAll": "Delete all my data",
+  "backupPassphrase": "Passphrase",
+  "backupConfirmPassphrase": "Repeat passphrase",
+  "backupExportTitle": "Protect your backup",
+  "backupExportBody": "Choose a passphrase. You need it to restore. If you lose it, nobody can open the file.",
+  "backupRestoreBody": "Enter the passphrase of this backup. Your current data will be replaced.",
+  "backupTooShort": "Use at least 8 characters",
+  "backupMismatch": "Passphrases do not match",
+  "backupCancel": "Cancel",
+  "backupCreate": "Create backup",
+  "backupRestoreAction": "Restore",
+  "backupWorking": "Working…",
+  "backupDone": "Backup created",
+  "backupFailed": "Could not create the backup",
+  "backupRestoreDone": "Backup restored",
+  "backupErrorWrongPassphrase": "Wrong passphrase. Try again.",
+  "backupErrorNotABackup": "This is not a Muied backup file",
+  "backupErrorNewer": "This backup is from a newer version. Update the app first.",
+  "backupErrorCorrupted": "The backup file is damaged",
+  "backupErrorRestoreFailed": "Restore failed. Your data was not changed.",
+  "backupDeleteTitle": "Delete all your data?",
+  "backupDeleteBody": "This removes your profile, records, attachments, medicines, appointments, reminders and settings from this phone. It cannot be undone. Make a backup first if you may need them.",
+  "backupTypeToConfirm": "Type DELETE to confirm",
+  "backupDeleteAction": "Delete everything",
+  "backupDeleteFailed": "Some data could not be deleted. Try again."
 }
