@@ -292,6 +292,13 @@ class _DayCell extends StatelessWidget {
       DayStatus.upcoming => (Colors.transparent, c.line),
       DayStatus.none => (c.surfaceMuted, c.surfaceMuted),
     };
+    // A mark as well as the color, so taken and missed differ without
+    // color vision.
+    final mark = switch (status) {
+      DayStatus.taken => (Icons.check, c.onPrimary),
+      DayStatus.missed => (Icons.close, c.danger),
+      _ => null,
+    };
     return Container(
       width: size,
       height: size,
@@ -300,6 +307,9 @@ class _DayCell extends StatelessWidget {
         borderRadius: BorderRadius.circular(size / 4),
         border: Border.all(color: border, width: 1.5),
       ),
+      child: mark == null || size < 14
+          ? null
+          : Icon(mark.$1, size: size * 0.6, color: mark.$2),
     );
   }
 }
@@ -325,7 +335,7 @@ class _Legend extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _DayCell(status: st, size: 12),
+                _DayCell(status: st, size: 14),
                 const SizedBox(width: Space.xs),
                 Text(
                   s.historyLegend(st),

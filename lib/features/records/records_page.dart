@@ -274,9 +274,12 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
         color: color,
         border: overlaps ? Border(bottom: BorderSide(color: lineColor)) : null,
       ),
-      child: Text(label,
-          style: MuiedType.label
-              .copyWith(color: textColor, fontWeight: FontWeight.w600)),
+      child: Semantics(
+        header: true,
+        child: Text(label,
+            style: MuiedType.label
+                .copyWith(color: textColor, fontWeight: FontWeight.w600)),
+      ),
     );
   }
 

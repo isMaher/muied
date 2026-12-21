@@ -60,6 +60,8 @@ class RecordsCompactHeader extends StatelessWidget {
                       IconButton(
                         key: const ValueKey('records-back'),
                         icon: const Icon(Icons.arrow_back),
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
                         color: Colors.white,
                         // maybePop so a form's unsaved-changes guard runs.
                         onPressed: () => Navigator.maybePop(context),
@@ -67,11 +69,18 @@ class RecordsCompactHeader extends StatelessWidget {
                     else
                       const SizedBox(width: Space.m),
                     Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: MuiedType.headline.copyWith(color: Colors.white),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuiedType.headline
+                                .copyWith(color: Colors.white),
+                          ),
+                        ),
                       ),
                     ),
                     ...actions,
@@ -110,7 +119,8 @@ class RecordsCompactHeader extends StatelessWidget {
 
 enum ThinButtonKind { primary, secondary, tonal }
 
-/// Small, thin button: 40 high, radius 12, semibold.
+/// Small, thin button: 40 high, radius 12, semibold. Its tap target is
+/// 48 high.
 class ThinButton extends StatelessWidget {
   const ThinButton({
     super.key,
@@ -134,6 +144,25 @@ class ThinButton extends StatelessWidget {
       ThinButtonKind.tonal => (c.accentSoft, c.primaryDeepOrPrimary(context), Colors.transparent),
       ThinButtonKind.secondary => (Colors.transparent, c.ink, c.line),
     };
+    // Taps just above or below the 40dp button still count: 48dp target.
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: _button(c, enabled, bg, fg, border),
+        ),
+      ),
+    );
+  }
+
+  Widget _button(
+      MuiedColors c, bool enabled, Color bg, Color fg, Color border) {
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Material(
@@ -261,8 +290,9 @@ class RecordsSegmentedRow<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Container(
-      height: 44,
-      padding: const EdgeInsets.all(Space.xs),
+      // 48 high; each segment's hit area includes the track's padding.
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: Space.xs),
       decoration: BoxDecoration(
         color: c.surfaceMuted,
         borderRadius: BorderRadius.circular(Radii.control),
@@ -274,8 +304,10 @@ class RecordsSegmentedRow<T> extends StatelessWidget {
             Builder(builder: (context) {
               final sel = isSelected(value);
               return Semantics(
+                container: true,
                 selected: sel,
                 button: true,
+                inMutuallyExclusiveGroup: true,
                 child: GestureDetector(
                   key: key,
                   behavior: HitTestBehavior.opaque,
@@ -284,7 +316,8 @@ class RecordsSegmentedRow<T> extends StatelessWidget {
                     duration: Motion.fast,
                     curve: Motion.curve,
                     alignment: Alignment.center,
-                    margin: const EdgeInsetsDirectional.only(end: 2),
+                    margin: const EdgeInsetsDirectional.only(
+                        end: 2, top: Space.xs, bottom: Space.xs),
                     padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: Space.l),
                     decoration: BoxDecoration(

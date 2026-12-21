@@ -341,6 +341,7 @@ class _RecordToggleRow extends StatelessWidget {
     final c = MuiedColors.of(context);
     final largeText = _largeText(context);
     return Semantics(
+      container: true,
       checked: checked,
       child: InkWell(
         onTap: onTap,

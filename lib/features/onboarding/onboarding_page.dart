@@ -68,9 +68,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               key: ValueKey(_step),
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(title,
-                                    style: MuiedType.title
-                                        .copyWith(color: c.ink)),
+                                Semantics(
+                                  header: true,
+                                  child: Text(title,
+                                      style: MuiedType.title
+                                          .copyWith(color: c.ink)),
+                                ),
                                 const SizedBox(height: Space.s),
                                 Text(body,
                                     style: MuiedType.body
@@ -107,18 +110,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           ),
                           const Spacer(),
                           if (_step > 0)
-                            GestureDetector(
+                            Semantics(
+                              container: true,
+                              button: true,
+                              child: GestureDetector(
                               onTap: () => setState(() => _step--),
                               behavior: HitTestBehavior.opaque,
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                    minHeight: 44, minWidth: 44),
+                                    minHeight: 48, minWidth: 48),
                                 child: Center(
                                   child: Text(l.onboardingBack,
                                       style: MuiedType.label.copyWith(
                                           color: c.inkMuted,
                                           fontWeight: FontWeight.w600)),
                                 ),
+                              ),
                               ),
                             ),
                           const SizedBox(width: Space.m),
@@ -342,12 +349,18 @@ class _OnboardingButton extends StatelessWidget {
     final enabled = onPressed != null;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
+        // 48dp tap target around the 44dp button.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
           duration: Motion.fast,
           constraints: const BoxConstraints(minHeight: 44, minWidth: 120),
           padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.xl),
@@ -362,6 +375,8 @@ class _OnboardingButton extends StatelessWidget {
                   color: enabled
                       ? (dark ? c.background : Colors.white)
                       : c.inkMuted)),
+            ),
+          ),
         ),
       ),
     );
@@ -382,9 +397,13 @@ class _CheckRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // The label is read once, with the checked state.
     return Semantics(
+      container: true,
       checked: value,
       label: label,
+      excludeSemantics: true,
+      onTap: () => onChanged(!value),
       child: GestureDetector(
         onTap: () => onChanged(!value),
         behavior: HitTestBehavior.opaque,
@@ -439,6 +458,9 @@ class ProfileSetupPage extends ConsumerWidget {
         actions: [
           TextButton(
             key: const Key('skipButton'),
+            // On the band, not in the primary color it would vanish into.
+            style: TextButton.styleFrom(
+                foregroundColor: MuiedColors.of(context).onBand),
             onPressed: finish,
             child: Text(l.skip),
           ),
@@ -478,8 +500,11 @@ class FirstMedicinePage extends StatelessWidget {
                       Icon(Icons.medication_outlined,
                           size: 48, color: c.primary),
                       const SizedBox(height: Space.xl),
-                      Text(l.onboardingFirstMedicineTitle,
-                          style: MuiedType.title.copyWith(color: c.ink)),
+                      Semantics(
+                        header: true,
+                        child: Text(l.onboardingFirstMedicineTitle,
+                            style: MuiedType.title.copyWith(color: c.ink)),
+                      ),
                       const SizedBox(height: Space.s),
                       Text(l.onboardingFirstMedicineBody,
                           style: MuiedType.body.copyWith(color: c.inkMuted)),

@@ -234,9 +234,12 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  s.doctorAiHeaderTitle,
-                  style: MuiedType.title.copyWith(color: onHeader),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    s.doctorAiHeaderTitle,
+                    style: MuiedType.title.copyWith(color: onHeader),
+                  ),
                 ),
                 if (s.doctorAiHeaderSubtitle case final sub?)
                   Text(
@@ -471,7 +474,6 @@ class _ErrorBubble extends StatelessWidget {
                 foregroundColor: c.danger,
                 minimumSize: const Size(0, 36),
                 padding: EdgeInsets.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: MuiedType.label.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -498,9 +500,12 @@ class _Starters extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: Space.xl),
-        Text(
-          s.doctorAiStarterTitle,
-          style: MuiedType.headline.copyWith(color: c.ink),
+        Semantics(
+          header: true,
+          child: Text(
+            s.doctorAiStarterTitle,
+            style: MuiedType.headline.copyWith(color: c.ink),
+          ),
         ),
         const SizedBox(height: Space.xs),
         Text(
@@ -744,9 +749,12 @@ class _SetupGuide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.doctorAiSetupTitle,
-            style: MuiedType.headline.copyWith(color: c.ink),
+          Semantics(
+            header: true,
+            child: Text(
+              s.doctorAiSetupTitle,
+              style: MuiedType.headline.copyWith(color: c.ink),
+            ),
           ),
           const SizedBox(height: Space.xs),
           Text(

@@ -309,9 +309,12 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: MuiedType.label
-                  .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+          Semantics(
+            header: true,
+            child: Text(label,
+                style: MuiedType.label
+                    .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+          ),
           const SizedBox(height: Space.s),
           DefaultTextStyle.merge(
               style: MuiedType.body.copyWith(color: c.ink), child: child),

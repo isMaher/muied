@@ -42,15 +42,21 @@ class SegmentedFilter<T> extends StatelessWidget {
       final on = s.value == selected;
       final fg = on ? c.ink : c.inkMuted;
       return Semantics(
+        container: true,
         button: true,
         selected: on,
+        inMutuallyExclusiveGroup: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: on ? null : () => onChanged(s.value),
-          child: AnimatedContainer(
+          // The track's vertical padding is part of the hit area, so each
+          // segment is a 48dp target.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: AnimatedContainer(
             duration: d,
             curve: Motion.curve,
-            height: 34,
+            height: 42,
             alignment: Alignment.center,
             padding: EdgeInsetsDirectional.symmetric(
               horizontal: scrollable ? Space.m : Space.xs,
@@ -85,12 +91,13 @@ class SegmentedFilter<T> extends StatelessWidget {
               ],
             ),
           ),
+          ),
         ),
       );
     }
 
     Widget track(Widget child) => Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.symmetric(horizontal: 3),
           decoration: BoxDecoration(
             color: c.surfaceMuted,
             borderRadius: BorderRadius.circular(Radii.control),

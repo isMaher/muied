@@ -601,5 +601,7 @@
   "widgetEmpty": "لا جرعات متبقية اليوم",
   "widgetDueNow": "حان موعدها",
   "widgetStale": "افتح التطبيق للتحديث",
-  "widgetNextDoseAt": "الجرعة التالية الساعة {time}"
+  "widgetNextDoseAt": "الجرعة التالية الساعة {time}",
+  "a11yRemove": "إزالة {item}",
+  "a11yCallNumber": "اتصال بالرقم {number}، {name}"
 }

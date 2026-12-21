@@ -153,7 +153,11 @@ class _ProfileSummaryCard extends StatelessWidget {
         : p.bloodType.label;
     final allergies = p == null ? 0 : splitItems(p.allergies).length;
 
-    return Material(
+    // One button node: name, age, blood type and allergies read together.
+    return MergeSemantics(
+      child: Semantics(
+      button: true,
+      child: Material(
       color: c.surface,
       borderRadius: BorderRadius.circular(Radii.section),
       child: InkWell(
@@ -170,7 +174,9 @@ class _ProfileSummaryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
+                  // The initial only decorates; the name follows.
+                  ExcludeSemantics(
+                    child: Container(
                     width: 52,
                     height: 52,
                     alignment: Alignment.center,
@@ -182,6 +188,7 @@ class _ProfileSummaryCard extends StatelessWidget {
                                 .copyWith(color: c.primary))
                         : Icon(Icons.person_outline,
                             color: c.primary, size: 26),
+                  ),
                   ),
                   const SizedBox(width: Space.m),
                   Expanded(
@@ -220,6 +227,8 @@ class _ProfileSummaryCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
+      ),
     );
   }
 }
@@ -231,8 +240,12 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // Read label first: "Blood type: O+".
     return Expanded(
-      child: Column(
+      child: Semantics(
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Column(
         children: [
           Text(value,
               maxLines: 1,
@@ -244,6 +257,7 @@ class _Stat extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: MuiedType.caption.copyWith(color: c.inkMuted)),
         ],
+      ),
       ),
     );
   }

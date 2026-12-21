@@ -105,6 +105,7 @@ class SettingsPage extends ConsumerWidget {
       icon: icon,
       title: label,
       onTap: onTap,
+      selected: value == current,
       trailing: value == current
           ? Icon(Icons.check, color: c.primary, size: 22)
           : const SizedBox(width: 22),
@@ -126,7 +127,10 @@ class SettingsPage extends ConsumerWidget {
         top: Space.s,
         bottom: Space.l,
       ),
-      child: Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+      child: Semantics(
+        header: true,
+        child: Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+      ),
     );
 
     return KitPage(

@@ -162,7 +162,6 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
               foregroundColor: c.danger,
               minimumSize: const Size(0, 36),
               padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               textStyle: btnText,
             ),
             onPressed: _removeKey,

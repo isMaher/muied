@@ -394,7 +394,10 @@ class _FormSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+        Semantics(
+          header: true,
+          child: Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+        ),
         const SizedBox(height: Space.m),
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) const SizedBox(height: Space.m),
@@ -493,15 +496,29 @@ class _ChipField extends StatelessWidget {
           else
             Wrap(
               spacing: Space.s,
-              runSpacing: Space.s,
               children: [
                 for (final it in items)
-                  InkWell(
+                  // Tapping a chip removes it: say so, and give it a 48dp
+                  // hit area around the 32dp chip.
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: context.l10n.a11yRemove(it),
+                    excludeSemantics: true,
+                    onTap: () {
+                      items.remove(it);
+                      onChanged();
+                    },
+                    child: InkWell(
                     borderRadius: BorderRadius.circular(Radii.control),
                     onTap: () {
                       items.remove(it);
                       onChanged();
                     },
+                    child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Center(
+                    widthFactor: 1,
                     child: Container(
                       padding: const EdgeInsetsDirectional.fromSTEB(
                           Space.m, 6, Space.s, 6),
@@ -526,6 +543,9 @@ class _ChipField extends StatelessWidget {
                         ],
                       ),
                     ),
+                    ),
+                    ),
+                  ),
                   ),
               ],
             ),

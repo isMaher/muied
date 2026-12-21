@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 
@@ -127,7 +128,8 @@ class RemSegmentedFilter extends StatelessWidget {
 
   Widget _segments(MuiedColors c, List<int> flex) {
     return Container(
-      padding: const EdgeInsets.all(Space.xs),
+      // Vertical padding sits inside each segment's hit area (48dp).
+      padding: const EdgeInsets.symmetric(horizontal: Space.xs),
       decoration: BoxDecoration(
         color: c.surfaceMuted,
         borderRadius: BorderRadius.circular(Radii.control),
@@ -141,15 +143,19 @@ class RemSegmentedFilter extends StatelessWidget {
               Expanded(
                 flex: flex[i],
                 child: Semantics(
+                  container: true,
                   button: true,
                   selected: i == selected,
+                  inMutuallyExclusiveGroup: true,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => onChanged(i),
+                    child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
                     child: AnimatedContainer(
                       duration: Motion.fast,
                       curve: Motion.curve,
-                      constraints: const BoxConstraints(minHeight: 36),
+                      constraints: const BoxConstraints(minHeight: 40),
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(
                           horizontal: Space.s, vertical: Space.xs),
@@ -169,6 +175,7 @@ class RemSegmentedFilter extends StatelessWidget {
                           color: i == selected ? c.ink : c.inkMuted,
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),
@@ -280,7 +287,10 @@ class RemReminderTile extends StatelessWidget {
     // With large text the trailing pill moves under the subtitle so the
     // title keeps its width and can wrap.
     final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
-    return InkWell(
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.control),
       child: Padding(
@@ -331,6 +341,7 @@ class RemReminderTile extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -618,25 +629,37 @@ class RemTimePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return Container(
-      padding: const EdgeInsetsDirectional.only(start: Space.l, end: Space.xs),
-      height: 36,
-      decoration: BoxDecoration(
-        color: c.accentSoft,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    // A 36dp pill; the remove button's 48dp hit area overlaps its end.
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: AlignmentDirectional.centerStart,
         children: [
-          Text(
-            time,
-            style: MuiedType.number.copyWith(fontSize: 14, color: c.primary),
+          Container(
+            padding: const EdgeInsetsDirectional.only(
+                start: Space.l, end: Space.xs + 32),
+            height: 36,
+            alignment: AlignmentDirectional.centerStart,
+            decoration: BoxDecoration(
+              color: c.accentSoft,
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Text(
+              time,
+              style: MuiedType.number.copyWith(fontSize: 14, color: c.primary),
+            ),
           ),
-          IconButton(
-            onPressed: onRemove,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Icon(Icons.close, size: 16, color: c.primary),
+          PositionedDirectional(
+            end: 0,
+            top: 0,
+            bottom: 0,
+            child: IconButton(
+              onPressed: onRemove,
+              tooltip: context.l10n.a11yRemove(time),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(Icons.close, size: 16, color: c.primary),
+            ),
           ),
         ],
       ),
@@ -659,9 +682,11 @@ class RemSwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // Label and on/off state are read as one switch.
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: Space.l),
-      child: Row(
+      child: MergeSemantics(
+        child: Row(
         children: [
           Expanded(
             child: Text(
@@ -679,6 +704,7 @@ class RemSwitchRow extends StatelessWidget {
             activeTrackColor: c.primary,
           ),
         ],
+      ),
       ),
     );
   }
@@ -759,7 +785,10 @@ class RemSheetChoice extends StatelessWidget {
     final c = MuiedColors.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: Space.s),
-      child: Material(
+      child: Semantics(
+        container: true,
+        button: true,
+        child: Material(
         color: c.surfaceMuted,
         borderRadius: BorderRadius.circular(Radii.control),
         child: InkWell(
@@ -801,6 +830,7 @@ class RemSheetChoice extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
