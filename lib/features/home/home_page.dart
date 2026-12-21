@@ -10,7 +10,10 @@ import '../../core/time/now.dart';
 import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import '../feedback/star_prompt.dart';
+import '../../l10n/l10n.dart';
+import '../reminders/refill.dart';
 import '../reminders/reminders_sync.dart';
+import '../reminders/reminders_widgets.dart' show RemCountdownPill;
 import 'home_data.dart';
 import 'home_strings.dart';
 
@@ -73,6 +76,9 @@ class HomePage extends ConsumerWidget {
                         key: ValueKey('dose-${dose.medicine.id}-${dose.time}'),
                         icon: Icons.medication_outlined,
                         title: dose.medicine.name,
+                        badge: dose.medicine.runningLow
+                            ? context.l10n.refillSoon
+                            : null,
                         subtitle: [
                           if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
                           formatTime(context, dose.time),
@@ -502,9 +508,13 @@ class _NextUpCard extends StatefulWidget {
     this.dose,
     this.navigates = false,
     this.logged = DoseLogState.none,
+    this.badge,
   });
   final IconData icon;
   final String title, subtitle, big, caption, actionLabel;
+
+  /// Small chip after the title, such as "Refill soon".
+  final String? badge;
   final String? doneLabel;
   final VoidCallback onAction;
   final _DoseLogActions? dose;
@@ -579,6 +589,11 @@ class _NextUpCardState extends State<_NextUpCard> {
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.headline.copyWith(color: c.ink)),
               ),
+              if (widget.badge != null) ...[
+                const SizedBox(width: Space.s),
+                RemCountdownPill(widget.badge!,
+                    key: const Key('refill-soon'), urgent: true),
+              ],
             ],
           ),
           const SizedBox(height: Space.xs),

@@ -76,6 +76,36 @@ void main() {
     expect(find.text('at /records/1'), findsOneWidget);
   });
 
+  testUi('next dose card shows Refill soon when running low', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['20:30'],
+          startDate: DateTime(2024, 1, 1),
+          pillsLeft: const Value(7)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.byKey(const Key('refill-soon')), findsOneWidget);
+    expect(find.text('Refill soon'), findsOneWidget);
+  });
+
+  testUi('no Refill soon chip above the threshold', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['20:30'],
+          startDate: DateTime(2024, 1, 1),
+          pillsLeft: const Value(8)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Taken'), findsOneWidget);
+    expect(find.byKey(const Key('refill-soon')), findsNothing);
+  });
+
   testUi('home empty states', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);

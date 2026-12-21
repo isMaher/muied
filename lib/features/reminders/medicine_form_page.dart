@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +10,7 @@ import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/time_format.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
@@ -36,6 +38,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
   final _dose = TextEditingController();
   final _shape = TextEditingController();
   final _remarks = TextEditingController();
+  final _pillsLeft = TextEditingController();
+  final _perDose = TextEditingController(text: '1');
+  final _refillAt = TextEditingController(text: '7');
   final _times = <String>[];
   late DateTime _start;
   DateTime? _end;
@@ -55,6 +60,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
 
   /// Form contents when loaded; leaving with different contents asks first.
   String? _initial;
+
+  /// Pills left when loaded or last refilled; "I refilled" saves at once.
+  String _initialPills = '';
   bool _leaving = false;
 
   @override
@@ -93,6 +101,10 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
         _dose.text = m.dose;
         _shape.text = m.form;
         _remarks.text = m.remarks ?? '';
+        _pillsLeft.text = m.pillsLeft?.toString() ?? '';
+        _perDose.text = '${m.pillsPerDose}';
+        _refillAt.text = '${m.refillAt}';
+        _initialPills = _pillsLeft.text;
         _recordId = m.recordId;
         _loadRecordTitle();
         _type = m.scheduleType;
@@ -127,9 +139,36 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     _intervalHours,
     _hoursFrom,
     _hoursUntil,
+    _perDose.text,
+    _refillAt.text,
   ].join('|');
 
-  bool get _dirty => _loaded && _initial != null && _snapshot() != _initial;
+  bool get _dirty =>
+      _loaded &&
+      _initial != null &&
+      (_snapshot() != _initial || _pillsLeft.text != _initialPills);
+
+  bool get _tracksPills => _pillsLeft.text.trim().isNotEmpty;
+
+  int? get _pillsLeftValue => int.tryParse(_pillsLeft.text.trim());
+  int get _perDoseValue => int.tryParse(_perDose.text.trim()) ?? 1;
+  int get _refillAtValue => int.tryParse(_refillAt.text.trim()) ?? 7;
+
+  /// "I refilled": asks for the new count and saves it right away.
+  Future<void> _refilled() async {
+    final count = await showDialog<int>(
+      context: context,
+      builder: (_) => const _RefillDialog(),
+    );
+    final id = _existing?.id;
+    if (count == null || id == null || !mounted) return;
+    await ref.read(medicinesRepositoryProvider).setPillsLeft(id, count);
+    if (!mounted) return;
+    setState(() {
+      _pillsLeft.text = '$count';
+      _initialPills = _pillsLeft.text;
+    });
+  }
 
   /// Back, Cancel and the system back gesture all come here.
   Future<void> _leave() async {
@@ -166,7 +205,15 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _dose, _shape, _remarks]) {
+    for (final c in [
+      _name,
+      _dose,
+      _shape,
+      _remarks,
+      _pillsLeft,
+      _perDose,
+      _refillAt,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -267,6 +314,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           intervalHours: intervalHours,
           hoursFrom: hoursFrom,
           hoursUntil: hoursUntil,
+          pillsLeft: Value(_pillsLeftValue),
+          pillsPerDose: Value(_perDoseValue),
+          refillAt: Value(_refillAtValue),
         ),
       );
     } else {
@@ -286,6 +336,9 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
           intervalHours: intervalHours,
           hoursFrom: hoursFrom,
           hoursUntil: hoursUntil,
+          pillsLeft: Value(_pillsLeftValue),
+          pillsPerDose: _perDoseValue,
+          refillAt: _refillAtValue,
         ),
       );
     }
@@ -311,6 +364,53 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
     await ref.read(medicinesRepositoryProvider).delete(widget.medicineId!);
     await _resync();
     _popNow();
+  }
+
+  /// Pills left (optional); with a count, pills per dose, the threshold
+  /// and, for a saved medicine, "I refilled".
+  List<Widget> _refillFields() {
+    final l = context.l10n;
+    String? atLeastOne(String? v) =>
+        (int.tryParse(v?.trim() ?? '') ?? 0) < 1 ? l.wholeNumber : null;
+    String? whole(String? v) =>
+        int.tryParse(v?.trim() ?? '') == null ? l.wholeNumber : null;
+    return [
+      RemLabeledField(
+        key: const Key('pills-left'),
+        label: l.pillsLeft,
+        controller: _pillsLeft,
+        hint: l.pillsLeftHint,
+        digitsOnly: true,
+      ),
+      if (_existing != null && _tracksPills)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: Space.l),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: RemTextAction(
+              key: const Key('i-refilled'),
+              label: l.iRefilled,
+              onPressed: _refilled,
+            ),
+          ),
+        ),
+      if (_tracksPills) ...[
+        RemLabeledField(
+          key: const Key('pills-per-dose'),
+          label: l.pillsPerDose,
+          controller: _perDose,
+          validator: atLeastOne,
+          digitsOnly: true,
+        ),
+        RemLabeledField(
+          key: const Key('refill-at'),
+          label: l.refillAt,
+          controller: _refillAt,
+          validator: whole,
+          digitsOnly: true,
+        ),
+      ],
+    ];
   }
 
   Widget _scheduleFields(RemindersStrings s, MuiedColors c) {
@@ -564,6 +664,7 @@ class _MedicineFormPageState extends ConsumerState<MedicineFormPage> {
                                 if (d != null) setState(() => _end = d);
                               },
                             ),
+                            ..._refillFields(),
                             RemSwitchRow(
                               label: s.active,
                               value: _active,
@@ -660,6 +761,46 @@ class _WeekdayPicker extends StatelessWidget {
               );
             },
           ),
+      ],
+    );
+  }
+}
+
+/// Asks for the pills on hand after a refill; pops the count or null.
+class _RefillDialog extends StatefulWidget {
+  const _RefillDialog();
+
+  @override
+  State<_RefillDialog> createState() => _RefillDialogState();
+}
+
+class _RefillDialogState extends State<_RefillDialog> {
+  final _count = TextEditingController();
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = RemindersStrings.of(context);
+    return AlertDialog(
+      title: Text(context.l10n.refillDialogTitle),
+      content: TextField(
+        key: const Key('refill-count'),
+        controller: _count,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      ),
+      actions: [
+        TextButton(onPressed: () => context.pop(), child: Text(s.cancel)),
+        TextButton(
+          onPressed: () => context.pop(int.tryParse(_count.text.trim())),
+          child: Text(s.save),
+        ),
       ],
     );
   }

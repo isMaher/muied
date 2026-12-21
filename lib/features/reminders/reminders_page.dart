@@ -14,6 +14,7 @@ import '../../core/time/time_format.dart';
 import '../../ui/tokens.dart';
 import '../../l10n/l10n.dart';
 import 'countdown.dart';
+import 'refill.dart';
 import 'reminders_providers.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
@@ -217,16 +218,7 @@ class RemindersPage extends ConsumerWidget {
                               if (m.dose.isNotEmpty) m.dose,
                               _scheduleLabel(context, s, m),
                             ].where((e) => e.isNotEmpty).join(' · '),
-                            trailing: !m.active
-                                ? RemCountdownPill(s.inactive, muted: true)
-                                : m.scheduleType == ScheduleType.asNeeded
-                                ? RemTextAction(
-                                    key: Key('log-dose-${m.id}'),
-                                    label: s.logDose,
-                                    onPressed: () =>
-                                        _logAsNeeded(context, ref, m),
-                                  )
-                                : null,
+                            trailing: _medicineTrailing(context, ref, s, m),
                             onTap: () =>
                                 context.push('/reminders/medicine/${m.id}'),
                           ),
@@ -477,6 +469,35 @@ String _scheduleLabel(BuildContext context, RemindersStrings s, Medicine m) {
               .join(locale.startsWith('ar') ? '، ' : ', ');
   }
   return [prefix, times].where((e) => e.isNotEmpty).join(' · ');
+}
+
+/// Paused pill, "Refill soon" chip and the as-needed "Log dose" action.
+Widget? _medicineTrailing(
+  BuildContext context,
+  WidgetRef ref,
+  RemindersStrings s,
+  Medicine m,
+) {
+  if (!m.active) return RemCountdownPill(s.inactive, muted: true);
+  final low = m.runningLow
+      ? RemCountdownPill(
+          context.l10n.refillSoon,
+          key: Key('refill-soon-${m.id}'),
+          urgent: true,
+        )
+      : null;
+  if (m.scheduleType != ScheduleType.asNeeded) return low;
+  final log = RemTextAction(
+    key: Key('log-dose-${m.id}'),
+    label: s.logDose,
+    onPressed: () => _logAsNeeded(context, ref, m),
+  );
+  if (low == null) return log;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [low, log],
+  );
 }
 
 /// As-needed medicines have no slots; each log is a taken dose at "now".

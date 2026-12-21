@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -135,10 +136,7 @@ void main() {
     expect(m.intervalDays, isNull);
     expect(fake.main, isNotEmpty);
     expect(fake.main.every((e) => !e.daily), isTrue);
-    expect(
-      fake.main.every((e) => e.at.weekday == DateTime.monday),
-      isTrue,
-    );
+    expect(fake.main.every((e) => e.at.weekday == DateTime.monday), isTrue);
   });
 
   testWidgets('specific days needs at least one day', (t) async {
@@ -250,6 +248,86 @@ void main() {
       await saveAndRead(t);
       expect(find.text('Discard changes?'), findsNothing);
       expect(find.text('New medicine'), findsNothing);
+    });
+  });
+
+  group('refill tracking', () {
+    Finder input(String key) => find.descendant(
+      of: find.byKey(Key(key)),
+      matching: find.byType(TextFormField),
+    );
+
+    testWidgets('pills left is optional; with a count it saves all three', (
+      t,
+    ) async {
+      await pump(t, height: 2400);
+      expect(find.text('Pills left'), findsOneWidget);
+      expect(find.byKey(const Key('pills-per-dose')), findsNothing);
+      expect(find.byKey(const Key('refill-at')), findsNothing);
+      await t.enterText(input('pills-left'), '30');
+      await t.pump();
+      expect(find.byKey(const Key('pills-per-dose')), findsOneWidget);
+      // The threshold defaults to 7.
+      expect(find.widgetWithText(TextFormField, '7'), findsOneWidget);
+      await t.enterText(input('pills-per-dose'), '2');
+      final m = await saveAndRead(t);
+      expect(m.pillsLeft, 30);
+      expect(m.pillsPerDose, 2);
+      expect(m.refillAt, 7);
+    });
+
+    testWidgets('without a count tracking stays off', (t) async {
+      await pump(t, height: 2400);
+      final m = await saveAndRead(t);
+      expect(m.pillsLeft, isNull);
+    });
+
+    testWidgets(
+      'a low medicine shows Refill soon; I refilled sets a new count',
+      (t) async {
+        final id = (await t.runAsync(
+          () => db
+              .into(db.medicines)
+              .insert(
+                MedicinesCompanion.insert(
+                  name: 'Metformin',
+                  timesOfDay: ['20:00'],
+                  startDate: DateTime(2024, 1, 1),
+                  pillsLeft: const Value(5),
+                  scheduleType: const Value(ScheduleType.asNeeded),
+                ),
+              ),
+        ))!;
+        await pump(t, start: '/reminders', height: 2400);
+        expect(find.byKey(Key('refill-soon-$id')), findsOneWidget);
+        expect(find.text('Refill soon'), findsOneWidget);
+
+        await t.tap(find.text('Metformin'));
+        await t.pump();
+        await settle(t);
+        await t.tap(find.byKey(const Key('i-refilled')));
+        await t.pumpAndSettle();
+        expect(find.text('How many pills do you have now?'), findsOneWidget);
+        await t.enterText(find.byKey(const Key('refill-count')), '60');
+        await t.tap(find.text('Save').last);
+        await settle(t);
+        final m = (await t.runAsync(
+          () => db.select(db.medicines).getSingle(),
+        ))!;
+        expect(m.pillsLeft, 60);
+        expect(find.widgetWithText(TextFormField, '60'), findsOneWidget);
+
+        // Refilling alone leaves without "Discard changes?".
+        await t.tap(find.byTooltip('Back'));
+        await settle(t);
+        expect(find.text('Discard changes?'), findsNothing);
+        expect(find.byKey(Key('refill-soon-$id')), findsNothing);
+      },
+    );
+
+    testWidgets('Arabic labels', (t) async {
+      await pump(t, lang: 'ar', height: 2400);
+      expect(find.text('الحبوب المتبقية'), findsOneWidget);
     });
   });
 
