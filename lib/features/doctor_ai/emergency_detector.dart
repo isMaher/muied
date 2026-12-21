@@ -45,5 +45,3 @@ EmergencyKind detectEmergency(String text) {
   return EmergencyKind.none;
 }
 
-bool looksLikeEmergency(String text) =>
-    detectEmergency(text) != EmergencyKind.none;

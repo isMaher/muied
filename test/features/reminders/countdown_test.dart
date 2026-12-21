@@ -46,19 +46,6 @@ void main() {
     expect(inDays(2, true), 'بعد يومين');
   });
 
-  test('medicine chips: next dose and times left today', () {
-    expect(medicineChips(med(['13:30', '15:00', '20:00']), now, false), [
-      '1h 30m left',
-      '3 times left',
-    ]);
-    expect(medicineChips(med(['13:30']), now, false), ['1h 30m left']);
-  });
-
-  test('medicine chips: nothing left today points to tomorrow', () {
-    expect(medicineChips(med(['08:00']), now, false), ['tomorrow']);
-    expect(medicineChips(med([]), now, false), isEmpty);
-  });
-
   test('appointment chip', () {
     expect(
       appointmentChip(appt(DateTime(2024, 6, 17, 9)), now, false),

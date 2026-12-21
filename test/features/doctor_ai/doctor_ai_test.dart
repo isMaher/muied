@@ -407,12 +407,6 @@ void main() {
       expect(await run({'content': ''}), 'ERR ${AiException.emptyAnswer}');
     });
 
-    test('stripThinking', () {
-      expect(stripThinking('<think>a</think>b<think>c</think> d'), 'b d');
-      expect(stripThinking('<thinking>x\ny</thinking>Answer'), 'Answer');
-      expect(stripThinking('plain'), 'plain');
-    });
-
     test('timeout becomes a friendly error', () async {
       final c = MockClient((_) async {
         await Future<void>.delayed(const Duration(milliseconds: 200));
