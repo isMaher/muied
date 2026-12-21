@@ -10,20 +10,14 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.onboarded = false,
     this.lockEnabled = false,
-    this.aiEndpoint = '',
-    this.aiModel = defaultAiModel,
     this.showHijri,
   });
-
-  static const defaultAiModel = 'medgemma';
 
   /// null means follow the system language.
   final Locale? locale;
   final ThemeMode themeMode;
   final bool onboarded;
   final bool lockEnabled;
-  final String aiEndpoint;
-  final String aiModel;
 
   /// null means the default: on when the app is in Arabic.
   final bool? showHijri;
@@ -34,8 +28,6 @@ class AppSettings {
     ThemeMode? themeMode,
     bool? onboarded,
     bool? lockEnabled,
-    String? aiEndpoint,
-    String? aiModel,
     bool? showHijri,
   }) =>
       AppSettings(
@@ -43,8 +35,6 @@ class AppSettings {
         themeMode: themeMode ?? this.themeMode,
         onboarded: onboarded ?? this.onboarded,
         lockEnabled: lockEnabled ?? this.lockEnabled,
-        aiEndpoint: aiEndpoint ?? this.aiEndpoint,
-        aiModel: aiModel ?? this.aiModel,
         showHijri: showHijri ?? this.showHijri,
       );
 }
@@ -54,8 +44,6 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
   static const _kTheme = 'themeMode';
   static const _kOnboarded = 'onboarded';
   static const _kLock = 'lockEnabled';
-  static const _kAiEndpoint = 'aiEndpoint';
-  static const _kAiModel = 'aiModel';
   static const _kShowHijri = 'showHijri';
 
   late SharedPreferences _prefs;
@@ -73,8 +61,6 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
       ),
       onboarded: _prefs.getBool(_kOnboarded) ?? false,
       lockEnabled: _prefs.getBool(_kLock) ?? false,
-      aiEndpoint: _prefs.getString(_kAiEndpoint) ?? '',
-      aiModel: _prefs.getString(_kAiModel) ?? AppSettings.defaultAiModel,
       showHijri: _prefs.getBool(_kShowHijri),
     );
   }
@@ -106,14 +92,6 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
   Future<void> setLockEnabled(bool value) async {
     await _prefs.setBool(_kLock, value);
     state = AsyncData(_current.copyWith(lockEnabled: value));
-  }
-
-  Future<void> setAi(String endpoint, String model) async {
-    final e = endpoint.trim();
-    final m = model.trim().isEmpty ? AppSettings.defaultAiModel : model.trim();
-    await _prefs.setString(_kAiEndpoint, e);
-    await _prefs.setString(_kAiModel, m);
-    state = AsyncData(_current.copyWith(aiEndpoint: e, aiModel: m));
   }
 
   Future<void> setShowHijri(bool value) async {
