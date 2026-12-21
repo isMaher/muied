@@ -9,7 +9,6 @@ import '../../core/text/split_items.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../backup/backup_ui.dart';
-import '../emergency_card/emergency_card_strings.dart';
 import 'more_kit.dart';
 
 final _moreProfileProvider = StreamProvider<Profile?>(
@@ -60,8 +59,8 @@ class MorePage extends ConsumerWidget {
                 onTap: () => go('/more/sos')),
             KitRow(
                 icon: Icons.badge_outlined,
-                title: EmergencyCardStrings.of(context).moreRow,
-                subtitle: EmergencyCardStrings.of(context).moreRowHint,
+                title: context.l10n.emergencyCardTitle,
+                subtitle: context.l10n.emergencyCardMoreRowHint,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/emergency-card')),
             KitRow(

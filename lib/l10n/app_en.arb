@@ -344,5 +344,48 @@
   "feedbackStarTitle": "Enjoying Muied?",
   "feedbackStarBody": "Muied is free and has no ads. A star on GitHub helps others find it.",
   "feedbackStarAction": "Star on GitHub",
-  "feedbackNotNow": "Not now"
+  "feedbackNotNow": "Not now",
+  "emergencyCardTitle": "Emergency card",
+  "emergencyCardMoreRowHint": "For your lock screen",
+  "emergencyCardIntro": "Save this card as your lock screen wallpaper. Anyone helping you can read it without unlocking your phone.",
+  "emergencyCardLanguage": "Card language",
+  "emergencyCardArabic": "العربية",
+  "emergencyCardEnglish": "English",
+  "emergencyCardCountry": "Emergency numbers for",
+  "emergencyCardCountryAuto": "This phone's region",
+  "emergencyCardCountrySa": "Saudi Arabia",
+  "emergencyCardCountrySy": "Syria",
+  "emergencyCardCountryOther": "Other (112)",
+  "emergencyCardShare": "Share card image",
+  "emergencyCardShareText": "Save this image, then set it as your lock screen wallpaper.",
+  "emergencyCardShareFailed": "Could not create the image",
+  "emergencyCardPhoneSteps": "Add to your phone's medical info",
+  "emergencyCardStepsTitle": "Medical info on your phone",
+  "emergencyCardStepsIntro": "Your phone can show medical info and emergency contacts on the lock screen. Rescuers know where to look.",
+  "emergencyCardAndroid": "Android",
+  "emergencyCardIphone": "iPhone",
+  "emergencyCardAndroidStep1": "Open Settings.",
+  "emergencyCardAndroidStep2": "Tap Safety & emergency.",
+  "emergencyCardAndroidStep3": "Tap Medical information and fill in blood type, allergies and medicines.",
+  "emergencyCardAndroidStep4": "Go back and tap Emergency contacts to add someone to call.",
+  "emergencyCardAndroidStep5": "Names differ by brand. If you can't find it, search Settings for \"medical\".",
+  "emergencyCardIosStep1": "Open the Health app.",
+  "emergencyCardIosStep2": "Tap your picture, then Medical ID.",
+  "emergencyCardIosStep3": "Tap Edit and fill in blood type, allergies, medicines and emergency contacts.",
+  "emergencyCardIosStep4": "Turn on Show When Locked, then tap Done.",
+  "emergencyCardHeading": "MEDICAL INFO",
+  "emergencyCardBloodType": "Blood type",
+  "emergencyCardAllergies": "Allergies",
+  "emergencyCardConditions": "Chronic conditions",
+  "emergencyCardMedicines": "Current medicines",
+  "emergencyCardContact": "Emergency contact",
+  "emergencyCardNone": "None",
+  "emergencyCardCall": "In an emergency call {number}",
+  "@emergencyCardCall": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

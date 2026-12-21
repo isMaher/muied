@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
-import 'emergency_card_strings.dart';
 
 /// Everything printed on the card. Empty strings mean "not set".
 class EmergencyCardData {
@@ -44,9 +44,9 @@ class EmergencyCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = CardText(ar);
+    final t = lookupAppLocalizations(Locale(ar ? 'ar' : 'en'));
     String list(List<String> items) =>
-        items.isEmpty ? t.none : items.join(ar ? '، ' : ', ');
+        items.isEmpty ? t.emergencyCardNone : items.join(ar ? '، ' : ', ');
     const base = TextStyle(
         fontFamily: MuiedType.family, color: _fg, decoration: TextDecoration.none);
     final contact = [data.contactName, data.contactPhone]
@@ -94,7 +94,7 @@ class EmergencyCardView extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(t.heading,
+                            Text(t.emergencyCardHeading,
                                 style: base.copyWith(
                                     fontSize: 14,
                                     color: _red,
@@ -121,16 +121,16 @@ class EmergencyCardView extends StatelessWidget {
                                     value: data.bloodType.isEmpty
                                         ? '?'
                                         : data.bloodType,
-                                    label: t.bloodType,
+                                    label: t.emergencyCardBloodType,
                                     base: base),
                               ],
                             ),
-                            field(t.allergies, list(data.allergies),
+                            field(t.emergencyCardAllergies, list(data.allergies),
                                 maxLines: 4),
-                            field(t.conditions, list(data.conditions)),
-                            field(t.medicines, list(data.medicines)),
+                            field(t.emergencyCardConditions, list(data.conditions)),
+                            field(t.emergencyCardMedicines, list(data.medicines)),
                             if (contact.isNotEmpty)
-                              field(t.contact, contact, maxLines: 2),
+                              field(t.emergencyCardContact, contact, maxLines: 2),
                           ],
                         ),
                       ),
@@ -141,7 +141,7 @@ class EmergencyCardView extends StatelessWidget {
               Container(
                 color: _red,
                 padding: const EdgeInsets.fromLTRB(24, 18, 24, 34),
-                child: Text(t.call(data.callNumber),
+                child: Text(t.emergencyCardCall(data.callNumber),
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     style: base.copyWith(
