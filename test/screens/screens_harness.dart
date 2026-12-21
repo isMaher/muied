@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -71,6 +72,46 @@ Future<AppDatabase> pumpScreen(
   Brightness brightness = Brightness.light,
   double textScale = 1,
 }) async {
+  final db = await pumpPage(
+    tester,
+    switch (screen) {
+      Screen.home => const HomePage(),
+      Screen.records => const RecordsPage(),
+      Screen.reminders => const RemindersPage(),
+      Screen.sos => const SosPage(),
+      Screen.doctorAi => DoctorAiPage(onOpenSos: () {}),
+      Screen.share => const SharePage(),
+      Screen.history => const HistoryPage(),
+      Screen.help => const HelpPage(),
+      Screen.reminderCheck => const ReminderHealthPage(),
+      Screen.onboarding => const OnboardingPage(),
+      Screen.firstMedicine => const FirstMedicinePage(),
+    },
+    lang: lang,
+    brightness: brightness,
+    textScale: textScale,
+  );
+
+  if (screen == Screen.doctorAi) {
+    await tester.enterText(find.byType(TextField),
+        lang == 'ar' ? 'عندي صداع منذ يومين' : 'I have had a headache for two days');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await settleScreen(tester);
+  }
+  return db;
+}
+
+/// Pumps any [page] with the same seeded data, theme, l10n and clock as
+/// [pumpScreen]. [overrides] are added to the harness overrides.
+Future<AppDatabase> pumpPage(
+  WidgetTester tester,
+  Widget page, {
+  String lang = 'en',
+  Brightness brightness = Brightness.light,
+  double textScale = 1,
+  List<Override> overrides = const [],
+}) async {
   SharedPreferences.setMockInitialValues({});
   useWesternDigits();
   tester.view.physicalSize = screenSize;
@@ -81,19 +122,6 @@ Future<AppDatabase> pumpScreen(
   addTearDown(db.close);
   await tester.runAsync(() => _seed(db, lang));
 
-  final page = switch (screen) {
-    Screen.home => const HomePage(),
-    Screen.records => const RecordsPage(),
-    Screen.reminders => const RemindersPage(),
-    Screen.sos => const SosPage(),
-    Screen.doctorAi => DoctorAiPage(onOpenSos: () {}),
-    Screen.share => const SharePage(),
-    Screen.history => const HistoryPage(),
-    Screen.help => const HelpPage(),
-    Screen.reminderCheck => const ReminderHealthPage(),
-    Screen.onboarding => const OnboardingPage(),
-    Screen.firstMedicine => const FirstMedicinePage(),
-  };
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, _) => page),
     GoRoute(
@@ -112,6 +140,7 @@ Future<AppDatabase> pumpScreen(
       reminderHealthPlatformProvider.overrideWithValue(_FakeHealth()),
       // Goldens show the Saudi numbers whatever the machine's region.
       deviceCountryProvider.overrideWithValue('SA'),
+      ...overrides,
     ],
     child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
@@ -128,14 +157,6 @@ Future<AppDatabase> pumpScreen(
     ),
   ));
   await settleScreen(tester);
-
-  if (screen == Screen.doctorAi) {
-    await tester.enterText(find.byType(TextField),
-        lang == 'ar' ? 'عندي صداع منذ يومين' : 'I have had a headache for two days');
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
-    await settleScreen(tester);
-  }
   return db;
 }
 
