@@ -26,13 +26,15 @@ Future<void> pumpUi(
   tester.view.physicalSize = const Size(360, 690);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    theme: buildTheme(brightness),
-    locale: Locale(lang),
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    home: scaffold ? Scaffold(body: child) : child,
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(brightness),
+      locale: Locale(lang),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: scaffold ? Scaffold(body: child) : child,
+    ),
+  );
   await tester.pump();
 }
 

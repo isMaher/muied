@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
 import '../../core/models/enums.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
+import 'record_dates.dart';
+import 'record_type_label.dart';
 import 'records_controller.dart';
-import 'records_strings.dart';
 import 'widgets/record_tile.dart';
 import 'widgets/records_ui.dart';
 
@@ -16,7 +20,7 @@ class RecordsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final total = ref.watch(allRecordsCountProvider).value;
     final records = ref.watch(filteredRecordsProvider);
     final types = ref.watch(recordTypesProvider);
@@ -26,22 +30,24 @@ class RecordsPage extends ConsumerWidget {
     void add() => context.push('/records/new');
 
     return RecordsCompactHeader(
-      title: s.title,
+      title: s.recordsTitle,
       bottom: isEmpty || total == null
           ? null
-          : RecordsBottomActionBar(children: [
-              ThinButton(
-                key: const ValueKey('records-add'),
-                label: s.add,
-                kind: ThinButtonKind.primary,
-                onPressed: add,
-              ),
-            ]),
+          : RecordsBottomActionBar(
+              children: [
+                ThinButton(
+                  key: const ValueKey('records-add'),
+                  label: s.recordsAdd,
+                  kind: ThinButtonKind.primary,
+                  onPressed: add,
+                ),
+              ],
+            ),
       body: isEmpty
           ? RecordsEmptyState(
-              title: s.emptyTitle,
-              body: s.emptyBody,
-              actionLabel: s.add,
+              title: s.recordsEmptyTitle,
+              body: s.recordsEmptyBody,
+              actionLabel: s.recordsAdd,
               actionKey: const ValueKey('records-empty-add'),
               onAction: add,
             )
@@ -49,7 +55,6 @@ class RecordsPage extends ConsumerWidget {
               children: [
                 _SearchAndFilter(
                   types: types,
-                  onQuery: ref.read(recordQueryProvider.notifier).set,
                   onType: (t) {
                     final n = ref.read(recordTypesProvider.notifier);
                     if (t == null) {
@@ -65,17 +70,30 @@ class RecordsPage extends ConsumerWidget {
                 Expanded(
                   child: records.when(
                     loading: () => const SizedBox.shrink(),
-                    error: (e, _) => Center(child: Text('$e')),
+                    error: (_, _) => Center(
+                      key: const ValueKey('records-error'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.xl),
+                        child: Text(
+                          s.recordsLoadError,
+                          textAlign: TextAlign.center,
+                          style: MuiedType.body.copyWith(
+                            color: MuiedColors.of(context).inkMuted,
+                          ),
+                        ),
+                      ),
+                    ),
                     data: (list) => list.isEmpty
                         ? RecordsEmptyState(
-                            title: s.noMatches,
-                            body: s.noMatchesBody,
+                            title: s.recordsNoMatches,
+                            body: s.recordsNoMatchesBody,
                             actionLabel: query.isEmpty && types.isEmpty
                                 ? null
-                                : s.clearFilters,
+                                : s.recordsClearFilters,
                             actionKey: const ValueKey('records-clear'),
                             onAction: () {
                               ref.read(recordTypesProvider.notifier).clear();
+                              ref.read(recordQueryProvider.notifier).set('');
                             },
                           )
                         : _MonthGroupedList(
@@ -90,44 +108,100 @@ class RecordsPage extends ConsumerWidget {
   }
 }
 
-class _SearchAndFilter extends StatelessWidget {
-  const _SearchAndFilter({
-    required this.types,
-    required this.onQuery,
-    required this.onType,
-  });
+/// How long typing must pause before the list is filtered.
+const searchDebounce = Duration(milliseconds: 250);
+
+class _SearchAndFilter extends ConsumerStatefulWidget {
+  const _SearchAndFilter({required this.types, required this.onType});
 
   final Set<RecordType> types;
-  final ValueChanged<String> onQuery;
   final ValueChanged<RecordType?> onType;
 
   @override
+  ConsumerState<_SearchAndFilter> createState() => _SearchAndFilterState();
+}
+
+class _SearchAndFilterState extends ConsumerState<_SearchAndFilter> {
+  late final _controller = TextEditingController(
+    text: ref.read(recordQueryProvider),
+  );
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      searchDebounce,
+      () => ref.read(recordQueryProvider.notifier).set(value),
+    );
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _controller.clear();
+    ref.read(recordQueryProvider.notifier).set('');
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final s = RecordsStrings.of(context);
+    // "Clear filters" empties the query from outside: mirror it here.
+    ref.listen(recordQueryProvider, (_, next) {
+      if (next.isEmpty && _controller.text.isNotEmpty) {
+        _debounce?.cancel();
+        _controller.clear();
+      }
+    });
+    final types = widget.types;
+    final onType = widget.onType;
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
-          Space.screen, Space.xl, Space.screen, Space.s),
+        Space.screen,
+        Space.xl,
+        Space.screen,
+        Space.s,
+      ),
       child: Column(
         children: [
           TextField(
             key: const ValueKey('records-search'),
-            onChanged: onQuery,
+            controller: _controller,
+            onChanged: _onChanged,
             style: MuiedType.body.copyWith(color: c.ink),
             decoration: recordsFieldDecoration(c).copyWith(
-              hintText: s.searchHint,
+              hintText: s.recordsSearchHint,
               hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
               prefixIcon: Icon(Icons.search, color: c.inkMuted, size: 20),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (_, v, _) => v.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        key: const ValueKey('records-search-clear'),
+                        tooltip: s.recordsClearSearch,
+                        icon: Icon(Icons.close, color: c.inkMuted, size: 20),
+                        onPressed: _clear,
+                      ),
+              ),
               contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: Space.l, vertical: Space.m + 2),
+                horizontal: Space.l,
+                vertical: Space.m + 2,
+              ),
             ),
           ),
           const SizedBox(height: Space.m),
           RecordsSegmentedRow<RecordType?>(
             segments: [
-              (null, s.all, const ValueKey('type-chip-all')),
+              (null, s.recordsAll, const ValueKey('type-chip-all')),
               for (final t in RecordType.values)
-                (t, s.typeLabel(t), ValueKey('type-chip-${t.name}')),
+                (t, s.recordType(t), ValueKey('type-chip-${t.name}')),
             ],
             isSelected: (t) => t == null ? types.isEmpty : types.contains(t),
             onTap: onType,
@@ -146,7 +220,7 @@ class _MonthGroupedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final groups = <(DateTime, List<Record>)>[];
     for (final r in records) {
@@ -160,29 +234,31 @@ class _MonthGroupedList extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         for (final (month, items) in groups)
-          SliverMainAxisGroup(slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _MonthHeaderDelegate(
-                label: s.formatMonth(month),
-                color: c.background,
-                textColor: c.inkMuted,
-                lineColor: c.line,
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _MonthHeaderDelegate(
+                  label: s.formatMonth(month),
+                  color: c.background,
+                  textColor: c.inkMuted,
+                  lineColor: c.line,
+                ),
               ),
-            ),
-            SliverList.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => Divider(
-                height: 1,
-                thickness: 1,
-                color: c.line,
-                indent: Space.screen + 40 + Space.m,
-                endIndent: Space.screen,
+              SliverList.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, _) => Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: c.line,
+                  indent: Space.screen + 40 + Space.m,
+                  endIndent: Space.screen,
+                ),
+                itemBuilder: (_, i) =>
+                    RecordTile(record: items[i], onTap: () => onOpen(items[i])),
               ),
-              itemBuilder: (_, i) =>
-                  RecordTile(record: items[i], onTap: () => onOpen(items[i])),
-            ),
-          ]),
+            ],
+          ),
         const SliverToBoxAdapter(child: SizedBox(height: Space.xxl)),
       ],
     );
@@ -214,9 +290,16 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
         color: color,
         border: overlaps ? Border(bottom: BorderSide(color: lineColor)) : null,
       ),
-      child: Text(label,
-          style: MuiedType.label
-              .copyWith(color: textColor, fontWeight: FontWeight.w600)),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: MuiedType.label.copyWith(
+            color: textColor,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 

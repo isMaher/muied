@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 
 // Visual pieces for the reminders feature, built only from the design tokens.
 // Named Rem* so they can later be swapped for shared lib/ui components.
 
 String two(int n) => n.toString().padLeft(2, '0');
-String hhmm(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
 
 const _semibold = FontWeight.w600;
 
@@ -93,49 +95,100 @@ class RemSegmentedFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // Equal segments while every label fits. At large text each segment
+    // gets the width of its longest word instead, and the labels shrink
+    // only if even that does not fit, so no word breaks in the middle.
+    return LayoutBuilder(
+      builder: (context, box) {
+        const pad = 2 * Space.s + 2;
+        final avail = box.maxWidth - 2 * Space.xs;
+        final style = MuiedType.label.copyWith(fontWeight: _semibold);
+        final words = [
+          for (final l in labels) longestWordWidth(context, l, style),
+        ];
+        final equal = avail / labels.length - pad;
+        var flex = [for (final _ in labels) 1];
+        var scaler = MediaQuery.textScalerOf(context);
+        if (words.any((w) => w > equal)) {
+          final total = words.fold(0.0, (a, w) => a + w);
+          final ratio = (avail - labels.length * pad) / total;
+          scaler = scaledBy(scaler, ratio);
+          final fit = ratio >= 1 ? 1.0 : ratio * 0.98;
+          // Room left over is shared equally, so short labels are not cramped.
+          final spare = ratio >= 1
+              ? (avail - labels.length * pad - total) / labels.length
+              : 0.0;
+          flex = [for (final w in words) ((w * fit + pad + spare) * 10).ceil()];
+        }
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: _segments(c, flex),
+        );
+      },
+    );
+  }
+
+  Widget _segments(MuiedColors c, List<int> flex) {
     return Container(
-      padding: const EdgeInsets.all(Space.xs),
+      // Vertical padding sits inside each segment's hit area (48dp).
+      padding: const EdgeInsets.symmetric(horizontal: Space.xs),
       decoration: BoxDecoration(
         color: c.surfaceMuted,
         borderRadius: BorderRadius.circular(Radii.control),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(i),
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    height: 36,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s),
-                    decoration: BoxDecoration(
-                      color: i == selected ? c.surface : Colors.transparent,
-                      borderRadius: BorderRadius.circular(Radii.control - 4),
-                      border: Border.all(
-                        color: i == selected ? c.line : Colors.transparent,
-                      ),
-                    ),
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: MuiedType.label.copyWith(
-                        fontWeight: i == selected ? _semibold : FontWeight.w500,
-                        color: i == selected ? c.ink : c.inkMuted,
+      // Segments share the tallest one's height when a label wraps.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                flex: flex[i],
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  selected: i == selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                      child: AnimatedContainer(
+                        duration: Motion.fast,
+                        curve: Motion.curve,
+                        constraints: const BoxConstraints(minHeight: 40),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s,
+                          vertical: Space.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: i == selected ? c.surface : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            Radii.control - 4,
+                          ),
+                          border: Border.all(
+                            color: i == selected ? c.line : Colors.transparent,
+                          ),
+                        ),
+                        child: Text(
+                          labels[i],
+                          textAlign: TextAlign.center,
+                          style: MuiedType.label.copyWith(
+                            fontWeight: i == selected
+                                ? _semibold
+                                : FontWeight.w500,
+                            color: i == selected ? c.ink : c.inkMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -151,7 +204,10 @@ class RemSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: Space.xxl, bottom: Space.s),
+      padding: const EdgeInsetsDirectional.only(
+        top: Space.xxl,
+        bottom: Space.s,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -238,51 +294,62 @@ class RemReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.control),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.m),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: c.accentSoft,
-                shape: BoxShape.circle,
+    // With large text the trailing pill moves under the subtitle so the
+    // title keeps its width and can wrap.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.control),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.m),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 20, color: c.primary),
               ),
-              child: Icon(icon, size: 20, color: c.primary),
-            ),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MuiedType.body.copyWith(
-                      fontWeight: _semibold,
-                      color: c.ink,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle,
-                      maxLines: 1,
+                      title,
+                      maxLines: stacked ? 3 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MuiedType.label.copyWith(color: c.inkMuted),
+                      style: MuiedType.body.copyWith(
+                        fontWeight: _semibold,
+                        color: c.ink,
+                      ),
                     ),
-                ],
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: stacked ? 3 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuiedType.label.copyWith(color: c.inkMuted),
+                      ),
+                    if (stacked && trailing != null) ...[
+                      const SizedBox(height: Space.xs),
+                      trailing!,
+                    ],
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: Space.s),
-              trailing!,
+              if (!stacked && trailing != null) ...[
+                const SizedBox(width: Space.s),
+                trailing!,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -343,7 +410,12 @@ class RemFormHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(Space.s, Space.s, Space.screen, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.s,
+        Space.s,
+        Space.screen,
+        0,
+      ),
       child: Row(
         children: [
           IconButton(
@@ -409,12 +481,16 @@ class RemLabeledField extends StatelessWidget {
     this.validator,
     this.maxLines = 1,
     this.hint,
+    this.digitsOnly = false,
   });
   final String label;
   final TextEditingController controller;
   final String? Function(String?)? validator;
   final int maxLines;
   final String? hint;
+
+  /// Whole numbers only, with the number keyboard.
+  final bool digitsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -430,6 +506,10 @@ class RemLabeledField extends StatelessWidget {
             validator: validator,
             maxLines: maxLines,
             minLines: maxLines,
+            keyboardType: digitsOnly ? TextInputType.number : null,
+            inputFormatters: digitsOnly
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : null,
             style: MuiedType.body.copyWith(color: c.ink),
             cursorColor: c.primary,
             decoration: _fieldDecoration(c, hint: hint),
@@ -480,9 +560,7 @@ class RemPickerField extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Space.l),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(Radii.control),
-                  border: error == null
-                      ? null
-                      : Border.all(color: c.danger),
+                  border: error == null ? null : Border.all(color: c.danger),
                 ),
                 child: Row(
                   children: [
@@ -504,7 +582,10 @@ class RemPickerField extends StatelessWidget {
           ),
           if (error != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(top: Space.xs, start: Space.xs),
+              padding: const EdgeInsetsDirectional.only(
+                top: Space.xs,
+                start: Space.xs,
+              ),
               child: Text(
                 error!,
                 style: MuiedType.caption.copyWith(color: c.danger),
@@ -564,25 +645,39 @@ class RemTimePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return Container(
-      padding: const EdgeInsetsDirectional.only(start: Space.l, end: Space.xs),
-      height: 36,
-      decoration: BoxDecoration(
-        color: c.accentSoft,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    // A 36dp pill; the remove button's 48dp hit area overlaps its end.
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: AlignmentDirectional.centerStart,
         children: [
-          Text(
-            time,
-            style: MuiedType.number.copyWith(fontSize: 14, color: c.primary),
+          Container(
+            padding: const EdgeInsetsDirectional.only(
+              start: Space.l,
+              end: Space.xs + 32,
+            ),
+            height: 36,
+            alignment: AlignmentDirectional.centerStart,
+            decoration: BoxDecoration(
+              color: c.accentSoft,
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Text(
+              time,
+              style: MuiedType.number.copyWith(fontSize: 14, color: c.primary),
+            ),
           ),
-          IconButton(
-            onPressed: onRemove,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Icon(Icons.close, size: 16, color: c.primary),
+          PositionedDirectional(
+            end: 0,
+            top: 0,
+            bottom: 0,
+            child: IconButton(
+              onPressed: onRemove,
+              tooltip: context.l10n.a11yRemove(time),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(Icons.close, size: 16, color: c.primary),
+            ),
           ),
         ],
       ),
@@ -605,26 +700,29 @@ class RemSwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
+    // Label and on/off state are read as one switch.
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: Space.l),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: MuiedType.label.copyWith(
-                fontWeight: _semibold,
-                color: c.ink,
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: MuiedType.label.copyWith(
+                  fontWeight: _semibold,
+                  color: c.ink,
+                ),
               ),
             ),
-          ),
-          Switch.adaptive(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: c.surface,
-            activeTrackColor: c.primary,
-          ),
-        ],
+            Switch.adaptive(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: c.surface,
+              activeTrackColor: c.primary,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -705,45 +803,49 @@ class RemSheetChoice extends StatelessWidget {
     final c = MuiedColors.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: Space.s),
-      child: Material(
-        color: c.surfaceMuted,
-        borderRadius: BorderRadius.circular(Radii.control),
-        child: InkWell(
-          onTap: onTap,
+      child: Semantics(
+        container: true,
+        button: true,
+        child: Material(
+          color: c.surfaceMuted,
           borderRadius: BorderRadius.circular(Radii.control),
-          child: Padding(
-            padding: const EdgeInsets.all(Space.l),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    shape: BoxShape.circle,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(Radii.control),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 20, color: c.primary),
                   ),
-                  child: Icon(icon, size: 20, color: c.primary),
-                ),
-                const SizedBox(width: Space.l),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: MuiedType.body.copyWith(
-                          fontWeight: _semibold,
-                          color: c.ink,
+                  const SizedBox(width: Space.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: MuiedType.body.copyWith(
+                            fontWeight: _semibold,
+                            color: c.ink,
+                          ),
                         ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: MuiedType.label.copyWith(color: c.inkMuted),
-                      ),
-                    ],
+                        Text(
+                          subtitle,
+                          style: MuiedType.label.copyWith(color: c.inkMuted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

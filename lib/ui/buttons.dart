@@ -127,10 +127,10 @@ class TextAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-        onPressed: onPressed,
-        style: color == null ? null : TextButton.styleFrom(foregroundColor: color),
-        child: _content(label, icon, false, Colors.transparent),
-      );
+    onPressed: onPressed,
+    style: color == null ? null : TextButton.styleFrom(foregroundColor: color),
+    child: _content(label, icon, false, Colors.transparent),
+  );
 }
 
 /// Full-width bar pinned to the bottom of a form or detail page.

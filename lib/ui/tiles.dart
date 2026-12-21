@@ -20,11 +20,17 @@ class MuiedGlyph extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: tone == null ? c.accentSoft : t.withValues(alpha: c.isDark ? 0.18 : 0.12),
+        color: tone == null
+            ? c.accentSoft
+            : t.withValues(alpha: c.isDark ? 0.18 : 0.12),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: size * 0.5, color: c.isDark && tone == null ? c.accent : t),
+      child: Icon(
+        icon,
+        size: size * 0.5,
+        color: c.isDark && tone == null ? c.accent : t,
+      ),
     );
   }
 }
@@ -77,11 +83,16 @@ class MuiedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final lead = leading ?? (icon == null ? null : MuiedGlyph(icon: icon!, tone: tone));
-    final end = trailing ??
+    final lead =
+        leading ?? (icon == null ? null : MuiedGlyph(icon: icon!, tone: tone));
+    final end =
+        trailing ??
         (meta == null
             ? null
-            : Text(meta!, style: MuiedType.caption.tabular.copyWith(color: c.inkMuted)));
+            : Text(
+                meta!,
+                style: MuiedType.caption.tabular.copyWith(color: c.inkMuted),
+              ));
     final row = Padding(
       padding: padding,
       child: ConstrainedBox(
@@ -124,9 +135,7 @@ class MuiedTile extends StatelessWidget {
     );
     return Material(
       type: MaterialType.transparency,
-      child: onTap == null
-          ? row
-          : InkWell(onTap: onTap, child: row),
+      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );
   }
 }
@@ -157,7 +166,10 @@ class InfoRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: Text(label, style: MuiedType.label.copyWith(color: c.inkMuted)),
+            child: Text(
+              label,
+              style: MuiedType.label.copyWith(color: c.inkMuted),
+            ),
           ),
           const SizedBox(width: Space.m),
           Expanded(
@@ -180,7 +192,9 @@ class MuiedGroup extends StatelessWidget {
   const MuiedGroup({
     super.key,
     required this.children,
-    this.margin = const EdgeInsetsDirectional.symmetric(horizontal: Space.screen),
+    this.margin = const EdgeInsetsDirectional.symmetric(
+      horizontal: Space.screen,
+    ),
     this.dividerIndent = Space.screen,
   });
 

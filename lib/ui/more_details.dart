@@ -68,14 +68,20 @@ class _MoreDetailsState extends State<MoreDetails> {
                     Expanded(
                       child: Text(
                         label,
-                        style: MuiedType.label.strong.copyWith(color: c.primary),
+                        style: MuiedType.label.strong.copyWith(
+                          color: c.primary,
+                        ),
                       ),
                     ),
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: d,
                       curve: Motion.curve,
-                      child: Icon(Icons.expand_more, color: c.primary, size: 22),
+                      child: Icon(
+                        Icons.expand_more,
+                        color: c.primary,
+                        size: 22,
+                      ),
                     ),
                   ],
                 ),

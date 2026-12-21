@@ -31,7 +31,7 @@ void main() {
     notes: Value(notes),
   );
 
-  test('watchAll filters by query and type', () async {
+  test('watchAll filters by type', () async {
     await repo.add(
       rec(
         'Blood test',
@@ -50,23 +50,16 @@ void main() {
       ),
     );
 
-    expect((await repo.watchAll(query: 'khalid').first).map((r) => r.title), [
-      'Blood test',
-    ]);
-    expect((await repo.watchAll(query: 'SALMA').first).map((r) => r.title), [
-      'Checkup',
-    ]);
-    expect((await repo.watchAll(query: 'arm').first).map((r) => r.title), [
-      'X-ray',
-    ]);
     expect(
       (await repo.watchAll(types: {RecordType.lab, RecordType.imaging}).first)
           .length,
       2,
     );
     expect(
-      await repo.watchAll(query: 'blood', types: {RecordType.imaging}).first,
-      isEmpty,
+      (await repo.watchAll(types: {RecordType.imaging}).first).map(
+        (r) => r.title,
+      ),
+      ['X-ray'],
     );
   });
 

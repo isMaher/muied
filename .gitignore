@@ -49,3 +49,13 @@ app.*.map.json
 
 # Generated l10n
 lib/l10n/app_localizations*.dart
+
+# Local reference material and agent scratch files
+.ref/
+.superpowers/
+
+# Release signing (also in android/.gitignore)
+key.properties
+*.jks
+*.keystore
+**/failures/

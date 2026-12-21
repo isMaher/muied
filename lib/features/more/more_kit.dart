@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 
 /// Private building blocks for the More area (More, Settings, Profile, SOS,
@@ -16,6 +17,7 @@ class KitPage extends StatelessWidget {
     this.showBack = true,
     this.bottomBar,
     this.band,
+    this.onBand,
   });
 
   final String title;
@@ -26,10 +28,16 @@ class KitPage extends StatelessWidget {
   /// Replaces the band colour (SOS uses coral).
   final Color? band;
 
+  /// Text and icons on [band]. Defaults to the theme's on-band colour.
+  final Color? onBand;
+
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final bandColor = band ?? c.primary;
+    final bandColor = band ?? c.band;
+    final fg = onBand ?? c.onBand;
+    // Above 130% text a long title takes two lines instead of "…".
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Scaffold(
       backgroundColor: bandColor,
       resizeToAvoidBottomInset: true,
@@ -37,13 +45,11 @@ class KitPage extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Positioned.fill(
-                child: CustomPaint(painter: _DocLinesPainter()),
-              ),
+              Positioned.fill(child: CustomPaint(painter: _DocLinesPainter())),
               SafeArea(
                 bottom: false,
-                child: SizedBox(
-                  height: 64,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
                   child: Row(
                     children: [
                       const SizedBox(width: Space.s),
@@ -52,17 +58,28 @@ class KitPage extends StatelessWidget {
                           tooltip: MaterialLocalizations.of(context)
                               .backButtonTooltip,
                           onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.arrow_back,
-                              color: Colors.white, size: 22),
+                          icon: Icon(Icons.arrow_back, color: fg, size: 22),
                         )
                       else
                         const SizedBox(width: Space.m),
                       Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuiedType.title.copyWith(color: Colors.white),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Space.s,
+                          ),
+                          // Aligned so the title's box hugs its text.
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Semantics(
+                              header: true,
+                              child: FitWords(
+                                title,
+                                maxLines: large ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MuiedType.title.copyWith(color: fg),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: Space.l),
@@ -77,11 +94,13 @@ class KitPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.background,
                 borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(Radii.hero)),
+                  top: Radius.circular(Radii.hero),
+                ),
               ),
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(Radii.hero)),
+                  top: Radius.circular(Radii.hero),
+                ),
                 child: Column(
                   children: [
                     Expanded(child: child),
@@ -107,8 +126,11 @@ class _DocLinesPainter extends CustomPainter {
     for (var i = 0; i < 4; i++) {
       final y = 18.0 + i * 16;
       final w = size.width * (i.isEven ? 0.34 : 0.22);
-      canvas.drawLine(Offset(size.width - 20 - w, y),
-          Offset(size.width - 20, y), p);
+      canvas.drawLine(
+        Offset(size.width - 20 - w, y),
+        Offset(size.width - 20, y),
+        p,
+      );
     }
   }
 
@@ -124,10 +146,14 @@ class KitList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-            Space.screen, Space.xxl, Space.screen, bottom),
-        children: children,
-      );
+    padding: EdgeInsetsDirectional.fromSTEB(
+      Space.screen,
+      Space.xxl,
+      Space.screen,
+      bottom,
+    ),
+    children: children,
+  );
 }
 
 /// A titled group: caption above, rows on a soft surface with hairlines.
@@ -147,10 +173,19 @@ class KitGroup extends StatelessWidget {
           if (title != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(
-                  start: Space.xs, bottom: Space.s),
-              child: Text(title!,
+                start: Space.xs,
+                bottom: Space.s,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title!,
                   style: MuiedType.label.copyWith(
-                      color: c.inkMuted, fontWeight: FontWeight.w600)),
+                    color: c.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -165,11 +200,12 @@ class KitGroup extends StatelessWidget {
                   for (var i = 0; i < children.length; i++) ...[
                     if (i > 0)
                       Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: 68,
-                          endIndent: 0,
-                          color: c.line),
+                        height: 1,
+                        thickness: 1,
+                        indent: 68,
+                        endIndent: 0,
+                        color: c.line,
+                      ),
                     children[i],
                   ],
                 ],
@@ -192,6 +228,7 @@ class KitRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.danger = false,
+    this.selected,
   });
 
   final IconData icon;
@@ -201,17 +238,41 @@ class KitRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool danger;
 
+  /// For a row in a pick-one list (language, theme): whether it is the
+  /// current choice. Screen readers announce it as "selected".
+  final bool? selected;
+
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final tint = danger ? c.danger : c.primary;
+    // One screen-reader node per row: title, subtitle and, for a switch
+    // row, the switch's on/off state.
+    return MergeSemantics(
+      child: Semantics(
+        // A switch or checkbox row is announced by its control instead.
+        button:
+            onTap != null &&
+            trailing is! KitSwitch &&
+            trailing is! Checkbox &&
+            selected == null,
+        selected: selected,
+        inMutuallyExclusiveGroup: selected != null ? true : null,
+        child: _row(c, tint),
+      ),
+    );
+  }
+
+  Widget _row(MuiedColors c, Color tint) {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 60),
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: Space.l, vertical: Space.m),
+            horizontal: Space.l,
+            vertical: Space.m,
+          ),
           child: Row(
             children: [
               Container(
@@ -228,13 +289,21 @@ class KitRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: MuiedType.body.copyWith(
-                            fontWeight: FontWeight.w600, color: c.ink)),
+                    Text(
+                      title,
+                      style: MuiedType.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: c.ink,
+                      ),
+                    ),
                     if (subtitle != null)
-                      Text(subtitle!,
-                          style: MuiedType.label
-                              .copyWith(color: c.inkMuted, fontSize: 13)),
+                      Text(
+                        subtitle!,
+                        style: MuiedType.label.copyWith(
+                          color: c.inkMuted,
+                          fontSize: 13,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -250,22 +319,25 @@ class KitRow extends StatelessWidget {
   }
 }
 
-/// Trailing chevron that mirrors in RTL.
+/// Trailing chevron. [Icons.chevron_right] already mirrors in RTL
+/// (matchTextDirection), so it must not be swapped by hand.
 class KitChevron extends StatelessWidget {
   const KitChevron({super.key});
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return Icon(Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right, color: c.inkMuted, size: 22);
+    return Icon(Icons.chevron_right, color: c.inkMuted, size: 22);
   }
 }
 
 /// Primary action: filled, 44 high, radius 12, semibold.
 class KitPrimaryButton extends StatelessWidget {
-  const KitPrimaryButton(
-      {super.key, required this.label, required this.onPressed, this.icon});
+  const KitPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -273,30 +345,31 @@ class KitPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return SizedBox(
-      height: 44,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          elevation: 0,
-          minimumSize: const Size(64, 44),
-          backgroundColor: c.primary,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.control)),
-          textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+    // 44 high; Material pads the tap target to 48.
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        elevation: 0,
+        minimumSize: const Size(64, 44),
+        maximumSize: const Size(double.infinity, 44),
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.control),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18),
-              const SizedBox(width: Space.s),
-            ],
-            Flexible(
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 18),
+            const SizedBox(width: Space.s),
           ],
-        ),
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ],
       ),
     );
   }
@@ -304,29 +377,32 @@ class KitPrimaryButton extends StatelessWidget {
 
 /// Secondary action: hairline outline, 44 high.
 class KitSecondaryButton extends StatelessWidget {
-  const KitSecondaryButton(
-      {super.key, required this.label, required this.onPressed});
+  const KitSecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
   final String label;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return SizedBox(
-      height: 44,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          elevation: 0,
-          minimumSize: const Size(64, 44),
-          foregroundColor: c.ink,
-          side: BorderSide(color: c.line),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.control)),
-          textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+    // 44 high; Material pads the tap target to 48.
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        elevation: 0,
+        minimumSize: const Size(64, 44),
+        maximumSize: const Size(double.infinity, 44),
+        foregroundColor: c.ink,
+        side: BorderSide(color: c.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.control),
         ),
-        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
       ),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }
@@ -348,7 +424,11 @@ class KitBottomBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.screen, Space.m, Space.screen, Space.m),
+            Space.screen,
+            Space.m,
+            Space.screen,
+            Space.m,
+          ),
           child: Row(
             children: [
               for (var i = 0; i < children.length; i++) ...[
@@ -380,7 +460,8 @@ class KitSwitch extends StatelessWidget {
       inactiveThumbColor: c.inkMuted,
       inactiveTrackColor: c.surfaceMuted,
       trackOutlineColor: WidgetStatePropertyAll(
-          value ? Colors.transparent : c.line),
+        value ? Colors.transparent : c.line,
+      ),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }

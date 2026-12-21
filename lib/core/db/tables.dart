@@ -21,15 +21,14 @@ class Profiles extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
   TextColumn get name => text().withDefault(const Constant(''))();
   DateTimeColumn get birthDate => dateTime().nullable()();
-  TextColumn get sex => textEnum<Sex>().withDefault(
-      Constant(Sex.unspecified.name))();
-  TextColumn get bloodType => textEnum<BloodType>()
-      .withDefault(Constant(BloodType.unknown.name))();
+  TextColumn get sex =>
+      textEnum<Sex>().withDefault(Constant(Sex.unspecified.name))();
+  TextColumn get bloodType =>
+      textEnum<BloodType>().withDefault(Constant(BloodType.unknown.name))();
   RealColumn get heightCm => real().nullable()();
   RealColumn get weightKg => real().nullable()();
   TextColumn get allergies => text().withDefault(const Constant(''))();
-  TextColumn get chronicConditions =>
-      text().withDefault(const Constant(''))();
+  TextColumn get chronicConditions => text().withDefault(const Constant(''))();
   TextColumn get emergencyContactName =>
       text().withDefault(const Constant(''))();
   TextColumn get emergencyContactPhone =>
@@ -77,9 +76,41 @@ class Medicines extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
   TextColumn get remarks => text().nullable()();
-  IntColumn get recordId => integer()
-      .nullable()
-      .references(Records, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recordId => integer().nullable().references(
+    Records,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  // Schema v4: flexible schedules. See ScheduleType for which fields apply.
+  TextColumn get scheduleType =>
+      textEnum<ScheduleType>().withDefault(Constant(ScheduleType.daily.name))();
+
+  /// everyNDays: repeat every N days (N >= 2), counted from startDate.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// weekdays: bit (DateTime.weekday - 1) set for each day, Monday = bit 0.
+  IntColumn get weekdays => integer().nullable()();
+
+  /// everyNHours: repeat every N hours between [hoursFrom] and [hoursUntil].
+  IntColumn get intervalHours => integer().nullable()();
+
+  /// everyNHours: first dose of the day, "HH:mm".
+  TextColumn get hoursFrom => text().nullable()();
+
+  /// everyNHours: no dose after this time of day, "HH:mm".
+  TextColumn get hoursUntil => text().nullable()();
+
+  // Schema v5: refill tracking. Off while [pillsLeft] is null.
+
+  /// Pills (or units) on hand; each taken dose subtracts [pillsPerDose].
+  IntColumn get pillsLeft => integer().nullable()();
+
+  /// Units one dose uses.
+  IntColumn get pillsPerDose => integer().withDefault(const Constant(1))();
+
+  /// "Running low" once [pillsLeft] drops to this or below.
+  IntColumn get refillAt => integer().withDefault(const Constant(7))();
 }
 
 class DoseLogs extends Table {
@@ -89,10 +120,13 @@ class DoseLogs extends Table {
   DateTimeColumn get scheduledAt => dateTime()();
   DateTimeColumn get takenAt => dateTime().nullable()();
 
+  /// Set when the user chose Skip; a row has at most one of taken/skipped.
+  DateTimeColumn get skippedAt => dateTime().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
-        {medicineId, scheduledAt},
-      ];
+    {medicineId, scheduledAt},
+  ];
 }
 
 class Appointments extends Table {
@@ -104,7 +138,9 @@ class Appointments extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   IntColumn get remindBeforeMinutes =>
       integer().withDefault(const Constant(60))();
-  IntColumn get recordId => integer()
-      .nullable()
-      .references(Records, #id, onDelete: KeyAction.setNull)();
+  IntColumn get recordId => integer().nullable().references(
+    Records,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }

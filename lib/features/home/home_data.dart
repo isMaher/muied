@@ -1,41 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
-
-/// Current time, overridable in tests.
-final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+import '../../core/notifications/schedule.dart';
+import '../../core/time/now.dart';
+import '../history/adherence.dart';
+import '../history/history_providers.dart' show historyRepositoryProvider;
+import '../records/data/records_repository.dart';
+import '../reminders/data/medicines_repository.dart';
+import '../reminders/data/appointments_repository.dart';
+import '../profile/data/profile_repository.dart';
 
 class NextDose {
   const NextDose(this.medicine, this.time);
   final Medicine medicine;
   final DateTime time;
+
+  /// True once the dose time has come: the card shows "Due now" or
+  /// "Overdue by N min" instead of a countdown.
+  bool isDueAt(DateTime now) => !time.isAfter(now);
 }
 
-/// Same rule as the reminder scheduler: only future times, only inside
-/// start..end, nothing for inactive medicines or an empty times list.
-/// Looks at today and tomorrow.
-NextDose? computeNextDose(List<Medicine> medicines, DateTime now) {
+/// Same rule as the reminder scheduler ([dosesOnDay]): only inside
+/// start..end and on scheduled days, nothing for inactive or as-needed
+/// medicines. Looks at yesterday (for a dose still in its window after
+/// midnight), today and tomorrow.
+///
+/// A future dose is always a candidate (one logged early shows as done). A
+/// dose whose time has passed stays a candidate for [doseDueGrace] while it
+/// is not logged as taken or skipped. The earliest candidate wins, so an
+/// overdue dose is shown before a later one until it is logged.
+NextDose? computeNextDose(
+  List<Medicine> medicines,
+  DateTime now, {
+  List<DoseLog> logs = const [],
+}) {
   NextDose? best;
   for (final m in medicines) {
-    if (!m.active || m.timesOfDay.isEmpty) continue;
-    final startDay =
-        DateTime(m.startDate.year, m.startDate.month, m.startDate.day);
-    final endDay = m.endDate == null
-        ? null
-        : DateTime(m.endDate!.year, m.endDate!.month, m.endDate!.day);
-    for (var offset = 0; offset < 2; offset++) {
+    for (var offset = -1; offset < 2; offset++) {
       final day = DateTime(now.year, now.month, now.day + offset);
-      if (day.isBefore(startDay)) continue;
-      if (endDay != null && day.isAfter(endDay)) continue;
-      for (final hhmm in m.timesOfDay) {
-        final parts = hhmm.split(':');
-        if (parts.length != 2) continue;
-        final h = int.tryParse(parts[0]);
-        final min = int.tryParse(parts[1]);
-        if (h == null || min == null) continue;
-        final t = DateTime(day.year, day.month, day.day, h, min);
-        if (!t.isAfter(now)) continue;
+      for (final t in dosesOnDay(m, day)) {
+        if (!t.isAfter(now)) {
+          if (!now.isBefore(t.add(doseDueGrace))) continue;
+          if (doseLogStateFor(logs, m.id, t) != DoseLogState.none) continue;
+        }
         if (best == null || t.isBefore(best.time)) best = NextDose(m, t);
       }
     }
@@ -43,34 +50,111 @@ NextDose? computeNextDose(List<Medicine> medicines, DateTime now) {
   return best;
 }
 
-final nextDoseProvider = StreamProvider<NextDose?>((ref) {
-  final now = ref.watch(homeClockProvider)();
-  return ref
+final _activeMedicinesProvider = StreamProvider<List<Medicine>>(
+  (ref) => ref
       .watch(medicinesRepositoryProvider)
-      .watchActive(now)
-      .map((list) => computeNextDose(list, now));
-});
+      .watchActive(ref.watch(todayProvider)),
+);
 
-final nextAppointmentProvider = StreamProvider<Appointment?>((ref) {
-  final now = ref.watch(homeClockProvider)();
-  return ref
+/// Appointments from today on; callers drop the ones already past.
+final _appointmentsFromTodayProvider = StreamProvider<List<Appointment>>(
+  (ref) => ref
       .watch(appointmentsRepositoryProvider)
-      .watchUpcoming(now)
-      .map((l) => l.isEmpty ? null : l.first);
-});
+      .watchUpcoming(ref.watch(todayProvider)),
+);
 
-final upcomingAppointmentsProvider = StreamProvider<List<Appointment>>((ref) {
-  final now = ref.watch(homeClockProvider)();
+/// Dose logs from 6 days ago to the end of tomorrow: covers the next dose
+/// (today or tomorrow) and the 7-day "Your week" card.
+final _homeDoseLogsProvider = StreamProvider<List<DoseLog>>((ref) {
+  final today = ref.watch(todayProvider);
   return ref
-      .watch(appointmentsRepositoryProvider)
-      .watchUpcoming(now)
-      .map((l) => l.take(2).toList());
+      .watch(historyRepositoryProvider)
+      .watchLogsBetween(
+        DateTime(today.year, today.month, today.day - 6),
+        DateTime(today.year, today.month, today.day + 2),
+      );
 });
 
-final recentRecordsProvider = StreamProvider<List<Record>>((ref) => ref
-    .watch(recordsRepositoryProvider)
-    .watchAll()
-    .map((l) => l.take(3).toList()));
+/// What is already logged for one dose slot.
+enum DoseLogState { none, taken, skipped }
+
+/// The stored log state for [medicineId] at [scheduled].
+DoseLogState doseLogStateFor(
+  List<DoseLog> logs,
+  int medicineId,
+  DateTime scheduled,
+) {
+  for (final l in logs) {
+    if (l.medicineId != medicineId ||
+        !l.scheduledAt.isAtSameMomentAs(scheduled)) {
+      continue;
+    }
+    if (l.takenAt != null) return DoseLogState.taken;
+    if (l.skippedAt != null) return DoseLogState.skipped;
+  }
+  return DoseLogState.none;
+}
+
+/// Recomputed every minute from [nowProvider]; the query only re-runs daily.
+/// Waits for the dose logs too, so a dose already logged never flashes up as
+/// due.
+final nextDoseProvider = Provider<AsyncValue<NextDose?>>((ref) {
+  final now = ref.watch(nowProvider);
+  final logs = ref.watch(_homeDoseLogsProvider);
+  if (logs.isLoading && !logs.hasValue) return const AsyncLoading();
+  return ref
+      .watch(_activeMedicinesProvider)
+      .whenData(
+        (list) => computeNextDose(list, now, logs: logs.value ?? const []),
+      );
+});
+
+/// Logged state of the next dose, read from the database so it survives an
+/// app restart.
+final nextDoseLogStateProvider = Provider<DoseLogState>((ref) {
+  final dose = ref.watch(nextDoseProvider).value;
+  final logs = ref.watch(_homeDoseLogsProvider).value;
+  if (dose == null || logs == null) return DoseLogState.none;
+  return doseLogStateFor(logs, dose.medicine.id, dose.time);
+});
+
+final _allMedicinesProvider = StreamProvider<List<Medicine>>(
+  (ref) => ref.watch(medicinesRepositoryProvider).watchAll(),
+);
+
+/// Adherence over the last 7 days, or null while loading or when there are
+/// no medicines at all (the card is hidden then).
+final weekAdherenceProvider = Provider<AdherenceSummary?>((ref) {
+  final meds = ref.watch(_allMedicinesProvider).value;
+  final logs = ref.watch(_homeDoseLogsProvider).value;
+  if (meds == null || logs == null || meds.isEmpty) return null;
+  return adherenceSummary(
+    medicines: meds,
+    logs: logs,
+    now: ref.watch(nowProvider),
+    days: 7,
+  );
+});
+
+List<Appointment> _upcoming(List<Appointment> l, DateTime now) =>
+    l.where((a) => !a.scheduledAt.isBefore(now)).toList();
+
+final upcomingAppointmentsProvider = Provider<AsyncValue<List<Appointment>>>((
+  ref,
+) {
+  final now = ref.watch(nowProvider);
+  return ref
+      .watch(_appointmentsFromTodayProvider)
+      .whenData((l) => _upcoming(l, now).take(2).toList());
+});
+
+final recentRecordsProvider = StreamProvider<List<Record>>(
+  (ref) => ref
+      .watch(recordsRepositoryProvider)
+      .watchAll()
+      .map((l) => l.take(3).toList()),
+);
 
 final homeProfileProvider = StreamProvider<Profile?>(
-    (ref) => ref.watch(profileRepositoryProvider).watch());
+  (ref) => ref.watch(profileRepositoryProvider).watch(),
+);

@@ -191,8 +191,10 @@ ThemeData buildTheme(Brightness brightness) {
       filled: true,
       fillColor: c.surfaceMuted,
       isDense: true,
-      contentPadding:
-          const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 14,
+        vertical: 12,
+      ),
       hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
       labelStyle: MuiedType.body.copyWith(color: c.inkMuted),
       floatingLabelStyle: MuiedType.label.copyWith(color: c.primary),
@@ -213,8 +215,9 @@ ThemeData buildTheme(Brightness brightness) {
       iconColor: c.inkMuted,
       textColor: c.ink,
       tileColor: Colors.transparent,
-      contentPadding:
-          const EdgeInsetsDirectional.symmetric(horizontal: Space.screen),
+      contentPadding: const EdgeInsetsDirectional.symmetric(
+        horizontal: Space.screen,
+      ),
       horizontalTitleGap: Space.m,
       minVerticalPadding: Space.m,
       titleTextStyle: MuiedType.body.copyWith(
@@ -280,7 +283,8 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       side: BorderSide(color: c.inkMuted, width: 1.5),
       fillColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.primary : Colors.transparent,
+        (s) =>
+            s.contains(WidgetState.selected) ? c.primary : Colors.transparent,
       ),
       checkColor: WidgetStatePropertyAll(c.onPrimary),
     ),
@@ -320,7 +324,10 @@ ThemeData buildTheme(Brightness brightness) {
       showCheckmark: false,
       labelStyle: MuiedType.label.copyWith(color: c.ink),
       secondaryLabelStyle: MuiedType.label.copyWith(color: c.ink),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 6, vertical: 6),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 6,
+        vertical: 6,
+      ),
       iconTheme: IconThemeData(color: c.inkMuted, size: 18),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -356,10 +363,12 @@ ThemeData buildTheme(Brightness brightness) {
         elevation: noOverlayElevation,
         backgroundColor: WidgetStatePropertyAll(c.surface),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.control),
-          side: BorderSide(color: c.line),
-        )),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.control),
+            side: BorderSide(color: c.line),
+          ),
+        ),
       ),
     ),
     datePickerTheme: DatePickerThemeData(

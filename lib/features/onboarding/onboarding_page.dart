@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/settings.dart';
 import '../../l10n/l10n.dart';
+import '../../ui/buttons.dart';
 import '../../ui/tokens.dart';
 import '../profile/profile_page.dart';
-import 'onboarding_strings.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -35,14 +35,25 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final s = OnboardingStrings.of(context);
     final c = MuiedColors.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
 
     final (title, body, art) = switch (_step) {
-      0 => (s.step1Title, s.step1Body, _OnboardingArt.records),
-      1 => (s.step2Title, s.step2Body, _OnboardingArt.phone),
-      _ => (s.step3Title, s.step3Body, _OnboardingArt.check),
+      0 => (
+        l.onboardingStep1Title,
+        l.onboardingStep1Body,
+        _OnboardingArt.records,
+      ),
+      1 => (
+        l.onboardingStep2Title,
+        l.onboardingStep2Body,
+        _OnboardingArt.phone,
+      ),
+      _ => (
+        l.onboardingStep3Title,
+        l.onboardingStep3Body,
+        _OnboardingArt.check,
+      ),
     };
 
     return Scaffold(
@@ -56,7 +67,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
-                      Space.screen, Space.xxl, Space.screen, Space.l),
+                    Space.screen,
+                    Space.xxl,
+                    Space.screen,
+                    Space.l,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -69,13 +84,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               key: ValueKey(_step),
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(title,
-                                    style: MuiedType.title
-                                        .copyWith(color: c.ink)),
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    title,
+                                    style: MuiedType.title.copyWith(
+                                      color: c.ink,
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: Space.s),
-                                Text(body,
-                                    style: MuiedType.body
-                                        .copyWith(color: c.inkMuted)),
+                                Text(
+                                  body,
+                                  style: MuiedType.body.copyWith(
+                                    color: c.inkMuted,
+                                  ),
+                                ),
                                 if (_last) ...[
                                   const SizedBox(height: Space.xl),
                                   _CheckRow(
@@ -103,29 +127,38 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       Row(
                         children: [
                           Semantics(
-                            label: s.progress(_step + 1, _steps),
+                            label: l.onboardingProgress(_step + 1, _steps),
                             child: _ProgressDots(count: _steps, index: _step),
                           ),
                           const Spacer(),
                           if (_step > 0)
-                            GestureDetector(
-                              onTap: () => setState(() => _step--),
-                              behavior: HitTestBehavior.opaque,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                    minHeight: 44, minWidth: 44),
-                                child: Center(
-                                  child: Text(s.back,
+                            Semantics(
+                              container: true,
+                              button: true,
+                              child: GestureDetector(
+                                onTap: () => setState(() => _step--),
+                                behavior: HitTestBehavior.opaque,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                    minWidth: 48,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      l.onboardingBack,
                                       style: MuiedType.label.copyWith(
-                                          color: c.inkMuted,
-                                          fontWeight: FontWeight.w600)),
+                                        color: c.inkMuted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           const SizedBox(width: Space.m),
                           _OnboardingButton(
                             key: const Key('continueButton'),
-                            label: _last ? l.continueLabel : s.next,
+                            label: _last ? l.continueLabel : l.onboardingNext,
                             onPressed: _canContinue ? _go : null,
                           ),
                         ],
@@ -165,24 +198,34 @@ class _OnboardingBand extends StatelessWidget {
           height: 220,
           child: Stack(
             children: [
-              Positioned.fill(
-                child: CustomPaint(painter: _BandLinesPainter()),
-              ),
+              Positioned.fill(child: CustomPaint(painter: _BandLinesPainter())),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(
-                    Space.screen, Space.xl, Space.screen, Space.x3),
+                  Space.screen,
+                  Space.xl,
+                  Space.screen,
+                  Space.x3,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(children: [
-                      const SizedBox(
-                          width: 36, height: 36, child: _MarkIcon()),
-                      const SizedBox(width: Space.m),
-                      Text(appName,
-                          style: MuiedType.headline
-                              .copyWith(color: Colors.white)),
-                    ]),
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: _MarkIcon(),
+                        ),
+                        const SizedBox(width: Space.m),
+                        Text(
+                          appName,
+                          style: MuiedType.headline.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
                     AnimatedSwitcher(
                       duration: Motion.fast,
                       child: SizedBox(
@@ -213,7 +256,11 @@ class _BandLinesPainter extends CustomPainter {
     for (var i = 0; i < 5; i++) {
       final y = 36.0 + i * 34;
       final x = size.width * 0.5;
-      canvas.drawLine(Offset(x, y), Offset(x + size.width * (i == 4 ? 0.2 : 0.38), y), p);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + size.width * (i == 4 ? 0.2 : 0.38), y),
+        p,
+      );
     }
   }
 
@@ -245,32 +292,51 @@ class _ArtPainter extends CustomPainter {
       case null:
       case _OnboardingArt.records:
         final doc = RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.18, w * 0.08, w * 0.58, w * 0.84),
-            Radius.circular(w * 0.1));
+          Rect.fromLTWH(w * 0.18, w * 0.08, w * 0.58, w * 0.84),
+          Radius.circular(w * 0.1),
+        );
         canvas.drawRRect(doc, stroke);
-        canvas.drawLine(Offset(w * 0.32, w * 0.4), Offset(w * 0.62, w * 0.4), stroke);
-        canvas.drawLine(Offset(w * 0.32, w * 0.56), Offset(w * 0.55, w * 0.56), stroke);
+        canvas.drawLine(
+          Offset(w * 0.32, w * 0.4),
+          Offset(w * 0.62, w * 0.4),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(w * 0.32, w * 0.56),
+          Offset(w * 0.55, w * 0.56),
+          stroke,
+        );
         // paperclip
         final clip = Path()
           ..moveTo(w * 0.62, w * 0.02)
           ..lineTo(w * 0.62, w * 0.3)
-          ..arcToPoint(Offset(w * 0.82, w * 0.3),
-              radius: Radius.circular(w * 0.1))
+          ..arcToPoint(
+            Offset(w * 0.82, w * 0.3),
+            radius: Radius.circular(w * 0.1),
+          )
           ..lineTo(w * 0.82, w * 0.12);
         canvas.drawPath(clip, stroke..strokeWidth = w * 0.04);
       case _OnboardingArt.phone:
         final ph = RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.26, w * 0.06, w * 0.48, w * 0.88),
-            Radius.circular(w * 0.1));
+          Rect.fromLTWH(w * 0.26, w * 0.06, w * 0.48, w * 0.88),
+          Radius.circular(w * 0.1),
+        );
         canvas.drawRRect(ph, stroke);
         // lock
         canvas.drawRRect(
-            RRect.fromRectAndRadius(
-                Rect.fromLTWH(w * 0.4, w * 0.48, w * 0.2, w * 0.17),
-                Radius.circular(w * 0.03)),
-            stroke);
-        canvas.drawArc(Rect.fromLTWH(w * 0.43, w * 0.33, w * 0.14, w * 0.2),
-            3.14159, 3.14159, false, stroke);
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.4, w * 0.48, w * 0.2, w * 0.17),
+            Radius.circular(w * 0.03),
+          ),
+          stroke,
+        );
+        canvas.drawArc(
+          Rect.fromLTWH(w * 0.43, w * 0.33, w * 0.14, w * 0.2),
+          3.14159,
+          3.14159,
+          false,
+          stroke,
+        );
       case _OnboardingArt.check:
         canvas.drawCircle(Offset(w / 2, w / 2), w * 0.4, stroke);
         final tick = Path()
@@ -296,8 +362,9 @@ class _OnboardingSheet extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: c.background,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(Radii.hero)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Radii.hero),
+        ),
       ),
       child: child,
     );
@@ -332,8 +399,11 @@ class _ProgressDots extends StatelessWidget {
 }
 
 class _OnboardingButton extends StatelessWidget {
-  const _OnboardingButton(
-      {super.key, required this.label, required this.onPressed});
+  const _OnboardingButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
   final String label;
   final VoidCallback? onPressed;
 
@@ -343,26 +413,39 @@ class _OnboardingButton extends StatelessWidget {
     final enabled = onPressed != null;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 120),
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.xl),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: enabled ? c.primary : c.surfaceMuted,
-            borderRadius: BorderRadius.circular(Radii.control),
-          ),
-          child: Text(label,
-              style: MuiedType.label.copyWith(
+        // 48dp tap target around the 44dp button.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: Motion.fast,
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 120),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: Space.xl,
+              ),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: enabled ? c.primary : c.surfaceMuted,
+                borderRadius: BorderRadius.circular(Radii.control),
+              ),
+              child: Text(
+                label,
+                style: MuiedType.label.copyWith(
                   fontWeight: FontWeight.w600,
                   color: enabled
                       ? (dark ? c.background : Colors.white)
-                      : c.inkMuted)),
+                      : c.inkMuted,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -370,11 +453,12 @@ class _OnboardingButton extends StatelessWidget {
 }
 
 class _CheckRow extends StatelessWidget {
-  const _CheckRow(
-      {super.key,
-      required this.label,
-      required this.value,
-      required this.onChanged});
+  const _CheckRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -383,9 +467,13 @@ class _CheckRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // The label is read once, with the checked state.
     return Semantics(
+      container: true,
       checked: value,
       label: label,
+      excludeSemantics: true,
+      onTap: () => onChanged(!value),
       child: GestureDetector(
         onTap: () => onChanged(!value),
         behavior: HitTestBehavior.opaque,
@@ -404,14 +492,19 @@ class _CheckRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: value
-                    ? Icon(Icons.check,
-                        size: 16, color: dark ? c.background : Colors.white)
+                    ? Icon(
+                        Icons.check,
+                        size: 16,
+                        color: dark ? c.background : Colors.white,
+                      )
                     : null,
               ),
               const SizedBox(width: Space.m),
               Expanded(
-                child: Text(label,
-                    style: MuiedType.body.copyWith(color: c.ink)),
+                child: Text(
+                  label,
+                  style: MuiedType.body.copyWith(color: c.ink),
+                ),
               ),
             ],
           ),
@@ -421,7 +514,8 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-/// Profile setup step of onboarding; saving or skipping finishes onboarding.
+/// Profile setup step of onboarding. Saving or skipping finishes onboarding
+/// and moves on to [FirstMedicinePage].
 class ProfileSetupPage extends ConsumerWidget {
   const ProfileSetupPage({super.key});
 
@@ -430,7 +524,7 @@ class ProfileSetupPage extends ConsumerWidget {
     final l = context.l10n;
     Future<void> finish() async {
       await ref.read(settingsProvider.notifier).completeOnboarding();
-      if (context.mounted) context.go('/home');
+      if (context.mounted) context.go(FirstMedicinePage.path);
     }
 
     return Scaffold(
@@ -439,12 +533,90 @@ class ProfileSetupPage extends ConsumerWidget {
         actions: [
           TextButton(
             key: const Key('skipButton'),
+            // On the band, not in the primary color it would vanish into.
+            style: TextButton.styleFrom(
+              foregroundColor: MuiedColors.of(context).onBand,
+            ),
             onPressed: finish,
             child: Text(l.skip),
           ),
         ],
       ),
       body: ProfileForm(hint: l.profileSetupHint, onSaved: finish),
+    );
+  }
+}
+
+/// Last onboarding step: offers to add the first medicine right away.
+/// Onboarding is already complete here, so both actions leave onboarding.
+class FirstMedicinePage extends StatelessWidget {
+  const FirstMedicinePage({super.key});
+
+  static const path = '/onboarding/medicine';
+  static const medicineFormPath = '/reminders/medicine/new';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final c = MuiedColors.of(context);
+    return Scaffold(
+      backgroundColor: c.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.screen,
+            Space.xxl,
+            Space.screen,
+            Space.l,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.medication_outlined,
+                        size: 48,
+                        color: c.primary,
+                      ),
+                      const SizedBox(height: Space.xl),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l.onboardingFirstMedicineTitle,
+                          style: MuiedType.title.copyWith(color: c.ink),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s),
+                      Text(
+                        l.onboardingFirstMedicineBody,
+                        style: MuiedType.body.copyWith(color: c.inkMuted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.l),
+              PrimaryButton(
+                key: const Key('addFirstMedicineButton'),
+                label: l.onboardingAddFirstMedicine,
+                expand: true,
+                onPressed: () => context.go(medicineFormPath),
+              ),
+              const SizedBox(height: Space.s),
+              SecondaryButton(
+                key: const Key('laterButton'),
+                label: l.onboardingLater,
+                expand: true,
+                onPressed: () => context.go('/home'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

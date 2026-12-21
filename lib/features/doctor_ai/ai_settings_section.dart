@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
-import 'doctor_ai_strings.dart';
+import 'ai_consent.dart';
+import 'ai_consent_sheet.dart';
+import 'doctor_ai_text.dart';
 
 class AiSettingsSection extends ConsumerStatefulWidget {
-  const AiSettingsSection({super.key});
+  const AiSettingsSection({super.key, this.showConsent = true});
+
+  /// Settings shows the consent switch under Privacy instead.
+  final bool showConsent;
 
   @override
   ConsumerState<AiSettingsSection> createState() => _AiSettingsSectionState();
@@ -43,22 +49,35 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
         .read(aiConfigProvider.notifier)
         .save(_endpoint.text, _model.text, apiKey: _key.text);
     if (!mounted) return;
-    setState(() => _status = DoctorAiStrings.of(context).saved);
+    setState(() => _status = context.l10n.doctorAiSaved);
   }
 
   Future<void> _removeKey() async {
     await ref.read(aiConfigProvider.notifier).removeKey();
     if (!mounted) return;
     _key.clear();
-    setState(() => _status = DoctorAiStrings.of(context).keyRemoved);
+    setState(() => _status = context.l10n.doctorAiKeyRemoved);
+  }
+
+  Future<void> _setConsent(bool on) async {
+    if (on) {
+      final endpoint = _endpoint.text.trim().isEmpty
+          ? defaultAiEndpoint
+          : _endpoint.text.trim();
+      await showAiConsentSheet(context, ref, endpoint);
+      return;
+    }
+    await ref.read(aiConsentProvider.notifier).withdraw();
+    if (!mounted) return;
+    setState(() => _status = context.l10n.doctorAiConsentWithdrawn);
   }
 
   Future<void> _test() async {
-    final s = DoctorAiStrings.of(context);
+    final s = context.l10n;
     final endpoint = _endpoint.text.trim();
     if (endpoint.isEmpty ||
         (isOpenRouter(endpoint) && _key.text.trim().isEmpty)) {
-      setState(() => _status = s.notConfigured);
+      setState(() => _status = s.doctorAiNotConfigured);
       return;
     }
     setState(() {
@@ -77,15 +96,13 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
         apiKey: _key.text,
       );
       await client.chat(const [ChatMessage('user', 'ping')]).toList();
-      result = s.connectionOk;
+      result = s.doctorAiConnectionOk;
     } on AiException catch (e) {
-      result =
-          e.message == AiException.invalidKey ||
-              e.message == AiException.rateLimited
-          ? s.errorFor(e.message)
-          : s.connectionFailed;
+      result = AiException.friendly.contains(e.message)
+          ? s.doctorAiErrorFor(e.message)
+          : s.doctorAiConnectionFailed;
     } catch (_) {
-      result = s.connectionFailed;
+      result = s.doctorAiConnectionFailed;
     }
     if (!mounted) return;
     setState(() {
@@ -96,8 +113,9 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final s = DoctorAiStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
+    final consentAt = ref.watch(aiConsentProvider);
     InputDecoration deco(String label, [String? hint]) => InputDecoration(
       labelText: label,
       hintText: hint,
@@ -125,9 +143,9 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
           autocorrect: false,
           enableSuggestions: false,
           textDirection: TextDirection.ltr,
-          decoration: deco(s.apiKey, 'sk-or-v1-...').copyWith(
+          decoration: deco(s.doctorAiApiKey, 'sk-or-v1-...').copyWith(
             suffixIcon: IconButton(
-              tooltip: _showKey ? s.hideKey : s.showKey,
+              tooltip: _showKey ? s.doctorAiHideKey : s.doctorAiShowKey,
               icon: Icon(
                 _showKey
                     ? Icons.visibility_off_outlined
@@ -144,11 +162,10 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
               foregroundColor: c.danger,
               minimumSize: const Size(0, 36),
               padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               textStyle: btnText,
             ),
             onPressed: _removeKey,
-            child: Text(s.removeKey),
+            child: Text(s.doctorAiRemoveKey),
           ),
         ),
         Material(
@@ -159,7 +176,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
               tilePadding: EdgeInsets.zero,
               childrenPadding: EdgeInsets.zero,
               title: Text(
-                s.advanced,
+                s.doctorAiAdvanced,
                 style: MuiedType.label.copyWith(
                   color: c.ink,
                   fontWeight: FontWeight.w600,
@@ -169,7 +186,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    s.advancedHint,
+                    s.doctorAiAdvancedHint,
                     style: MuiedType.label.copyWith(color: c.inkMuted),
                   ),
                 ),
@@ -178,18 +195,40 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                   controller: _endpoint,
                   keyboardType: TextInputType.url,
                   textDirection: TextDirection.ltr,
-                  decoration: deco(s.endpoint, defaultAiEndpoint),
+                  decoration: deco(s.doctorAiEndpoint, defaultAiEndpoint),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _model,
                   textDirection: TextDirection.ltr,
-                  decoration: deco(s.model),
+                  decoration: deco(s.doctorAiModel),
                 ),
               ],
             ),
           ),
         ),
+        if (widget.showConsent)
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                s.doctorAiConsentSetting,
+                style: MuiedType.label.copyWith(
+                  color: c.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                consentAt == null
+                    ? s.doctorAiConsentNotGiven
+                    : s.doctorAiConsentGivenOn(consentAt),
+                style: MuiedType.label.copyWith(color: c.inkMuted),
+              ),
+              value: consentAt != null,
+              onChanged: _setConsent,
+            ),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -202,7 +241,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                 textStyle: btnText,
               ),
               onPressed: _save,
-              child: Text(s.save),
+              child: Text(s.doctorAiSave),
             ),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
@@ -212,7 +251,7 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
                 textStyle: btnText,
               ),
               onPressed: _testing ? null : _test,
-              child: Text(s.testConnection),
+              child: Text(s.doctorAiTestConnection),
             ),
           ],
         ),

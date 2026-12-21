@@ -41,10 +41,7 @@ class AppShell extends StatelessWidget {
             selectedIcon: Icons.chat_bubble_rounded,
             label: l.tabDoctor,
           ),
-          MuiedNavDestination(
-            icon: Icons.more_horiz_rounded,
-            label: l.tabMore,
-          ),
+          MuiedNavDestination(icon: Icons.more_horiz_rounded, label: l.tabMore),
         ],
       ),
     );

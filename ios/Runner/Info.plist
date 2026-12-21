@@ -6,6 +6,11 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ar</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Muied</string>
 	<key>CFBundleExecutable</key>
@@ -26,6 +31,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Muied uses the camera to photograph prescriptions and medical documents for your records.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Muied lets you pick photos of prescriptions and medical documents to attach to your records.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Muied uses Face ID to unlock the app when app lock is on.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

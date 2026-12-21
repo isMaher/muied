@@ -14,19 +14,19 @@ class FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Text(
-              label,
-              style: MuiedType.label.copyWith(color: context.colors.ink),
-            ),
-          ),
-          const SizedBox(height: 6),
-          child,
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(
+        child: Text(
+          label,
+          style: MuiedType.label.copyWith(color: context.colors.ink),
+        ),
+      ),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
 }
 
 /// Text field with the label above and a soft filled input. No floating
@@ -182,8 +182,10 @@ class LabeledTapField extends StatelessWidget {
                   helperText: helper,
                   enabled: enabled,
                   suffixIcon: icon == null ? null : Icon(icon, size: 18),
-                  suffixIconConstraints:
-                      const BoxConstraints(minWidth: 38, minHeight: 38),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 38,
+                    minHeight: 38,
+                  ),
                 ),
                 child: empty
                     ? null
@@ -286,20 +288,20 @@ class LabeledTimeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LabeledTapField(
-        label: label,
-        valueText: value?.format(context),
-        hint: hint ?? context.l10n.uiSelectTime,
-        icon: Icons.schedule,
-        errorText: errorText,
-        enabled: enabled,
-        onTap: () async {
-          final picked = await showTimePicker(
-            context: context,
-            initialTime: value ?? TimeOfDay.now(),
-          );
-          if (picked != null) onChanged(picked);
-        },
+    label: label,
+    valueText: value?.format(context),
+    hint: hint ?? context.l10n.uiSelectTime,
+    icon: Icons.schedule,
+    errorText: errorText,
+    enabled: enabled,
+    onTap: () async {
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: value ?? TimeOfDay.now(),
       );
+      if (picked != null) onChanged(picked);
+    },
+  );
 }
 
 /// Dropdown with the same look as the other fields. Fully controlled:

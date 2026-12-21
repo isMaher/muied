@@ -4,12 +4,21 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
+import '../../core/models/enums.dart';
+import '../../core/notifications/schedule.dart'
+    show allWeekdaysMask, parseTimeOfDay, weekdayBit;
+import '../../core/time/hijri.dart';
+import '../../core/time/now.dart';
+import '../../core/time/time_format.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/fit_words.dart';
 import '../../ui/tokens.dart';
 import 'countdown.dart';
+import 'data/medicines_repository.dart';
+import 'refill.dart';
 import 'reminders_providers.dart';
-import 'reminders_strings.dart';
 import 'reminders_sync.dart';
+import 'reminders_text.dart';
 import 'reminders_widgets.dart';
 
 /// A dose later than this after its time counts as missed.
@@ -19,7 +28,7 @@ class RemindersPage extends ConsumerWidget {
   const RemindersPage({super.key});
 
   Future<void> _add(BuildContext context) async {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -27,7 +36,9 @@ class RemindersPage extends ConsumerWidget {
       elevation: 0,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.section)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Radii.section),
+        ),
       ),
       sheetAnimationStyle: AnimationStyle(
         duration: Motion.sheet,
@@ -48,20 +59,20 @@ class RemindersPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: Space.l),
                 child: Text(
-                  s.chooseType,
+                  s.remindersChooseType,
                   style: MuiedType.headline.copyWith(color: c.ink),
                 ),
               ),
               RemSheetChoice(
                 icon: Icons.medication_outlined,
-                title: s.addMedicine,
-                subtitle: s.addMedicineHint,
+                title: s.remindersAddMedicine,
+                subtitle: s.remindersAddMedicineHint,
                 onTap: () => sheet.pop('medicine'),
               ),
               RemSheetChoice(
                 icon: Icons.event_outlined,
-                title: s.addAppointment,
-                subtitle: s.addAppointmentHint,
+                title: s.remindersAddAppointment,
+                subtitle: s.remindersAddAppointmentHint,
                 onTap: () => sheet.pop('appointment'),
               ),
             ],
@@ -76,17 +87,14 @@ class RemindersPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
-    final locale = Localizations.localeOf(context);
-    final ar = locale.languageCode == 'ar';
     final filter = ref.watch(reminderFilterProvider);
-    final now = ref.watch(reminderClockProvider)();
+    final now = ref.watch(nowProvider);
     final meds = ref.watch(medicinesStreamProvider).value ?? const <Medicine>[];
     final appts =
         ref.watch(appointmentsStreamProvider).value ?? const <Appointment>[];
     final doses = ref.watch(todayDosesProvider).value ?? const <DoseSlot>[];
-    final dateFmt = DateFormat.MMMd(locale.toString()).add_Hm();
 
     final showMeds = filter != ReminderFilter.appointments;
     final showAppts = filter != ReminderFilter.medicines;
@@ -109,11 +117,18 @@ class RemindersPage extends ConsumerWidget {
           icon: Icons.event_outlined,
           title: a.title,
           subtitle: [
-            dateFmt.format(a.scheduledAt),
+            dateWithHijri(
+              context,
+              ref,
+              a.scheduledAt,
+              formatDateTime(context, a.scheduledAt),
+            ),
             a.hospital,
           ].where((e) => e.isNotEmpty).join(' · '),
           trailing: RemCountdownPill(
-            isPast ? s.pastAppointment : appointmentChip(a, now, ar) ?? '',
+            isPast
+                ? s.remindersPastAppointment
+                : appointmentChip(a, now, s) ?? '',
             muted: isPast,
           ),
           onTap: () => context.push('/reminders/appointment/${a.id}'),
@@ -137,25 +152,42 @@ class RemindersPage extends ConsumerWidget {
                   Space.xl,
                 ),
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      s.title,
-                      style: MuiedType.display.copyWith(color: c.ink),
-                    ),
+                  // Wraps so large text moves History below the title
+                  // instead of breaking the title mid-word.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: FitWords(
+                          s.remindersTitle,
+                          style: MuiedType.display.copyWith(color: c.ink),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.push('/history'),
+                        icon: const Icon(Icons.insights_outlined, size: 20),
+                        label: Text(context.l10n.historyTitle),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: Space.l),
                   RemSegmentedFilter(
-                    labels: [s.all, s.medicines, s.appointments],
+                    labels: [
+                      s.remindersAll,
+                      s.remindersMedicines,
+                      s.remindersAppointments,
+                    ],
                     selected: ReminderFilter.values.indexOf(filter),
                     onChanged: (i) => ref
                         .read(reminderFilterProvider.notifier)
                         .set(ReminderFilter.values[i]),
                   ),
                   if (showMeds) ...[
-                    RemSectionHeader(s.today),
+                    RemSectionHeader(s.remindersToday),
                     if (doses.isEmpty)
-                      RemEmptyState(message: s.noDosesToday)
+                      RemEmptyState(message: s.remindersNoDosesToday)
                     else
                       for (var i = 0; i < doses.length; i++)
                         _DoseRow(
@@ -166,25 +198,25 @@ class RemindersPage extends ConsumerWidget {
                         ),
                   ],
                   if (showAppts) ...[
-                    RemSectionHeader(s.upcomingAppointments),
+                    RemSectionHeader(s.remindersUpcomingAppointments),
                     if (upcoming.isEmpty && past.isEmpty)
                       RemEmptyState(
-                        message: s.noAppointments,
+                        message: s.remindersNoAppointments,
                         icon: Icons.event_outlined,
                       )
                     else if (upcoming.isEmpty)
                       RemEmptyState(
-                        message: s.noAppointmentsUpcoming,
+                        message: s.remindersNoAppointmentsUpcoming,
                         icon: Icons.event_outlined,
                       ),
                     for (final a in upcoming) apptTile(a, isPast: false),
                     for (final a in past) apptTile(a, isPast: true),
                   ],
                   if (showMeds) ...[
-                    RemSectionHeader(s.myMedicines),
+                    RemSectionHeader(s.remindersMedicines),
                     if (sortedMeds.isEmpty)
                       RemEmptyState(
-                        message: s.noMedicines,
+                        message: s.remindersNoMedicines,
                         icon: Icons.medication_outlined,
                       ),
                     for (final m in sortedMeds)
@@ -195,11 +227,9 @@ class RemindersPage extends ConsumerWidget {
                             title: m.name,
                             subtitle: [
                               if (m.dose.isNotEmpty) m.dose,
-                              m.timesOfDay.join(' · '),
-                            ].join(' · '),
-                            trailing: m.active
-                                ? null
-                                : RemCountdownPill(s.inactive, muted: true),
+                              _scheduleLabel(context, s, m),
+                            ].where((e) => e.isNotEmpty).join(' · '),
+                            trailing: _medicineTrailing(context, ref, s, m),
                             onTap: () =>
                                 context.push('/reminders/medicine/${m.id}'),
                           ),
@@ -213,7 +243,7 @@ class RemindersPage extends ConsumerWidget {
             RemBottomActionBar(
               children: [
                 RemButton(
-                  label: s.newReminder,
+                  label: s.remindersNewReminder,
                   primary: true,
                   onPressed: () => _add(context),
                 ),
@@ -240,71 +270,109 @@ class _DoseRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RemindersStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final at = slot.scheduledAt;
-    final missed = !slot.taken && now.isAfter(at.add(_missedAfter));
-    final later = !slot.taken && at.isAfter(now.add(_missedAfter));
+    final missed = !slot.logged && now.isAfter(at.add(_missedAfter));
+    final later = !slot.logged && at.isAfter(now.add(_missedAfter));
     final dot = slot.taken
         ? c.success
+        : slot.skipped
+        ? c.inkMuted
         : missed
         ? c.danger
         : later
         ? c.line
         : c.primary;
+    final repo = ref.read(medicinesRepositoryProvider);
+    final id = slot.medicine.id;
+
+    void logged(String message) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: SnackBarAction(
+              label: s.remindersUndo,
+              onPressed: () => repo.clearDose(id, at),
+            ),
+          ),
+        );
+    }
 
     Widget status;
-    if (slot.taken) {
+    if (slot.logged) {
+      final color = slot.taken ? c.success : c.inkMuted;
       status = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 18, color: c.success),
+          Icon(slot.taken ? Icons.check : Icons.redo, size: 18, color: color),
           const SizedBox(width: Space.xs),
           Text(
-            s.takenDone,
+            slot.taken ? s.remindersTakenDone : s.remindersSkipped,
             style: MuiedType.label.copyWith(
               fontWeight: FontWeight.w600,
-              color: c.success,
+              color: color,
             ),
+          ),
+          RemTextAction(
+            label: s.remindersUndo,
+            onPressed: () => repo.clearDose(id, at),
           ),
         ],
       );
     } else if (later) {
       status = RemCountdownPill(
-        durationLeft(at.difference(now), ar),
+        durationLeft(at.difference(now), s),
         muted: true,
       );
     } else {
-      status = RemTextAction(
-        label: s.taken,
-        onPressed: () => ref
-            .read(medicinesRepositoryProvider)
-            .markTaken(
-              slot.medicine.id,
-              slot.scheduledAt,
-              ref.read(reminderClockProvider)(),
-            ),
+      status = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RemTextAction(
+            label: s.remindersSkip,
+            onPressed: () {
+              repo.markSkipped(id, at, ref.read(clockProvider)());
+              logged(s.remindersDoseSkippedSnack);
+            },
+          ),
+          RemTextAction(
+            label: s.remindersTaken,
+            onPressed: () {
+              ref
+                  .read(remindersSyncProvider)
+                  .markTaken(id, at, ref.read(clockProvider)());
+              logged(s.remindersDoseTakenSnack);
+            },
+          ),
+        ],
       );
     }
 
-    final subtitle = [
-      if (slot.medicine.dose.isNotEmpty) slot.medicine.dose,
-    ].join(' · ');
+    final subtitle = [if (slot.medicine.dose.isNotEmpty) slot.medicine.dose]
+        .join(' · ');
+    // With large text the status moves under the name so the name keeps
+    // its width and can wrap.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 52,
+            width: 64,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                hhmm(at),
-                style: MuiedType.number.copyWith(
-                  fontSize: 16,
-                  color: later ? c.inkMuted : c.ink,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatTime(context, at),
+                  style: MuiedType.number.copyWith(
+                    fontSize: 16,
+                    color: later ? c.inkMuted : c.ink,
+                  ),
                 ),
               ),
             ),
@@ -343,35 +411,135 @@ class _DoseRow extends ConsumerWidget {
                 children: [
                   Text(
                     slot.medicine.name,
-                    maxLines: 1,
+                    maxLines: stacked ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: MuiedType.body.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: slot.taken ? c.inkMuted : c.ink,
+                      color: slot.logged ? c.inkMuted : c.ink,
                     ),
                   ),
                   if (subtitle.isNotEmpty)
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: stacked ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: MuiedType.label.copyWith(color: c.inkMuted),
                     ),
                   if (missed)
                     Text(
-                      s.missed,
+                      s.remindersMissed,
                       style: MuiedType.caption.copyWith(
                         color: c.danger,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                  if (stacked)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: status,
+                    ),
                 ],
               ),
             ),
           ),
-          Align(alignment: AlignmentDirectional.centerEnd, child: status),
+          if (!stacked)
+            Align(alignment: AlignmentDirectional.centerEnd, child: status),
         ],
       ),
     );
   }
+}
+
+/// A stored "HH:mm" in the device's 12/24-hour style; raw when malformed.
+/// "Every 2 days · 08:00 · 20:00", "Sun, Wed · 08:00", "As needed".
+String _scheduleLabel(BuildContext context, AppLocalizations s, Medicine m) {
+  final times = m.timesOfDay.map((t) => _timeLabel(context, t)).join(' · ');
+  final String prefix;
+  switch (m.scheduleType) {
+    case ScheduleType.daily:
+      return times;
+    case ScheduleType.asNeeded:
+      return s.remindersScheduleType(ScheduleType.asNeeded);
+    case ScheduleType.everyNDays:
+      prefix = s.remindersEveryNDays(m.intervalDays ?? 1);
+    case ScheduleType.everyNHours:
+      prefix = s.remindersEveryNHours(m.intervalHours ?? 1);
+    case ScheduleType.weekdays:
+      final locale = Localizations.localeOf(context).toString();
+      final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+      final mask = m.weekdays ?? allWeekdaysMask;
+      prefix =
+          [
+                for (var i = 0; i < 7; i++)
+                  DateTime(
+                    2024,
+                    1,
+                    7 + (first + i) % 7,
+                  ), // 2024-01-07 is a Sunday
+              ]
+              .where((d) => mask & weekdayBit(d.weekday) != 0)
+              .map(DateFormat.E(locale).format)
+              .join(locale.startsWith('ar') ? '، ' : ', ');
+  }
+  return [prefix, times].where((e) => e.isNotEmpty).join(' · ');
+}
+
+/// Paused pill, "Refill soon" chip and the as-needed "Log dose" action.
+Widget? _medicineTrailing(
+  BuildContext context,
+  WidgetRef ref,
+  AppLocalizations s,
+  Medicine m,
+) {
+  if (!m.active) return RemCountdownPill(s.remindersInactive, muted: true);
+  final low = m.runningLow
+      ? RemCountdownPill(
+          context.l10n.refillSoon,
+          key: Key('refill-soon-${m.id}'),
+          urgent: true,
+        )
+      : null;
+  if (m.scheduleType != ScheduleType.asNeeded) return low;
+  final log = RemTextAction(
+    key: Key('log-dose-${m.id}'),
+    label: s.remindersLogDose,
+    onPressed: () => _logAsNeeded(context, ref, m),
+  );
+  if (low == null) return log;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [low, log],
+  );
+}
+
+/// As-needed medicines have no slots; each log is a taken dose at "now".
+Future<void> _logAsNeeded(
+  BuildContext context,
+  WidgetRef ref,
+  Medicine m,
+) async {
+  final s = context.l10n;
+  final repo = ref.read(medicinesRepositoryProvider);
+  final t = ref.read(clockProvider)();
+  final at = DateTime(t.year, t.month, t.day, t.hour, t.minute);
+  await ref.read(remindersSyncProvider).markTaken(m.id, at, t);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(s.remindersDoseLoggedSnack),
+        action: SnackBarAction(
+          label: s.remindersUndo,
+          onPressed: () => repo.clearDose(m.id, at),
+        ),
+      ),
+    );
+}
+
+String _timeLabel(BuildContext context, String hhmm) {
+  final t = parseTimeOfDay(hhmm);
+  if (t == null) return hhmm;
+  return formatTimeOfDay(context, TimeOfDay(hour: t.hour, minute: t.minute));
 }

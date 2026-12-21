@@ -37,7 +37,8 @@ class MuiedColors extends ThemeExtension<MuiedColors> {
     accentSoft: Color(0xFFE3F3F7),
     success: Color(0xFF2E8B57),
     warning: Color(0xFFC98A1B),
-    danger: Color(0xFFD9534F),
+    // WCAG AA: white on it 6.5:1, it on dangerSoft 5.6:1.
+    danger: Color(0xFFB3261E),
     dangerSoft: Color(0xFFFBE9E8),
   );
 
@@ -157,6 +158,9 @@ extension MuiedColorsDerived on MuiedColors {
 
   /// Text and icons on [band].
   Color get onBand => isDark ? ink : const Color(0xFFFFFFFF);
+
+  /// Text and icons on [accentSoft] (chips, tinted tags).
+  Color get onAccentSoft => isDark ? ink : primaryDeep;
 }
 
 extension MuiedThemeContext on BuildContext {

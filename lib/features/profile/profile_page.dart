@@ -1,15 +1,15 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/db/database.dart';
-import '../../core/db/providers.dart';
 import '../../core/models/enums.dart';
+import '../../core/text/split_items.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../more/more_kit.dart';
-import '../more/more_strings.dart';
+import 'data/profile_repository.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -35,8 +35,12 @@ class ProfilePage extends StatelessWidget {
 /// With [onCancel] the actions live in a bottom bar (Cancel + Save);
 /// without it a single Save button ends the form.
 class ProfileForm extends ConsumerStatefulWidget {
-  const ProfileForm(
-      {super.key, required this.onSaved, this.hint, this.onCancel});
+  const ProfileForm({
+    super.key,
+    required this.onSaved,
+    this.hint,
+    this.onCancel,
+  });
 
   final Future<void> Function() onSaved;
   final String? hint;
@@ -148,8 +152,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   InputDecoration _dec(BuildContext context, {String? hint}) {
     final c = MuiedColors.of(context);
     OutlineInputBorder border(Color col) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
-        borderSide: BorderSide(color: col));
+      borderRadius: BorderRadius.circular(Radii.control),
+      borderSide: BorderSide(color: col),
+    );
     return InputDecoration(
       hintText: hint,
       hintStyle: MuiedType.body.copyWith(color: c.inkMuted),
@@ -157,7 +162,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       fillColor: c.surface,
       isDense: true,
       contentPadding: const EdgeInsetsDirectional.symmetric(
-          horizontal: Space.m, vertical: 13),
+        horizontal: Space.m,
+        vertical: 13,
+      ),
       border: border(c.line),
       enabledBorder: border(c.line),
       focusedBorder: border(c.primary),
@@ -167,7 +174,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final m = MoreStrings.of(context);
+    final m = context.l10n;
     final c = MuiedColors.of(context);
     final inkStyle = MuiedType.body.copyWith(color: c.ink);
     const gap = SizedBox(height: Space.l);
@@ -175,185 +182,220 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     final localeName = Localizations.localeOf(context).toString();
 
     final saveButton = KitPrimaryButton(
-        key: const Key('saveProfileButton'), label: l.save, onPressed: _save);
+      key: const Key('saveProfileButton'),
+      label: l.save,
+      onPressed: _save,
+    );
 
     final list = ListView(
       padding: const EdgeInsetsDirectional.fromSTEB(
-          Space.screen, Space.xxl, Space.screen, Space.x3),
+        Space.screen,
+        Space.xxl,
+        Space.screen,
+        Space.x3,
+      ),
       children: [
         if (widget.hint != null) ...[
-          Text(widget.hint!,
-              style: MuiedType.body.copyWith(color: c.inkMuted)),
+          Text(widget.hint!, style: MuiedType.body.copyWith(color: c.inkMuted)),
           const SizedBox(height: Space.xxl),
         ],
-        _FormSection(title: m.basics, children: [
-          _Labeled(
-            l.profileName,
-            TextField(
-              key: const Key('nameField'),
-              controller: _name,
-              style: inkStyle,
-              textCapitalization: TextCapitalization.words,
-              decoration: _dec(context),
-            ),
-          ),
-          _Labeled(
-            l.profileBirthDate,
-            InkWell(
-              key: const Key('birthDateButton'),
-              borderRadius: BorderRadius.circular(Radii.control),
-              onTap: _pickDate,
-              child: InputDecorator(
-                decoration: _dec(context).copyWith(
-                    suffixIcon: Icon(Icons.calendar_today_outlined,
-                        size: 18, color: c.inkMuted)),
-                child: Text(
-                  _birthDate == null
-                      ? l.profileSelectDate
-                      : DateFormat.yMMMd(localeName).format(_birthDate!),
-                  style: _birthDate == null
-                      ? inkStyle.copyWith(color: c.inkMuted)
-                      : inkStyle,
-                ),
+        _FormSection(
+          title: m.profileBasics,
+          children: [
+            _Labeled(
+              l.profileName,
+              TextField(
+                key: const Key('nameField'),
+                controller: _name,
+                style: inkStyle,
+                textCapitalization: TextCapitalization.words,
+                decoration: _dec(context),
               ),
             ),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Labeled(
-                  l.profileBloodType,
-                  DropdownButtonFormField<BloodType>(
-                    key: const Key('bloodTypeField'),
-                    initialValue: _blood,
-                    isExpanded: true,
-                    style: inkStyle,
-                    dropdownColor: c.surface,
-                    borderRadius: BorderRadius.circular(Radii.control),
-                    decoration: _dec(context),
-                    items: [
-                      for (final b in BloodType.values)
-                        DropdownMenuItem(
-                          value: b,
-                          child: Text(
-                              b == BloodType.unknown ? l.bloodUnknown : b.label),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => _blood = v ?? _blood),
+            _Labeled(
+              l.profileBirthDate,
+              InkWell(
+                key: const Key('birthDateButton'),
+                borderRadius: BorderRadius.circular(Radii.control),
+                onTap: _pickDate,
+                child: InputDecorator(
+                  decoration: _dec(context).copyWith(
+                    suffixIcon: Icon(
+                      Icons.calendar_today_outlined,
+                      size: 18,
+                      color: c.inkMuted,
+                    ),
+                  ),
+                  child: Text(
+                    _birthDate == null
+                        ? l.profileSelectDate
+                        : DateFormat.yMMMd(localeName).format(_birthDate!),
+                    style: _birthDate == null
+                        ? inkStyle.copyWith(color: c.inkMuted)
+                        : inkStyle,
                   ),
                 ),
               ),
-              colGap,
-              Expanded(
-                child: _Labeled(
-                  l.profileSex,
-                  DropdownButtonFormField<Sex>(
-                    key: const Key('sexField'),
-                    initialValue: _sex,
-                    isExpanded: true,
-                    style: inkStyle,
-                    dropdownColor: c.surface,
-                    borderRadius: BorderRadius.circular(Radii.control),
-                    decoration: _dec(context),
-                    items: [
-                      for (final s in Sex.values)
-                        DropdownMenuItem(
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _Labeled(
+                    l.profileBloodType,
+                    DropdownButtonFormField<BloodType>(
+                      key: const Key('bloodTypeField'),
+                      initialValue: _blood,
+                      isExpanded: true,
+                      style: inkStyle,
+                      dropdownColor: c.surface,
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      decoration: _dec(context),
+                      items: [
+                        for (final b in BloodType.values)
+                          DropdownMenuItem(
+                            value: b,
+                            child: Text(
+                              b == BloodType.unknown ? l.bloodUnknown : b.label,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _blood = v ?? _blood),
+                    ),
+                  ),
+                ),
+                colGap,
+                Expanded(
+                  child: _Labeled(
+                    l.profileSex,
+                    DropdownButtonFormField<Sex>(
+                      key: const Key('sexField'),
+                      initialValue: _sex,
+                      isExpanded: true,
+                      style: inkStyle,
+                      dropdownColor: c.surface,
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      decoration: _dec(context),
+                      items: [
+                        for (final s in Sex.values)
+                          DropdownMenuItem(
                             value: s,
-                            child: Text(_sexLabel(s),
-                                overflow: TextOverflow.ellipsis)),
-                    ],
-                    onChanged: (v) => setState(() => _sex = v ?? _sex),
+                            child: Text(
+                              _sexLabel(s),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _sex = v ?? _sex),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ]),
-        gap,
-        _FormSection(title: m.body, children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Labeled(
-                  l.profileHeight,
-                  TextField(
-                    key: const Key('heightField'),
-                    controller: _height,
-                    style: inkStyle,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _dec(context),
-                  ),
-                ),
-              ),
-              colGap,
-              Expanded(
-                child: _Labeled(
-                  l.profileWeight,
-                  TextField(
-                    key: const Key('weightField'),
-                    controller: _weight,
-                    style: inkStyle,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _dec(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ]),
-        gap,
-        _FormSection(title: m.medical, children: [
-          _ChipField(
-            label: l.profileAllergies,
-            fieldKey: const Key('allergiesField'),
-            controller: _allergies,
-            items: _allergyItems,
-            decoration: _dec(context, hint: m.typeAndAdd),
-            addLabel: m.add,
-            emptyLabel: m.noneYet,
-            onChanged: () => setState(() {}),
-            onCommit: () => setState(() => _commit(_allergies, _allergyItems)),
-          ),
-          _ChipField(
-            label: l.profileConditions,
-            fieldKey: const Key('conditionsField'),
-            controller: _conditions,
-            items: _conditionItems,
-            decoration: _dec(context, hint: m.typeAndAdd),
-            addLabel: m.add,
-            emptyLabel: m.noneYet,
-            onChanged: () => setState(() {}),
-            onCommit: () =>
-                setState(() => _commit(_conditions, _conditionItems)),
-          ),
-        ]),
-        gap,
-        _FormSection(title: m.emergency, children: [
-          _Labeled(
-            l.profileContactName,
-            TextField(
-              key: const Key('contactNameField'),
-              controller: _contactName,
-              style: inkStyle,
-              textCapitalization: TextCapitalization.words,
-              decoration: _dec(context),
+              ],
             ),
-          ),
-          _Labeled(
-            l.profileContactPhone,
-            TextField(
-              key: const Key('contactPhoneField'),
-              controller: _contactPhone,
-              style: inkStyle,
-              keyboardType: TextInputType.phone,
-              decoration: _dec(context),
+          ],
+        ),
+        gap,
+        _FormSection(
+          title: m.profileBody,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _Labeled(
+                    l.profileHeight,
+                    TextField(
+                      key: const Key('heightField'),
+                      controller: _height,
+                      style: inkStyle,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: _dec(context),
+                    ),
+                  ),
+                ),
+                colGap,
+                Expanded(
+                  child: _Labeled(
+                    l.profileWeight,
+                    TextField(
+                      key: const Key('weightField'),
+                      controller: _weight,
+                      style: inkStyle,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: _dec(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ]),
+          ],
+        ),
+        gap,
+        _FormSection(
+          title: m.profileMedical,
+          children: [
+            _ChipField(
+              label: l.profileAllergies,
+              fieldKey: const Key('allergiesField'),
+              controller: _allergies,
+              items: _allergyItems,
+              decoration: _dec(context, hint: m.profileTypeAndAdd),
+              addLabel: m.profileAdd,
+              emptyLabel: m.profileNoneYet,
+              onChanged: () => setState(() {}),
+              onCommit: () =>
+                  setState(() => _commit(_allergies, _allergyItems)),
+            ),
+            _ChipField(
+              label: l.profileConditions,
+              fieldKey: const Key('conditionsField'),
+              controller: _conditions,
+              items: _conditionItems,
+              decoration: _dec(context, hint: m.profileTypeAndAdd),
+              addLabel: m.profileAdd,
+              emptyLabel: m.profileNoneYet,
+              onChanged: () => setState(() {}),
+              onCommit: () =>
+                  setState(() => _commit(_conditions, _conditionItems)),
+            ),
+          ],
+        ),
+        gap,
+        _FormSection(
+          title: m.profileEmergency,
+          children: [
+            _Labeled(
+              l.profileContactName,
+              TextField(
+                key: const Key('contactNameField'),
+                controller: _contactName,
+                style: inkStyle,
+                textCapitalization: TextCapitalization.words,
+                decoration: _dec(context),
+              ),
+            ),
+            _Labeled(
+              l.profileContactPhone,
+              TextField(
+                key: const Key('contactPhoneField'),
+                controller: _contactPhone,
+                style: inkStyle,
+                keyboardType: TextInputType.phone,
+                // Digits and "+" read left to right even in Arabic; keep
+                // the field aligned with the rest of the form.
+                textDirection: TextDirection.ltr,
+                textAlign: Directionality.of(context) == TextDirection.rtl
+                    ? TextAlign.right
+                    : TextAlign.left,
+                decoration: _dec(context),
+              ),
+            ),
+          ],
+        ),
         if (widget.onCancel == null) ...[
           const SizedBox(height: Space.xxl),
           saveButton,
@@ -365,13 +407,16 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     return Column(
       children: [
         Expanded(child: list),
-        KitBottomBar(children: [
-          KitSecondaryButton(
+        KitBottomBar(
+          children: [
+            KitSecondaryButton(
               key: const Key('cancelProfileButton'),
-              label: m.cancel,
-              onPressed: widget.onCancel),
-          saveButton,
-        ]),
+              label: m.profileCancel,
+              onPressed: widget.onCancel,
+            ),
+            saveButton,
+          ],
+        ),
       ],
     );
   }
@@ -388,7 +433,10 @@ class _FormSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+        Semantics(
+          header: true,
+          child: Text(title, style: MuiedType.headline.copyWith(color: c.ink)),
+        ),
         const SizedBox(height: Space.m),
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) const SizedBox(height: Space.m),
@@ -412,11 +460,15 @@ class _Labeled extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsetsDirectional.only(bottom: Space.xs + 2),
-          child: Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: MuiedType.label
-                  .copyWith(color: c.inkMuted, fontWeight: FontWeight.w600)),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: MuiedType.label.copyWith(
+              color: c.inkMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         child,
       ],
@@ -472,9 +524,11 @@ class _ChipField extends StatelessWidget {
                   minimumSize: const Size(48, 44),
                   foregroundColor: c.primary,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.control)),
-                  textStyle:
-                      MuiedType.label.copyWith(fontWeight: FontWeight.w600),
+                    borderRadius: BorderRadius.circular(Radii.control),
+                  ),
+                  textStyle: MuiedType.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 child: Text(addLabel),
               ),
@@ -482,42 +536,73 @@ class _ChipField extends StatelessWidget {
           ),
           const SizedBox(height: Space.s),
           if (items.isEmpty)
-            Text(emptyLabel,
-                style: MuiedType.label.copyWith(color: c.inkMuted))
+            Text(emptyLabel, style: MuiedType.label.copyWith(color: c.inkMuted))
           else
             Wrap(
               spacing: Space.s,
-              runSpacing: Space.s,
               children: [
                 for (final it in items)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(Radii.control),
+                  // Tapping a chip removes it: say so, and give it a 48dp
+                  // hit area around the 32dp chip.
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: context.l10n.a11yRemove(it),
+                    excludeSemantics: true,
                     onTap: () {
                       items.remove(it);
                       onChanged();
                     },
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                          Space.m, 6, Space.s, 6),
-                      decoration: BoxDecoration(
-                        color: c.accentSoft,
-                        borderRadius: BorderRadius.circular(Radii.control),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 220),
-                            child: Text(it,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: MuiedType.label.copyWith(
-                                    color: c.primaryDeep,
-                                    fontWeight: FontWeight.w600)),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Radii.control),
+                      onTap: () {
+                        items.remove(it);
+                        onChanged();
+                      },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              Space.m,
+                              6,
+                              Space.s,
+                              6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.accentSoft,
+                              borderRadius: BorderRadius.circular(
+                                Radii.control,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 220,
+                                  ),
+                                  child: Text(
+                                    it,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: MuiedType.label.copyWith(
+                                      color: c.onAccentSoft,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: Space.xs),
+                                Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: c.onAccentSoft,
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: Space.xs),
-                          Icon(Icons.close, size: 14, color: c.primaryDeep),
-                        ],
+                        ),
                       ),
                     ),
                   ),

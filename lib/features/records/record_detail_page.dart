@@ -1,15 +1,18 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/database.dart';
+import '../../core/time/hijri.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'data/attachment_picker.dart';
 import 'data/attachment_store.dart';
+import 'record_dates.dart';
+import 'record_type_label.dart';
 import 'records_controller.dart';
-import 'records_strings.dart';
 import 'widgets/records_ui.dart';
 
 class RecordDetailPage extends ConsumerWidget {
@@ -18,7 +21,7 @@ class RecordDetailPage extends ConsumerWidget {
   final int recordId;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -26,21 +29,30 @@ class RecordDetailPage extends ConsumerWidget {
         backgroundColor: c.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.section)),
-        title: Text(s.deleteTitle,
-            style: MuiedType.headline.copyWith(color: c.ink)),
-        content: Text(s.deleteBody,
-            style: MuiedType.body.copyWith(color: c.inkMuted)),
+          borderRadius: BorderRadius.circular(Radii.section),
+        ),
+        title: Text(
+          s.recordsDeleteTitle,
+          style: MuiedType.headline.copyWith(color: c.ink),
+        ),
+        content: Text(
+          s.recordsDeleteBody,
+          style: MuiedType.body.copyWith(color: c.inkMuted),
+        ),
         actionsPadding: const EdgeInsetsDirectional.fromSTEB(
-            Space.xl, 0, Space.xl, Space.l),
+          Space.xl,
+          0,
+          Space.xl,
+          Space.l,
+        ),
         actions: [
           ThinButton(
-            label: s.cancel,
+            label: s.recordsCancel,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
           ThinButton(
             key: const ValueKey('confirm-delete'),
-            label: s.delete,
+            label: s.recordsDelete,
             kind: ThinButtonKind.primary,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
@@ -52,12 +64,45 @@ class RecordDetailPage extends ConsumerWidget {
     if (context.mounted) context.pop();
   }
 
-  Future<void> _preview(
-      BuildContext context, WidgetRef ref, Attachment a) async {
+  Future<void> _open(BuildContext context, WidgetRef ref, Attachment a) async {
+    if (isImageMime(a.mimeType)) return _preview(context, ref, a);
+    final s = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
     final store = ref.read(attachmentStoreProvider);
-    final file = await store.resolve(a.filePath);
+    final opener = ref.read(attachmentOpenerProvider);
+    final name = a.originalName.isEmpty ? a.filePath : a.originalName;
+    try {
+      // Stored files are encrypted: decrypt to a temp file for the viewer,
+      // then remove it.
+      final file = await store.openTemp(a.filePath, name);
+      try {
+        await opener(file, name);
+      } finally {
+        await store.releaseTemp(file);
+      }
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.recordsFileUnavailable)));
+    }
+  }
+
+  Future<void> _preview(
+    BuildContext context,
+    WidgetRef ref,
+    Attachment a,
+  ) async {
+    final store = ref.read(attachmentStoreProvider);
+    Uint8List bytes;
+    try {
+      bytes = await store.readBytes(a.filePath);
+    } catch (_) {
+      // Missing or unreadable: the image's errorBuilder shows the message.
+      bytes = Uint8List(0);
+    }
     if (!context.mounted) return;
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
+    // Decode at screen size (x2 for zoom) instead of full camera resolution.
+    final mq = MediaQuery.of(context);
+    final cacheWidth = (mq.size.width * mq.devicePixelRatio * 2).round();
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
@@ -67,12 +112,17 @@ class RecordDetailPage extends ConsumerWidget {
           children: [
             Positioned.fill(
               child: InteractiveViewer(
-                child: Image.file(
-                  file,
+                child: Image.memory(
+                  bytes,
+                  key: const ValueKey('image-preview-image'),
                   fit: BoxFit.contain,
+                  cacheWidth: cacheWidth > 0 ? cacheWidth : null,
                   errorBuilder: (_, _, _) => Center(
-                      child: Text(s.imageUnavailable,
-                          style: const TextStyle(color: Colors.white))),
+                    child: Text(
+                      s.recordsImageUnavailable,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -81,7 +131,7 @@ class RecordDetailPage extends ConsumerWidget {
               end: 8,
               child: SafeArea(
                 child: IconButton(
-                  tooltip: s.close,
+                  tooltip: s.recordsClose,
                   color: Colors.white,
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(ctx).pop(),
@@ -96,7 +146,7 @@ class RecordDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = RecordsStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final record = ref.watch(recordProvider(recordId));
     final attachments =
@@ -106,79 +156,91 @@ class RecordDetailPage extends ConsumerWidget {
     final sections = r == null
         ? const <(String, String)>[]
         : [
-            (s.complaint, r.complaint),
-            (s.investigations, r.investigations),
-            (s.diagnosis, r.diagnosis),
-            (s.medication, r.medication),
-            (s.notes, r.notes),
-          ]
-            .where((e) => e.$2 != null && e.$2!.trim().isNotEmpty)
-            .map((e) => (e.$1, e.$2!.trim()))
-            .toList();
+                (s.recordsComplaint, r.complaint),
+                (s.recordsInvestigations, r.investigations),
+                (s.recordsDiagnosis, r.diagnosis),
+                (s.recordsMedication, r.medication),
+                (s.recordsNotes, r.notes),
+              ]
+              .where((e) => e.$2 != null && e.$2!.trim().isNotEmpty)
+              .map((e) => (e.$1, e.$2!.trim()))
+              .toList();
 
     return RecordsCompactHeader(
-      title: r == null ? s.title : s.typeLabel(r.type),
+      title: r == null ? s.recordsTitle : s.recordType(r.type),
       showBack: true,
       actions: r == null
           ? const []
           : [
               PopupMenuButton<String>(
                 key: const ValueKey('more-record'),
-                tooltip: s.more,
+                tooltip: s.recordsMore,
                 icon: const Icon(Icons.more_horiz, color: Colors.white),
                 color: c.surface,
                 elevation: 2,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Radii.control)),
+                  borderRadius: BorderRadius.circular(Radii.control),
+                ),
                 onSelected: (_) => _delete(context, ref),
                 itemBuilder: (_) => [
                   PopupMenuItem<String>(
                     key: const ValueKey('delete-record'),
                     value: 'delete',
-                    child: Text(s.delete,
-                        style: MuiedType.body.copyWith(
-                            color: c.danger, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      s.recordsDelete,
+                      style: MuiedType.body.copyWith(
+                        color: c.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ],
       bottom: r == null
           ? null
-          : RecordsBottomActionBar(children: [
-              ThinButton(
-                key: const ValueKey('edit-record'),
-                label: s.edit,
-                onPressed: () => context.push('/records/$recordId/edit'),
-              ),
-              ThinButton(
-                key: const ValueKey('detail-remind'),
-                label: s.remind,
-                kind: ThinButtonKind.primary,
-                onPressed: () =>
-                    context.push('/reminders/medicine/new?recordId=$recordId'),
-              ),
-            ]),
+          : RecordsBottomActionBar(
+              children: [
+                ThinButton(
+                  key: const ValueKey('edit-record'),
+                  label: s.recordsEdit,
+                  onPressed: () => context.push('/records/$recordId/edit'),
+                ),
+                ThinButton(
+                  key: const ValueKey('detail-remind'),
+                  label: s.recordsRemind,
+                  kind: ThinButtonKind.primary,
+                  onPressed: () => context.push(
+                    '/reminders/medicine/new?recordId=$recordId',
+                  ),
+                ),
+              ],
+            ),
       body: record.isLoading && r == null
           ? const SizedBox.shrink()
           : r == null
-              ? RecordsEmptyState(title: s.notFound, body: '')
-              : ListView(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                      Space.screen, Space.xxl, Space.screen, Space.x3),
-                  children: [
-                    _HeroSummary(record: r, strings: s),
-                    for (final (label, value) in sections)
-                      _Section(label: label, child: Text(value)),
-                    if (attachments.isNotEmpty)
-                      _Section(
-                        label: s.attachments,
-                        child: _AttachmentGrid(
-                          attachments: attachments,
-                          onOpen: (a) => _preview(context, ref, a),
-                        ),
-                      ),
-                  ],
-                ),
+          ? RecordsEmptyState(title: s.recordsNotFound, body: '')
+          : ListView(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                Space.screen,
+                Space.xxl,
+                Space.screen,
+                Space.x3,
+              ),
+              children: [
+                _HeroSummary(record: r, strings: s),
+                for (final (label, value) in sections)
+                  _Section(label: label, child: Text(value)),
+                if (attachments.isNotEmpty)
+                  _Section(
+                    label: s.recordsAttachments,
+                    child: _AttachmentGrid(
+                      attachments: attachments,
+                      onOpen: (a) => _open(context, ref, a),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }
@@ -187,15 +249,15 @@ class _HeroSummary extends StatelessWidget {
   const _HeroSummary({required this.record, required this.strings});
 
   final Record record;
-  final RecordsStrings strings;
+  final AppLocalizations strings;
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final facts = [
-      (strings.specialty, record.specialty),
-      (strings.doctor, record.doctor),
-      (strings.hospital, record.hospital),
+      (strings.recordsSpecialty, record.specialty),
+      (strings.recordsDoctor, record.doctor),
+      (strings.recordsHospital, record.hospital),
     ].where((e) => e.$2 != null && e.$2!.trim().isNotEmpty).toList();
     return Container(
       padding: const EdgeInsetsDirectional.all(Space.xl),
@@ -215,11 +277,24 @@ class _HeroSummary extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(record.title,
-                        style: MuiedType.title.copyWith(color: c.ink)),
-                    Text(strings.formatDate(record.date),
+                    Text(
+                      record.title,
+                      style: MuiedType.title.copyWith(color: c.ink),
+                    ),
+                    Consumer(
+                      builder: (context, ref, _) => Text(
+                        dateWithHijri(
+                          context,
+                          ref,
+                          record.date,
+                          strings.formatDate(record.date),
+                        ),
                         style: MuiedType.label.copyWith(
-                            color: c.inkMuted, fontWeight: FontWeight.w400)),
+                          color: c.inkMuted,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -237,13 +312,19 @@ class _HeroSummary extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: 96,
-                      child: Text(label,
-                          style: MuiedType.label.copyWith(color: c.inkMuted)),
+                      child: Text(
+                        label,
+                        style: MuiedType.label.copyWith(color: c.inkMuted),
+                      ),
                     ),
                     Expanded(
-                      child: Text(value!.trim(),
-                          style: MuiedType.label.copyWith(
-                              color: c.ink, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        value!.trim(),
+                        style: MuiedType.label.copyWith(
+                          color: c.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -269,12 +350,21 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: MuiedType.label
-                  .copyWith(color: c.primary, fontWeight: FontWeight.w600)),
+          Semantics(
+            header: true,
+            child: Text(
+              label,
+              style: MuiedType.label.copyWith(
+                color: c.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
           const SizedBox(height: Space.s),
           DefaultTextStyle.merge(
-              style: MuiedType.body.copyWith(color: c.ink), child: child),
+            style: MuiedType.body.copyWith(color: c.ink),
+            child: child,
+          ),
         ],
       ),
     );
@@ -301,7 +391,7 @@ class _AttachmentGrid extends StatelessWidget {
           _AttachmentThumb(
             key: ValueKey('attachment-${a.id}'),
             attachment: a,
-            onTap: isImageMime(a.mimeType) ? () => onOpen(a) : null,
+            onTap: () => onOpen(a),
           ),
       ],
     );
@@ -319,8 +409,9 @@ class _AttachmentThumb extends ConsumerStatefulWidget {
 }
 
 class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
-  late final Future<File> _file =
-      ref.read(attachmentStoreProvider).resolve(widget.attachment.filePath);
+  late final Future<Uint8List> _bytes = ref
+      .read(attachmentStoreProvider)
+      .readBytes(widget.attachment.filePath);
 
   @override
   Widget build(BuildContext context) {
@@ -328,10 +419,11 @@ class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
     final a = widget.attachment;
     final isImage = isImageMime(a.mimeType);
     Widget fallback() => Center(
-          child: Icon(
-              isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined,
-              color: c.inkMuted),
-        );
+      child: Icon(
+        isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined,
+        color: c.inkMuted,
+      ),
+    );
     return InkWell(
       onTap: widget.onTap,
       borderRadius: BorderRadius.circular(Radii.control),
@@ -344,13 +436,15 @@ class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
               child: ColoredBox(
                 color: c.surfaceMuted,
                 child: isImage
-                    ? FutureBuilder<File>(
-                        future: _file,
+                    ? FutureBuilder<Uint8List>(
+                        future: _bytes,
                         builder: (_, snap) => snap.hasData
-                            ? Image.file(snap.data!,
+                            ? Image.memory(
+                                snap.data!,
                                 fit: BoxFit.cover,
                                 cacheWidth: 300,
-                                errorBuilder: (_, _, _) => fallback())
+                                errorBuilder: (_, _, _) => fallback(),
+                              )
                             : fallback(),
                       )
                     : fallback(),
@@ -358,10 +452,12 @@ class _AttachmentThumbState extends ConsumerState<_AttachmentThumb> {
             ),
           ),
           const SizedBox(height: Space.xs),
-          Text(a.originalName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: MuiedType.caption.copyWith(color: c.inkMuted)),
+          Text(
+            a.originalName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: MuiedType.caption.copyWith(color: c.inkMuted),
+          ),
         ],
       ),
     );

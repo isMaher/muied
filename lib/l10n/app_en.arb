@@ -8,7 +8,7 @@
   "tabMore": "More",
   "welcomeTagline": "Your health history, reminders and emergency info in one place, on your phone.",
   "ageConfirm": "I am 18 or older",
-  "termsConfirm": "I agree to the terms: my data stays on this device, and Muied does not replace a doctor.",
+  "termsConfirm": "I agree to the terms: my records stay on this phone, questions I type to Doctor.AI go to the AI service I choose, and Muied does not replace a doctor.",
   "continueLabel": "Continue",
   "skip": "Skip",
   "save": "Save",
@@ -37,7 +37,7 @@
   "moreSettings": "Settings",
   "moreAbout": "About",
   "aboutPurpose": "Muied keeps your medical history in one place, reminds you of medicines and appointments, and lets you show it to any doctor.",
-  "aboutPrivacy": "All your data stays on this device. No accounts, no tracking.",
+  "aboutPrivacy": "Your records stay on this phone. No accounts, no tracking. Doctor.AI, if you turn it on, sends the questions you type to the AI service you choose (OpenRouter by default).",
   "aboutCredit": "Based on the CSC496/497 graduation project \"Digital Patient Assistant\", King Saud University, 2023. Supervised by Prof. Abdelmonim Artoli. Team: Khalid AlDawood, Abdulelah Bahattab, Abdullah Alhejaily, Anas Alzahrani, Issam Maher Rashwan.",
   "comingSoon": "Coming soon",
   "aboutVersion": "Version {version}",
@@ -48,16 +48,985 @@
       }
     }
   },
+  "aboutLicences": "Licences",
+  "aboutNotAffiliated": "Not affiliated with or endorsed by the Ministry of Health or Sehhaty.",
   "uiAdd": "Add",
   "uiAddRecord": "Add record",
-  "uiAddRecordHint": "A visit, lab result, scan or prescription",
+  "uiAddRecordHint": "Visit, lab, scan or prescription",
   "uiAddMedicine": "Medicine reminder",
-  "uiAddMedicineHint": "Doses at the times you choose",
+  "uiAddMedicineHint": "On a schedule or as needed",
   "uiAddAppointment": "Appointment",
-  "uiAddAppointmentHint": "A doctor visit with a reminder before it",
+  "uiAddAppointmentHint": "Doctor visit with a reminder",
   "uiMoreDetails": "More details",
   "uiLessDetails": "Fewer details",
   "uiSelectDate": "Select date",
   "uiSelectTime": "Select time",
-  "uiSelect": "Select"
+  "uiSelect": "Select",
+  "settingsDiagnostics": "Diagnostics",
+  "settingsExportLog": "Export error log",
+  "settingsExportLogHint": "Errors only, no health data. It stays on this phone until you share it.",
+  "settingsExportLogEmpty": "No errors recorded",
+  "historyTitle": "History",
+  "historyDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@historyDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyYourWeek": "Your week",
+  "historyLastDays": "{count, plural, =1{Last day} other{Last {count} days}}",
+  "@historyLastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyPercent": "{value}%",
+  "@historyPercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTakenOf": "{due, plural, =1{{taken} of 1 dose taken} other{{taken} of {due} doses taken}}",
+  "@historyTakenOf": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "historyEmpty": "Your doses will show here once a medicine reminder is due.",
+  "historyMedicines": "Medicines",
+  "historyLoadError": "Could not load your history.",
+  "historyStatusTaken": "taken",
+  "historyStatusPartial": "{taken} of {due} taken",
+  "@historyStatusPartial": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStatusMissed": "missed",
+  "historyStatusUpcoming": "due later",
+  "historyStatusNone": "no doses",
+  "historyLegendTaken": "All taken",
+  "historyLegendPartial": "Some taken",
+  "historyLegendMissed": "Missed",
+  "historyLegendUpcoming": "Due later",
+  "historyLegendNone": "No doses",
+  "helpTitle": "Help",
+  "helpMoreRow": "Help and questions",
+  "helpMoreRowHint": "Answers to common questions",
+  "helpOpenCheck": "Open reminder check",
+  "helpRemindersQ": "My reminders don't arrive",
+  "helpRemindersA": "Open the reminder check. It shows which phone setting blocks reminders and takes you to it. Some phones stop apps to save battery, so set Muied to Unrestricted.",
+  "helpDataQ": "Where is my data?",
+  "helpDataA": "On this phone. Muied has no account and no server of its own. Your records, attachments, medicines and appointments stay in the app's private storage.",
+  "helpBackupQ": "How do I back up?",
+  "helpBackupA": "In More, open Your data and tap Back up now. Choose a passphrase, then keep the file somewhere off the phone. Without the passphrase nobody can open the file, you included. Restore it from the same place.",
+  "helpAiQ": "What does Doctor.AI send?",
+  "helpAiA": "Only the questions you type. They go to the AI service you set up with your own access key. Your records are not sent. Don't type names or ID numbers. Doctor.AI does not replace a doctor.",
+  "helpEmergencyQ": "Who do I call in an emergency?",
+  "helpEmergencyA": "In Saudi Arabia call 997 for an ambulance or 911 for the unified emergency number. In More, the SOS page has call buttons and your emergency card.",
+  "helpLockQ": "How do I lock the app?",
+  "helpLockA": "In More, tap App lock and turn it on. Muied then asks for your fingerprint, face or phone PIN when it opens. There is no separate password to forget.",
+  "helpDeleteQ": "How do I delete my data?",
+  "helpDeleteA": "In More, open Your data and tap Delete all my data. This removes everything from this phone and can't be undone, so back up first if you may need it.",
+  "helpShareQ": "How do I share a PDF with my doctor?",
+  "helpShareA": "In More, tap Share with a doctor. Pick the records, then share or print the PDF. It also lists your profile and current medicines.",
+  "reminderHealthTitle": "Reminder check",
+  "reminderHealthIntro": "Phone settings can stop reminders. Fix anything marked ✗, then send a test.",
+  "reminderHealthAllGood": "Reminders are set up",
+  "reminderHealthProblems": "{count, plural, =1{1 thing to fix} other{{count} things to fix}}",
+  "@reminderHealthProblems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHealthNotifications": "Notifications",
+  "reminderHealthAllowed": "Allowed",
+  "reminderHealthNotificationsBad": "Off. Tap to allow them.",
+  "reminderHealthExactAlarms": "Alarms on time",
+  "reminderHealthExactAlarmsBad": "Off, so reminders can come late. Tap to allow.",
+  "reminderHealthBattery": "Battery saving",
+  "reminderHealthBatteryOk": "Not limited",
+  "reminderHealthBatteryBad": "Your phone may stop reminders to save battery. Tap, open Battery, and choose Unrestricted.",
+  "reminderHealthNext": "Next reminder",
+  "reminderHealthNoneScheduled": "No reminders scheduled",
+  "reminderHealthScheduledCount": "{count} scheduled",
+  "@reminderHealthScheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHealthToday": "Today, {time}",
+  "@reminderHealthToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthTomorrow": "Tomorrow, {time}",
+  "@reminderHealthTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthDateTime": "{date}, {time}",
+  "@reminderHealthDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHealthOk": "OK",
+  "reminderHealthNeedsFix": "Needs fixing",
+  "reminderHealthSendTest": "Send test reminder",
+  "reminderHealthTestSent": "A test reminder will arrive in about 10 seconds. You can lock the screen.",
+  "reminderHealthTestFailed": "Could not send the test reminder",
+  "reminderHealthTestTitle": "Muied test reminder",
+  "reminderHealthTestBody": "Reminders work on this phone.",
+  "onboardingNext": "Next",
+  "onboardingBack": "Back",
+  "onboardingStep1Title": "Your health, in order",
+  "onboardingStep1Body": "Keep records, medicine reminders and emergency details together, and be ready for every visit.",
+  "onboardingStep2Title": "Your records stay on this phone",
+  "onboardingStep2Body": "Your records are not sent to any server. If you turn on Doctor.AI, the questions you type go to the AI service you choose (OpenRouter by default).",
+  "onboardingStep3Title": "One last thing",
+  "onboardingStep3Body": "Please confirm to continue.",
+  "onboardingFirstMedicineTitle": "Never miss a dose",
+  "onboardingFirstMedicineBody": "Add a medicine and get a reminder when it is time to take it.",
+  "onboardingAddFirstMedicine": "Add your first medicine",
+  "onboardingLater": "Later",
+  "onboardingProgress": "Step {step} of {total}",
+  "@onboardingProgress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "refillSoon": "Refill soon",
+  "refillNotifBody": "Running low: {name}, {count} left",
+  "@refillNotifBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refillNotifBodyPrivate": "A medicine is running low",
+  "pillsLeft": "Pills left",
+  "pillsLeftHint": "Optional. Goes down each time you mark a dose taken.",
+  "pillsPerDose": "Pills per dose",
+  "refillAt": "Remind me when this many are left",
+  "iRefilled": "I refilled",
+  "refillDialogTitle": "How many pills do you have now?",
+  "wholeNumber": "Enter a whole number",
+  "pillsLeftCount": "{count} left",
+  "@pillsLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosTitle": "SOS",
+  "sosTapToCall": "Tap a number to call",
+  "sosEmergencyCard": "Emergency card",
+  "sosBloodType": "Blood type",
+  "sosBloodUnknown": "Unknown",
+  "sosAllergies": "Allergies",
+  "sosConditions": "Chronic conditions",
+  "sosMedicines": "Current medicines",
+  "sosNone": "None",
+  "sosCallContact": "Call contact",
+  "sosCallFailed": "Could not start the call",
+  "sosBack": "Back",
+  "settingsGeneral": "General",
+  "settingsPrivacy": "Privacy & security",
+  "settingsLanguage": "Language",
+  "settingsLangSystem": "System language",
+  "settingsLangAr": "العربية",
+  "settingsLangEn": "English",
+  "settingsTheme": "Theme",
+  "settingsThemeSystem": "Match system",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsAppLock": "App lock",
+  "settingsAppLockHint": "Ask for fingerprint, face or phone PIN when the app opens",
+  "settingsLockReason": "Confirm to turn on app lock",
+  "settingsLockFailed": "App lock was not turned on",
+  "settingsDoctorAi": "Doctor.AI",
+  "settingsDates": "Dates",
+  "settingsShowHijri": "Show Hijri dates",
+  "settingsShowHijriHint": "Umm al-Qura date beside the Gregorian date on appointments and records",
+  "moreHealth": "Health",
+  "moreSafety": "Safety",
+  "moreApp": "App",
+  "moreAppLock": "App lock",
+  "moreOn": "On",
+  "moreOff": "Off",
+  "moreAiSettings": "Doctor.AI settings",
+  "moreLanguage": "Language",
+  "moreTheme": "Theme",
+  "moreSetUpProfile": "Set up your profile",
+  "moreSetUpProfileHint": "Name, blood type and allergies for your emergency card",
+  "moreAge": "Age",
+  "moreBloodType": "Blood type",
+  "moreAllergies": "Allergies",
+  "moreAllergyCount": "{count, plural, =0{None} other{{count}}}",
+  "@moreAllergyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileCancel": "Cancel",
+  "profileBasics": "Basics",
+  "profileBody": "Body",
+  "profileMedical": "Medical",
+  "profileEmergency": "Emergency contact",
+  "profileTypeAndAdd": "Type, then tap Add",
+  "profileAdd": "Add",
+  "profileNoneYet": "None added",
+  "feedbackTitle": "Send feedback",
+  "feedbackIntro": "Found a problem or have an idea? Tell us. The details below go with your message.",
+  "feedbackWhatWeSend": "What gets sent",
+  "feedbackNoHealthData": "No medicines, records or profile details are included.",
+  "feedbackEmail": "Email",
+  "feedbackGithubIssue": "Open a GitHub issue",
+  "feedbackGithubHint": "Needs a GitHub account. Issues are public, so leave out anything personal.",
+  "feedbackAttachLog": "Attach error log",
+  "feedbackAttachLogHint": "Technical errors only, no health data. Opens the share sheet.",
+  "feedbackNoLog": "No errors recorded",
+  "feedbackOpenFailed": "Could not open the link",
+  "feedbackLoading": "Reading device details…",
+  "feedbackBodyPrompt": "Write your message here:",
+  "feedbackSendTo": "Send to: {address}",
+  "@feedbackSendTo": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackStarTitle": "Enjoying Muied?",
+  "feedbackStarBody": "Muied is free and has no ads. A star on GitHub helps others find it.",
+  "feedbackStarAction": "Star on GitHub",
+  "feedbackNotNow": "Not now",
+  "emergencyCardTitle": "Emergency card",
+  "emergencyCardMoreRowHint": "For your lock screen",
+  "emergencyCardIntro": "Save this card as your lock screen wallpaper. Anyone helping you can read it without unlocking your phone.",
+  "emergencyCardLanguage": "Card language",
+  "emergencyCardArabic": "العربية",
+  "emergencyCardEnglish": "English",
+  "emergencyCardCountry": "Emergency numbers for",
+  "emergencyCardCountryAuto": "This phone's region",
+  "emergencyCardCountrySa": "Saudi Arabia",
+  "emergencyCardCountrySy": "Syria",
+  "emergencyCardCountryOther": "Other (112)",
+  "emergencyCardShare": "Share card image",
+  "emergencyCardShareText": "Save this image, then set it as your lock screen wallpaper.",
+  "emergencyCardShareFailed": "Could not create the image",
+  "emergencyCardPhoneSteps": "Add to your phone's medical info",
+  "emergencyCardStepsTitle": "Medical info on your phone",
+  "emergencyCardStepsIntro": "Your phone can show medical info and emergency contacts on the lock screen. Rescuers know where to look.",
+  "emergencyCardAndroid": "Android",
+  "emergencyCardIphone": "iPhone",
+  "emergencyCardAndroidStep1": "Open Settings.",
+  "emergencyCardAndroidStep2": "Tap Safety & emergency.",
+  "emergencyCardAndroidStep3": "Tap Medical information and fill in blood type, allergies and medicines.",
+  "emergencyCardAndroidStep4": "Go back and tap Emergency contacts to add someone to call.",
+  "emergencyCardAndroidStep5": "Names differ by brand. If you can't find it, search Settings for \"medical\".",
+  "emergencyCardIosStep1": "Open the Health app.",
+  "emergencyCardIosStep2": "Tap your picture, then Medical ID.",
+  "emergencyCardIosStep3": "Tap Edit and fill in blood type, allergies, medicines and emergency contacts.",
+  "emergencyCardIosStep4": "Turn on Show When Locked, then tap Done.",
+  "emergencyCardHeading": "MEDICAL INFO",
+  "emergencyCardBloodType": "Blood type",
+  "emergencyCardAllergies": "Allergies",
+  "emergencyCardConditions": "Chronic conditions",
+  "emergencyCardMedicines": "Current medicines",
+  "emergencyCardContact": "Emergency contact",
+  "emergencyCardNone": "None",
+  "emergencyCardCall": "In an emergency call {number}",
+  "@emergencyCardCall": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "backupGroup": "Your data",
+  "backupBackUpNow": "Back up now",
+  "backupBackUpHint": "Encrypted file you keep",
+  "backupRestore": "Restore from backup",
+  "backupDeleteAll": "Delete all my data",
+  "backupPassphrase": "Passphrase",
+  "backupConfirmPassphrase": "Repeat passphrase",
+  "backupExportTitle": "Protect your backup",
+  "backupExportBody": "Choose a passphrase. You need it to restore. If you lose it, nobody can open the file.",
+  "backupRestoreBody": "Enter the passphrase of this backup. Your current data will be replaced.",
+  "backupTooShort": "Use at least 8 characters",
+  "backupMismatch": "Passphrases do not match",
+  "backupCancel": "Cancel",
+  "backupCreate": "Create backup",
+  "backupRestoreAction": "Restore",
+  "backupWorking": "Working…",
+  "backupDone": "Backup created",
+  "backupFailed": "Could not create the backup",
+  "backupRestoreDone": "Backup restored",
+  "backupErrorWrongPassphrase": "Wrong passphrase. Try again.",
+  "backupErrorNotABackup": "This is not a Muied backup file",
+  "backupErrorNewer": "This backup is from a newer version. Update the app first.",
+  "backupErrorCorrupted": "The backup file is damaged",
+  "backupErrorRestoreFailed": "Restore failed. Your data was not changed.",
+  "backupDeleteTitle": "Delete all your data?",
+  "backupDeleteBody": "This removes your profile, records, attachments, medicines, appointments, reminders and settings from this phone. It cannot be undone. Make a backup first if you may need them.",
+  "backupTypeToConfirm": "Type DELETE to confirm",
+  "backupDeleteAction": "Delete everything",
+  "backupDeleteFailed": "Some data could not be deleted. Try again.",
+  "recordTypeVisit": "Visit",
+  "recordTypeLab": "Lab",
+  "recordTypePrescription": "Prescription",
+  "recordTypeImaging": "Imaging",
+  "recordTypeVaccine": "Vaccine",
+  "recordTypeOther": "Other",
+  "shareTitle": "Share with a doctor",
+  "shareIntro": "Choose the records to include. The PDF also has your profile and current medicines.",
+  "shareSelectAll": "Select all",
+  "shareSelectNone": "Select none",
+  "shareNoRecords": "No records to share yet",
+  "shareShare": "Create PDF",
+  "shareAlwaysIncluded": "Always included",
+  "shareProfileRow": "Your profile",
+  "shareProfileRowHint": "Name, age, blood type, allergies, conditions, emergency contact",
+  "shareMedicinesRow": "Current medicines",
+  "shareMedicinesCount": "{count, plural, =0{None active} other{{count} active}}",
+  "@shareMedicinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareRecordsSection": "Records",
+  "shareSelectedCount": "{selected} of {total} selected",
+  "@shareSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOptional": "Optional",
+  "shareIncludePhotos": "Include photos",
+  "shareIncludePhotosHint": "Photos attached to the selected records. PDF files are listed by name.",
+  "shareIncludeAdherence": "Include medicine adherence (last 30 days)",
+  "shareIncludeAdherenceHint": "Doses taken out of doses due, per medicine",
+  "shareFailed": "Could not create the PDF",
+  "sharePdfTitle": "Medical summary",
+  "sharePatient": "Patient",
+  "shareName": "Name",
+  "shareBirthDate": "Birth date",
+  "shareSex": "Sex",
+  "shareBloodType": "Blood type",
+  "shareHeight": "Height (cm)",
+  "shareWeight": "Weight (kg)",
+  "shareAllergies": "Allergies",
+  "shareConditions": "Chronic conditions",
+  "shareContact": "Emergency contact",
+  "shareNone": "None",
+  "shareHospital": "Hospital",
+  "shareDoctor": "Doctor",
+  "shareNotes": "Notes",
+  "shareTimes": "Times",
+  "shareAttachedFiles": "Attached files",
+  "shareAdherenceTitle": "Medicine adherence (last {days} days)",
+  "@shareAdherenceTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMedicine": "Medicine",
+  "shareTakenOfDue": "Taken / due",
+  "sharePercent": "%",
+  "shareNoDosesDue": "No doses were due in this period",
+  "shareGenerated": "Created with Muied",
+  "shareCreatedOn": "Created on {date}",
+  "@shareCreatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEnteredByPatient": "Entered by the patient. Not reviewed by a clinician.",
+  "recordsTitle": "Records",
+  "recordsSearchHint": "Search records",
+  "recordsAll": "All",
+  "recordsEmptyTitle": "No records yet",
+  "recordsEmptyBody": "Keep your visits, lab results, prescriptions and scans in one place.",
+  "recordsAdd": "Add record",
+  "recordsNoMatches": "No matching records",
+  "recordsNewRecord": "New record",
+  "recordsEditRecord": "Edit record",
+  "recordsRecordTitle": "Record name",
+  "recordsSpecialty": "Specialty",
+  "recordsMoreDetails": "More details",
+  "recordsComplaint": "Complaint",
+  "recordsInvestigations": "Tests",
+  "recordsDiagnosis": "Diagnosis",
+  "recordsMedication": "Medicines",
+  "recordsRemind": "Remind",
+  "recordsType": "Type",
+  "recordsDate": "Date",
+  "recordsHospital": "Hospital",
+  "recordsDoctor": "Doctor",
+  "recordsNotes": "Notes",
+  "recordsRequiredField": "Required",
+  "recordsSave": "Save",
+  "recordsEdit": "Edit",
+  "recordsDelete": "Delete",
+  "recordsCancel": "Cancel",
+  "recordsDeleteTitle": "Delete this record?",
+  "recordsDeleteBody": "The record and its attached files will be removed from this phone.",
+  "recordsAttachments": "Attachments",
+  "recordsAddFile": "Add file",
+  "recordsTakePhoto": "Take photo",
+  "recordsRemove": "Remove",
+  "recordsClose": "Close",
+  "recordsNotFound": "Record not found",
+  "recordsMore": "More",
+  "recordsNoMatchesBody": "Try another word, or clear the filter.",
+  "recordsClearSearch": "Clear search",
+  "recordsClearFilters": "Clear filters",
+  "recordsImageUnavailable": "Image unavailable",
+  "recordsFileUnavailable": "This file could not be opened.",
+  "recordsLoadError": "Your records could not be loaded. Try again.",
+  "recordsSaveError": "The record was not saved. Try again.",
+  "homeFallbackName": "Welcome",
+  "homeMyRecords": "My records",
+  "homeMyReminders": "My reminders",
+  "homeShowAll": "Show all",
+  "homeAddFirstRecord": "Add your first record",
+  "homeAddFirstReminder": "Add your first reminder",
+  "homeAppointment": "Appointment",
+  "homeAdd": "Add",
+  "homeSos": "SOS",
+  "homeNextUp": "Next up",
+  "homeTaken": "Taken",
+  "homeTakenDone": "Taken, well done",
+  "homeSkip": "Skip",
+  "homeSkippedDone": "Skipped",
+  "homeUndo": "Undo",
+  "homeDoseTakenSnack": "Dose marked as taken",
+  "homeDoseSkippedSnack": "Dose skipped",
+  "homeOpenAppointment": "Open appointment",
+  "homeViewReminders": "Open reminders",
+  "homeAllClear": "Nothing coming up",
+  "homeAllClearHint": "Add a medicine or an appointment and it will show here.",
+  "homeAddRecord": "Add record",
+  "homeMedicineReminder": "Medicine reminder",
+  "homeAddRecordHint": "Visit, lab, scan or prescription",
+  "homeMedicineHint": "On a schedule or as needed",
+  "homeAppointmentHint": "Doctor visit with a reminder",
+  "homeRecordsEmpty": "Keep visits, lab results and prescriptions together.",
+  "homeRemindersEmpty": "Never miss a dose or an appointment.",
+  "homeYourWeek": "Your week",
+  "homeWeekTaken": "{due, plural, =1{{taken} of 1 dose taken in 7 days} other{{taken} of {due} doses taken in 7 days}}",
+  "@homeWeekTaken": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "homeWeekNoneDue": "No doses due yet this week",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "homeNow": "now",
+  "homeBigCountdownDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@homeBigCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBigCountdownHm": "{h}h {m}m",
+  "@homeBigCountdownHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBigCountdownM": "{m}m",
+  "@homeBigCountdownM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownDays": "{days, plural, =1{in 1 day} other{in {days} days}}",
+  "@homeCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownHm": "{h}h {m}m left",
+  "@homeCountdownHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownM": "{m}m left",
+  "@homeCountdownM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftHm": "{h}h {m}m left",
+  "@countdownLeftHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftH": "{h}h left",
+  "@countdownLeftH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftM": "{m}m left",
+  "@countdownLeftM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownTimesLeft": "{count, plural, =1{1 time left} other{{count} times left}}",
+  "@countdownTimesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownInDays": "{days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@countdownInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeUntilDose": "until your next dose",
+  "homeUntilAppointment": "until your appointment",
+  "homeDueNow": "Due now",
+  "homeOverdueBy": "{minutes, plural, =1{Overdue by 1 min} other{Overdue by {minutes} min}}",
+  "@homeOverdueBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDueCaption": "Mark it taken or skip it",
+  "caregiverShareAction": "Share status",
+  "caregiverSheetTitle": "Share with family",
+  "caregiverToday": "Today's status",
+  "caregiverTodayHint": "Doses taken, missed and next",
+  "caregiverWeek": "Weekly summary",
+  "caregiverWeekHint": "Doses taken over the last 7 days",
+  "caregiverPrivacy": "This shares medicine names with the person you choose.",
+  "caregiverAppName": "Muied",
+  "caregiverNothingDueToday": "No doses due yet today.",
+  "caregiverAllTakenToday": "{count, plural, =1{The 1 dose due so far is taken.} other{All {count} doses due so far are taken.}}",
+  "@caregiverAllTakenToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverTakenOf": "{due, plural, =1{{taken} of 1 dose taken.} other{{taken} of {due} doses taken.}}",
+  "@caregiverTakenOf": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverMissed": "Missed: {list}.",
+  "@caregiverMissed": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverMissedMore": "Missed: {list} and {more} more.",
+  "@caregiverMissedMore": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverNext": "Next: {what}.",
+  "@caregiverNext": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverNextTomorrow": "Next: {what} tomorrow.",
+  "@caregiverNextTomorrow": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverNothingDueWeek": "No doses were due.",
+  "caregiverAllTakenWeek": "{count, plural, =1{The 1 dose due was taken.} other{All {count} doses due were taken.}}",
+  "@caregiverAllTakenWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverTakenOfWeek": "{due, plural, =1{{taken} of 1 dose taken ({pct}%).} other{{taken} of {due} doses taken ({pct}%).}}",
+  "@caregiverTakenOfWeek": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "doctorAiTitle": "Doctor.AI",
+  "doctorAiHeaderTitle": "Doctor.AI",
+  "doctorAiConsentTitle": "Before you ask Doctor.AI",
+  "doctorAiConsentWhereUs": "The questions you type go to {service} (servers in the US) and to the AI model provider it picks.",
+  "@doctorAiConsentWhereUs": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentWhere": "The questions you type go to {service} and to the AI model behind it.",
+  "@doctorAiConsentWhere": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentFreeModels": "Some free models may keep what you send.",
+  "doctorAiConsentRecords": "Your records are never sent.",
+  "doctorAiConsentNoIds": "Don't type names, ID numbers or phone numbers.",
+  "doctorAiConsentNotDoctor": "Doctor.AI is not a doctor. In an emergency, call 997.",
+  "doctorAiPrivacyPolicy": "Privacy policy",
+  "doctorAiAgree": "I agree",
+  "doctorAiNotNow": "Not now",
+  "doctorAiConsentSetting": "Consent for Doctor.AI",
+  "doctorAiConsentGiven": "Given on {date}. Turn off to withdraw consent.",
+  "@doctorAiConsentGiven": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAiConsentNotGiven": "Not given. Doctor.AI asks before your first question.",
+  "doctorAiConsentWithdrawn": "Consent withdrawn",
+  "doctorAiDisclaimer": "Doctor.AI is not a doctor. It can be wrong. For emergencies call 997.",
+  "doctorAiInputHint": "Ask a health question",
+  "doctorAiSend": "Send",
+  "doctorAiClearChat": "Clear chat",
+  "doctorAiEmptyChat": "Ask me a health question.",
+  "doctorAiSosBanner": "This may be an emergency. Call 997 now.",
+  "doctorAiSelfHarmBanner": "You don't have to go through this alone. Talk to someone you trust now. If you might hurt yourself, call 997.",
+  "doctorAiOpenSos": "Open SOS",
+  "doctorAiCall997": "Call 997",
+  "doctorAiCallFailed": "Could not start the call",
+  "doctorAiStarterTitle": "How can I help?",
+  "doctorAiStarter1": "What does a CBC test measure?",
+  "doctorAiStarter2": "Side effects of a medicine",
+  "doctorAiStarter3": "Prepare questions for my doctor",
+  "doctorAiStarter4": "Tips for better sleep",
+  "doctorAiSetupSubtitle": "Three quick steps, about two minutes.",
+  "doctorAiSetupStep1": "Create a free account at openrouter.ai.",
+  "doctorAiSetupStep2": "Create a key at openrouter.ai/keys.",
+  "doctorAiSetupStep3": "Paste it below.",
+  "doctorAiPrivacyLine": "Your questions are sent to the AI service you choose. Your records are not sent.",
+  "doctorAiApiKey": "Access key",
+  "doctorAiShowKey": "Show key",
+  "doctorAiHideKey": "Hide key",
+  "doctorAiRemoveKey": "Remove key",
+  "doctorAiKeyRemoved": "Key removed",
+  "doctorAiAdvanced": "Advanced",
+  "doctorAiAdvancedHint": "Use any OpenAI-compatible server. For Ollama on your computer, use http://10.0.2.2:11434 from the Android emulator.",
+  "doctorAiInvalidKey": "Access key is missing or invalid",
+  "doctorAiRateLimited": "Free limit reached, try again later",
+  "doctorAiTimedOut": "Doctor.AI took too long to answer. Try again in a moment.",
+  "doctorAiEmptyAnswer": "Doctor.AI sent no answer. Try again.",
+  "doctorAiThinking": "Thinking…",
+  "doctorAiAnswering": "Doctor.AI is answering…",
+  "doctorAiStop": "Stop",
+  "doctorAiStopped": "Stopped",
+  "doctorAiErrorMessage": "Doctor.AI isn't answering. Check your internet and try again.",
+  "doctorAiRetry": "Try again",
+  "doctorAiNotConfigured": "Doctor.AI is not set up yet. Add your access key first.",
+  "doctorAiSetupTitle": "Set up Doctor.AI",
+  "doctorAiEndpoint": "Server address",
+  "doctorAiModel": "Model",
+  "doctorAiSave": "Save",
+  "doctorAiTestConnection": "Test connection",
+  "doctorAiConnectionOk": "Connected",
+  "doctorAiConnectionFailed": "Connection failed",
+  "doctorAiSaved": "Saved",
+  "remindersTitle": "Reminders",
+  "remindersMedicines": "Medicines",
+  "remindersAppointments": "Appointments",
+  "remindersNoDosesToday": "No doses scheduled today.",
+  "remindersTaken": "Taken",
+  "remindersTakenDone": "Taken",
+  "remindersSkip": "Skip",
+  "remindersSkipped": "Skipped",
+  "remindersUndo": "Undo",
+  "remindersDoseTakenSnack": "Dose marked as taken",
+  "remindersDoseSkippedSnack": "Dose skipped",
+  "remindersAddMedicine": "Medicine reminder",
+  "remindersAddAppointment": "Appointment",
+  "remindersAddMedicineHint": "On a schedule or as needed",
+  "remindersAddAppointmentHint": "Doctor visit with a reminder",
+  "remindersToday": "Today",
+  "remindersMissed": "Missed",
+  "remindersLater": "Later",
+  "remindersUpcomingAppointments": "Upcoming appointments",
+  "remindersFormLabel": "Form",
+  "remindersFormHint": "Pill, syrup, injection",
+  "remindersAppointmentTitle": "Title",
+  "remindersInactive": "Paused",
+  "remindersNoAppointmentsUpcoming": "No appointments coming up.",
+  "remindersNoMedicines": "No medicines yet.",
+  "remindersNoAppointments": "No appointments yet.",
+  "remindersEditMedicine": "Edit medicine",
+  "remindersNewMedicine": "New medicine",
+  "remindersEditAppointment": "Edit appointment",
+  "remindersNewAppointment": "New appointment",
+  "remindersName": "Name",
+  "remindersDose": "Dose",
+  "remindersNotes": "Notes",
+  "remindersNewReminder": "Add reminder",
+  "remindersChooseType": "What do you want to add?",
+  "remindersAll": "All",
+  "remindersPastAppointment": "Past",
+  "remindersFromRecord": "From record: {title}",
+  "@remindersFromRecord": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersTimes": "Times of day",
+  "remindersAddTime": "Add time",
+  "remindersStartDate": "Start date",
+  "remindersEndDate": "End date (optional)",
+  "remindersClear": "Clear",
+  "remindersActive": "Active",
+  "remindersSave": "Save",
+  "remindersDelete": "Delete",
+  "remindersCancel": "Cancel",
+  "remindersDeleteConfirm": "Delete this item?",
+  "remindersRequired": "Required",
+  "remindersAddOneTime": "Add at least one time",
+  "remindersEndBeforeStart": "End date is before start date",
+  "remindersDateTime": "Date and time",
+  "remindersChooseDateTime": "Select date and time",
+  "remindersMustBeFuture": "Pick a date and time in the future",
+  "remindersHospital": "Hospital",
+  "remindersDoctor": "Doctor",
+  "remindersRemindBefore": "Remind me before",
+  "remindersDayBeforeNote": "A reminder is also sent one day before.",
+  "remindersRemindDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@remindersRemindDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRemindHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@remindersRemindHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRemindMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@remindersRemindMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersRepeats": "Repeats",
+  "remindersScheduleDaily": "Every day",
+  "remindersScheduleEveryNDays": "Every few days",
+  "remindersScheduleWeekdays": "Specific days",
+  "remindersScheduleEveryNHours": "Every few hours",
+  "remindersScheduleAsNeeded": "As needed",
+  "remindersEveryNDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@remindersEveryNDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersEveryNHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@remindersEveryNHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remindersDays": "Days",
+  "remindersPickOneDay": "Pick at least one day",
+  "remindersFromTime": "From",
+  "remindersUntilTime": "Until",
+  "remindersUntilBeforeFrom": "End time is before start time",
+  "remindersAsNeededHint": "No alarm. Log each dose from Reminders when you take it.",
+  "remindersLogDose": "Log dose",
+  "remindersDoseLoggedSnack": "Dose logged",
+  "remindersDiscardTitle": "Discard changes?",
+  "remindersDiscardBody": "Your changes will be lost.",
+  "remindersDiscard": "Discard",
+  "remindersKeepEditing": "Keep editing",
+  "remindersNotifDoseTitle": "Time for your medicine",
+  "remindersNotifFollowUpTitle": "Did you take your medicine?",
+  "remindersSnooze": "Snooze 10 min",
+  "remindersNotifAppointmentTitle": "Upcoming appointment",
+  "remindersNotifDoseBodyPrivate": "Open Muied to see which one",
+  "remindersNotifAppointmentBodyPrivate": "Open Muied for the details",
+  "remindersChannelDoses": "Medicine reminders",
+  "remindersChannelAppointments": "Appointment reminders",
+  "widgetHeader": "Next dose",
+  "widgetSos": "SOS",
+  "widgetEmpty": "No doses left today",
+  "widgetDueNow": "Due now",
+  "widgetStale": "Open the app to update",
+  "widgetNextDoseAt": "Next dose at {time}",
+  "@widgetNextDoseAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yRemove": "Remove {item}",
+  "@a11yRemove": {
+    "description": "Screen-reader label for a button that removes an item (a time, an allergy).",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yCallNumber": "Call {number}, {name}",
+  "@a11yCallNumber": {
+    "description": "Screen-reader label for an SOS tile, e.g. Call 997, Ambulance.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

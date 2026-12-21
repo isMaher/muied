@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/platform/uri_launcher.dart';
+import '../../core/time/now.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
+import 'ai_consent.dart';
+import 'ai_consent_sheet.dart';
 import 'ai_settings_section.dart';
 import 'chat_controller.dart';
-import 'doctor_ai_strings.dart';
+import 'doctor_ai_text.dart';
+import 'emergency_detector.dart';
 
 class DoctorAiPage extends ConsumerStatefulWidget {
   const DoctorAiPage({super.key, this.onOpenSos});
@@ -31,12 +38,44 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     super.dispose();
   }
 
-  void _send([String? preset]) {
+  bool _asking = false;
+
+  Future<void> _send([String? preset]) async {
     final text = preset ?? _input.text;
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty || _asking) return;
+    final cfg = ref.read(aiConfigProvider);
+    if (cfg.isConfigured && needsAiConsent(cfg.endpoint)) {
+      final given = await ref.read(aiConsentProvider.notifier).current();
+      if (!mounted) return;
+      if (given == null) {
+        _asking = true;
+        final ok = await showAiConsentSheet(context, ref, cfg.endpoint);
+        _asking = false;
+        if (!ok || !mounted) return;
+      }
+    }
     if (preset == null) _input.clear();
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     ref.read(chatControllerProvider.notifier).send(text, arabic: arabic);
+  }
+
+  void _announce(AppLocalizations s, ChatState chat) {
+    final String text;
+    if (chat.error) {
+      text = s.doctorAiErrorFor(chat.errorDetail);
+    } else if (chat.messages.isEmpty ||
+        chat.messages.last.role != 'assistant') {
+      return;
+    } else if (chat.messages.last.stopped) {
+      text = '${chat.messages.last.content}\n${s.doctorAiStopped}';
+    } else {
+      text = chat.messages.last.content;
+    }
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      text,
+      Directionality.of(context),
+    );
   }
 
   void _openSos() {
@@ -48,28 +87,41 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
     }
   }
 
+  Future<void> _call997() async {
+    var ok = false;
+    try {
+      ok = await ref.read(uriLauncherProvider)(Uri(scheme: 'tel', path: '997'));
+    } catch (_) {}
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.doctorAiCallFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = DoctorAiStrings.of(context);
+    final s = context.l10n;
     final c = MuiedColors.of(context);
     final cfg = ref.watch(aiConfigProvider);
     final chat = ref.watch(chatControllerProvider);
     final configured = cfg.isConfigured;
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     for (final m in chat.messages) {
       _times[m] ??= now;
     }
 
-    ref.listen(chatControllerProvider, (_, _) {
+    ref.listen(chatControllerProvider, (prev, next) {
+      if (prev != null && prev.loading && !next.loading) _announce(s, next);
+      final streaming = next.loading && next.draft.isNotEmpty;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(
-            _scroll.position.maxScrollExtent,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : Motion.fast,
-            curve: Motion.curve,
-          );
+        if (!_scroll.hasClients) return;
+        final end = _scroll.position.maxScrollExtent;
+        if (streaming || MediaQuery.disableAnimationsOf(context)) {
+          // Follow the growing answer without stacking animations.
+          _scroll.jumpTo(end);
+        } else {
+          _scroll.animateTo(end, duration: Motion.fast, curve: Motion.curve);
         }
       });
     });
@@ -99,13 +151,26 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
                 if (!configured) _SetupGuide(s: s),
                 if (showStarters) _Starters(s: s, onPick: (t) => _send(t)),
                 for (final m in chat.messages)
-                  _Bubble(message: m, time: _times[m] ?? now),
+                  _Bubble(message: m, time: _times[m] ?? now, s: s),
                 if (chat.notConfigured && !configured)
                   _Bubble(
-                    message: ChatMessage('assistant', s.notConfigured),
+                    message: ChatMessage('assistant', s.doctorAiNotConfigured),
                     time: now,
+                    s: s,
                   ),
-                if (chat.loading) const _Typing(),
+                if (chat.loading && chat.draft.isEmpty) const _Typing(),
+                if (chat.loading && chat.draft.isNotEmpty)
+                  // Screen readers hear the answer once, when it is complete.
+                  Semantics(
+                    label: s.doctorAiAnswering,
+                    liveRegion: false,
+                    excludeSemantics: true,
+                    child: _Bubble(
+                      message: ChatMessage('assistant', chat.draft),
+                      time: now,
+                      s: s,
+                    ),
+                  ),
                 if (chat.error)
                   _ErrorBubble(
                     s: s,
@@ -116,13 +181,21 @@ class _DoctorAiPageState extends ConsumerState<DoctorAiPage> {
               ],
             ),
           ),
-          if (chat.emergency) _SosBanner(s: s, onOpen: _openSos),
+          if (chat.emergency != EmergencyKind.none)
+            _SosBanner(
+              s: s,
+              selfHarm: chat.emergency == EmergencyKind.selfHarm,
+              onCall: _call997,
+              onOpen: _openSos,
+            ),
           _Composer(
             controller: _input,
-            hint: s.inputHint,
-            tooltip: s.send,
+            hint: s.doctorAiInputHint,
+            tooltip: s.doctorAiSend,
+            stopTooltip: s.doctorAiStop,
             busy: chat.loading,
             onSend: () => _send(),
+            onStop: () => ref.read(chatControllerProvider.notifier).stop(),
           ),
         ],
       ),
@@ -139,7 +212,7 @@ Color _headerColor(BuildContext context) {
 
 class _Header extends StatelessWidget {
   const _Header({required this.s, required this.onClear});
-  final DoctorAiStrings s;
+  final AppLocalizations s;
   final VoidCallback? onClear;
 
   @override
@@ -161,10 +234,25 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.title, style: MuiedType.title.copyWith(color: onHeader)),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    s.doctorAiHeaderTitle,
+                    style: MuiedType.title.copyWith(color: onHeader),
+                  ),
+                ),
+                if (s.doctorAiHeaderSubtitle case final sub?)
+                  Text(
+                    sub,
+                    textDirection: TextDirection.ltr,
+                    style: MuiedType.label.copyWith(
+                      color: onHeader,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 const SizedBox(height: Space.xs),
                 Text(
-                  s.disclaimer,
+                  s.doctorAiDisclaimer,
                   style: MuiedType.caption.copyWith(
                     color: onHeader.withValues(alpha: 0.82),
                   ),
@@ -183,7 +271,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               onPressed: onClear,
-              child: Text(s.clearChat),
+              child: Text(s.doctorAiClearChat),
             ),
         ],
       ),
@@ -195,9 +283,10 @@ String _hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.time});
+  const _Bubble({required this.message, required this.time, required this.s});
   final ChatMessage message;
   final DateTime time;
+  final AppLocalizations s;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +329,9 @@ class _Bubble extends StatelessWidget {
             ),
             const SizedBox(height: Space.xs),
             Text(
-              _hhmm(time),
+              message.stopped
+                  ? '${_hhmm(time)} · ${s.doctorAiStopped}'
+                  : _hhmm(time),
               style: MuiedType.caption.copyWith(
                 color: fg.withValues(alpha: user ? 0.7 : 0.55),
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -289,9 +380,9 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final s = DoctorAiStrings.of(context);
+    final s = context.l10n;
     return Semantics(
-      label: s.thinking,
+      label: s.doctorAiThinking,
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Container(
@@ -341,7 +432,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
 
 class _ErrorBubble extends StatelessWidget {
   const _ErrorBubble({required this.s, required this.onRetry, this.detail});
-  final DoctorAiStrings s;
+  final AppLocalizations s;
   final String? detail;
   final VoidCallback onRetry;
 
@@ -375,7 +466,7 @@ class _ErrorBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              s.errorFor(detail),
+              s.doctorAiErrorFor(detail),
               style: MuiedType.body.copyWith(color: c.danger),
             ),
             TextButton(
@@ -383,13 +474,12 @@ class _ErrorBubble extends StatelessWidget {
                 foregroundColor: c.danger,
                 minimumSize: const Size(0, 36),
                 padding: EdgeInsets.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: MuiedType.label.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               onPressed: onRetry,
-              child: Text(s.retry),
+              child: Text(s.doctorAiRetry),
             ),
           ],
         ),
@@ -400,7 +490,7 @@ class _ErrorBubble extends StatelessWidget {
 
 class _Starters extends StatelessWidget {
   const _Starters({required this.s, required this.onPick});
-  final DoctorAiStrings s;
+  final AppLocalizations s;
   final ValueChanged<String> onPick;
 
   @override
@@ -410,11 +500,20 @@ class _Starters extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: Space.xl),
-        Text(s.starterTitle, style: MuiedType.headline.copyWith(color: c.ink)),
+        Semantics(
+          header: true,
+          child: Text(
+            s.doctorAiStarterTitle,
+            style: MuiedType.headline.copyWith(color: c.ink),
+          ),
+        ),
         const SizedBox(height: Space.xs),
-        Text(s.emptyChat, style: MuiedType.body.copyWith(color: c.inkMuted)),
+        Text(
+          s.doctorAiEmptyChat,
+          style: MuiedType.body.copyWith(color: c.inkMuted),
+        ),
         const SizedBox(height: Space.l),
-        for (final t in s.starters)
+        for (final t in s.doctorAiStarters)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s),
             child: Material(
@@ -457,9 +556,17 @@ class _Starters extends StatelessWidget {
 }
 
 class _SosBanner extends StatelessWidget {
-  const _SosBanner({required this.s, required this.onOpen});
-  final DoctorAiStrings s;
-  final VoidCallback onOpen;
+  const _SosBanner({
+    required this.s,
+    required this.selfHarm,
+    required this.onCall,
+    required this.onOpen,
+  });
+  final AppLocalizations s;
+
+  /// Calmer, supportive wording for self-harm or suicide phrases.
+  final bool selfHarm;
+  final VoidCallback onCall, onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -482,7 +589,7 @@ class _SosBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.sosBanner,
+            selfHarm ? s.doctorAiSelfHarmBanner : s.doctorAiSosBanner,
             style: MuiedType.label.copyWith(
               color: c.danger,
               fontWeight: FontWeight.w600,
@@ -507,8 +614,8 @@ class _SosBanner extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                onPressed: onOpen,
-                child: Text(s.call997),
+                onPressed: onCall,
+                child: Text(s.doctorAiCall997),
               ),
               TextButton(
                 style: TextButton.styleFrom(
@@ -519,7 +626,7 @@ class _SosBanner extends StatelessWidget {
                   ),
                 ),
                 onPressed: onOpen,
-                child: Text(s.openSos),
+                child: Text(s.doctorAiOpenSos),
               ),
             ],
           ),
@@ -534,13 +641,15 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.tooltip,
+    required this.stopTooltip,
     required this.busy,
     required this.onSend,
+    required this.onStop,
   });
   final TextEditingController controller;
-  final String hint, tooltip;
+  final String hint, tooltip, stopTooltip;
   final bool busy;
-  final VoidCallback onSend;
+  final VoidCallback onSend, onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -596,10 +705,10 @@ class _Composer extends StatelessWidget {
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (_, v, _) {
-              final enabled = v.text.trim().isNotEmpty && !busy;
+              final enabled = busy || v.text.trim().isNotEmpty;
               return IconButton(
-                tooltip: tooltip,
-                onPressed: enabled ? onSend : null,
+                tooltip: busy ? stopTooltip : tooltip,
+                onPressed: enabled ? (busy ? onStop : onSend) : null,
                 style: IconButton.styleFrom(
                   backgroundColor: _headerColor(context),
                   disabledBackgroundColor: c.surfaceMuted,
@@ -610,7 +719,10 @@ class _Composer extends StatelessWidget {
                     borderRadius: BorderRadius.circular(Radii.control),
                   ),
                 ),
-                icon: const Icon(Icons.send_rounded, size: 20),
+                icon: Icon(
+                  busy ? Icons.stop_rounded : Icons.send_rounded,
+                  size: 20,
+                ),
               );
             },
           ),
@@ -622,21 +734,31 @@ class _Composer extends StatelessWidget {
 
 class _SetupGuide extends StatelessWidget {
   const _SetupGuide({required this.s});
-  final DoctorAiStrings s;
+  final AppLocalizations s;
 
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    final steps = [s.setupStep1, s.setupStep2, s.setupStep3];
+    final steps = [
+      s.doctorAiSetupStep1,
+      s.doctorAiSetupStep2,
+      s.doctorAiSetupStep3,
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.l),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.setupTitle, style: MuiedType.headline.copyWith(color: c.ink)),
+          Semantics(
+            header: true,
+            child: Text(
+              s.doctorAiSetupTitle,
+              style: MuiedType.headline.copyWith(color: c.ink),
+            ),
+          ),
           const SizedBox(height: Space.xs),
           Text(
-            s.setupSubtitle,
+            s.doctorAiSetupSubtitle,
             style: MuiedType.body.copyWith(color: c.inkMuted),
           ),
           const SizedBox(height: Space.l),
@@ -685,7 +807,7 @@ class _SetupGuide extends StatelessWidget {
                 const SizedBox(width: Space.s),
                 Expanded(
                   child: Text(
-                    s.privacyLine,
+                    s.doctorAiPrivacyLine,
                     style: MuiedType.label.copyWith(color: c.inkMuted),
                   ),
                 ),

@@ -42,47 +42,56 @@ class SegmentedFilter<T> extends StatelessWidget {
       final on = s.value == selected;
       final fg = on ? c.ink : c.inkMuted;
       return Semantics(
+        container: true,
         button: true,
         selected: on,
+        inMutuallyExclusiveGroup: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: on ? null : () => onChanged(s.value),
-          child: AnimatedContainer(
-            duration: d,
-            curve: Motion.curve,
-            height: 34,
-            alignment: Alignment.center,
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: scrollable ? Space.m : Space.xs,
-            ),
-            decoration: BoxDecoration(
-              color: on ? (c.isDark ? c.line : c.surface) : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(
-                color: on && !c.isDark ? c.line : Colors.transparent,
+          // The track's vertical padding is part of the hit area, so each
+          // segment is a 48dp target.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: AnimatedContainer(
+              duration: d,
+              curve: Motion.curve,
+              height: 42,
+              alignment: Alignment.center,
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: scrollable ? Space.m : Space.xs,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (s.icon != null) ...[
-                  Icon(s.icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      s.label,
-                      maxLines: 1,
-                      style: MuiedType.label.copyWith(
-                        color: fg,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+              decoration: BoxDecoration(
+                color: on
+                    ? (c.isDark ? c.line : c.surface)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: on && !c.isDark ? c.line : Colors.transparent,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (s.icon != null) ...[
+                    Icon(s.icon, size: 16, color: fg),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        s.label,
+                        maxLines: 1,
+                        style: MuiedType.label.copyWith(
+                          color: fg,
+                          fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -90,29 +99,31 @@ class SegmentedFilter<T> extends StatelessWidget {
     }
 
     Widget track(Widget child) => Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: c.surfaceMuted,
-            borderRadius: BorderRadius.circular(Radii.control),
-          ),
-          child: child,
-        );
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: c.surfaceMuted,
+        borderRadius: BorderRadius.circular(Radii.control),
+      ),
+      child: child,
+    );
 
     if (scrollable) {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: padding,
-        child: track(Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [for (final s in segments) segment(s)],
-        )),
+        child: track(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [for (final s in segments) segment(s)],
+          ),
+        ),
       );
     }
     return Padding(
       padding: padding,
-      child: track(Row(
-        children: [for (final s in segments) Expanded(child: segment(s))],
-      )),
+      child: track(
+        Row(children: [for (final s in segments) Expanded(child: segment(s))]),
+      ),
     );
   }
 }

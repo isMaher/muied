@@ -9,14 +9,20 @@ abstract class LockService {
 /// Fingerprint/face with a device PIN or pattern fallback.
 class LocalAuthLockService implements LockService {
   LocalAuthLockService([LocalAuthentication? auth])
-      : _auth = auth ?? LocalAuthentication();
+    : _auth = auth ?? LocalAuthentication();
 
   final LocalAuthentication _auth;
 
+  /// True only when the phone can actually authenticate: a screen lock
+  /// (PIN, pattern, passcode) is set or a biometric is enrolled. Android's
+  /// isDeviceSupported means "device secure or biometric enrolled"; iOS's
+  /// means a passcode is set. Biometric hardware alone is not enough.
   @override
   Future<bool> isAvailable() async {
     try {
-      return await _auth.isDeviceSupported();
+      if (await _auth.isDeviceSupported()) return true;
+      if (!await _auth.canCheckBiometrics) return false;
+      return (await _auth.getAvailableBiometrics()).isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -32,5 +38,6 @@ class LocalAuthLockService implements LockService {
   }
 }
 
-final lockServiceProvider =
-    Provider<LockService>((ref) => LocalAuthLockService());
+final lockServiceProvider = Provider<LockService>(
+  (ref) => LocalAuthLockService(),
+);
