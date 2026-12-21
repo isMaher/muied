@@ -640,6 +640,49 @@
       }
     }
   },
+  "countdownLeftHm": "{h}h {m}m left",
+  "@countdownLeftHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftH": "{h}h left",
+  "@countdownLeftH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownLeftM": "{m}m left",
+  "@countdownLeftM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownTimesLeft": "{count, plural, =1{1 time left} other{{count} times left}}",
+  "@countdownTimesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countdownInDays": "{days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@countdownInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "homeUntilDose": "until your next dose",
   "homeUntilAppointment": "until your appointment",
   "homeDueNow": "Due now",
