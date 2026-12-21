@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/models/enums.dart';
 import '../../../ui/tokens.dart';
@@ -62,8 +61,8 @@ class RecordsCompactHeader extends StatelessWidget {
                         key: const ValueKey('records-back'),
                         icon: const Icon(Icons.arrow_back),
                         color: Colors.white,
-                        onPressed: () =>
-                            context.canPop() ? context.pop() : null,
+                        // maybePop so a form's unsaved-changes guard runs.
+                        onPressed: () => Navigator.maybePop(context),
                       )
                     else
                       const SizedBox(width: Space.m),

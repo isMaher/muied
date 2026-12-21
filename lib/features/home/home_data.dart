@@ -4,6 +4,8 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/now.dart';
+import '../history/adherence.dart';
+import '../history/history_providers.dart' show historyRepositoryProvider;
 
 class NextDose {
   const NextDose(this.medicine, this.time);
@@ -41,12 +43,60 @@ final _appointmentsFromTodayProvider = StreamProvider<List<Appointment>>(
       .watchUpcoming(ref.watch(todayProvider)),
 );
 
+/// Dose logs from 6 days ago to the end of tomorrow: covers the next dose
+/// (today or tomorrow) and the 7-day "Your week" card.
+final _homeDoseLogsProvider = StreamProvider<List<DoseLog>>((ref) {
+  final today = ref.watch(todayProvider);
+  return ref.watch(historyRepositoryProvider).watchLogsBetween(
+      DateTime(today.year, today.month, today.day - 6),
+      DateTime(today.year, today.month, today.day + 2));
+});
+
+/// What is already logged for one dose slot.
+enum DoseLogState { none, taken, skipped }
+
+/// The stored log state for [medicineId] at [scheduled].
+DoseLogState doseLogStateFor(
+    List<DoseLog> logs, int medicineId, DateTime scheduled) {
+  for (final l in logs) {
+    if (l.medicineId != medicineId ||
+        !l.scheduledAt.isAtSameMomentAs(scheduled)) {
+      continue;
+    }
+    if (l.takenAt != null) return DoseLogState.taken;
+    if (l.skippedAt != null) return DoseLogState.skipped;
+  }
+  return DoseLogState.none;
+}
+
 /// Recomputed every minute from [nowProvider]; the query only re-runs daily.
 final nextDoseProvider = Provider<AsyncValue<NextDose?>>((ref) {
   final now = ref.watch(nowProvider);
   return ref
       .watch(_activeMedicinesProvider)
       .whenData((list) => computeNextDose(list, now));
+});
+
+/// Logged state of the next dose, read from the database so it survives an
+/// app restart.
+final nextDoseLogStateProvider = Provider<DoseLogState>((ref) {
+  final dose = ref.watch(nextDoseProvider).value;
+  final logs = ref.watch(_homeDoseLogsProvider).value;
+  if (dose == null || logs == null) return DoseLogState.none;
+  return doseLogStateFor(logs, dose.medicine.id, dose.time);
+});
+
+final _allMedicinesProvider = StreamProvider<List<Medicine>>(
+    (ref) => ref.watch(medicinesRepositoryProvider).watchAll());
+
+/// Adherence over the last 7 days, or null while loading or when there are
+/// no medicines at all (the card is hidden then).
+final weekAdherenceProvider = Provider<AdherenceSummary?>((ref) {
+  final meds = ref.watch(_allMedicinesProvider).value;
+  final logs = ref.watch(_homeDoseLogsProvider).value;
+  if (meds == null || logs == null || meds.isEmpty) return null;
+  return adherenceSummary(
+      medicines: meds, logs: logs, now: ref.watch(nowProvider), days: 7);
 });
 
 List<Appointment> _upcoming(List<Appointment> l, DateTime now) =>

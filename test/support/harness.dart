@@ -34,6 +34,9 @@ Future<void> pumpPage(
     GoRoute(
         path: '/:a/:b',
         builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
+    GoRoute(
+        path: '/:a/:b/:c',
+        builder: (_, s) => Scaffold(body: Text('at ${s.uri}'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [

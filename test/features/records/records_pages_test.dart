@@ -7,6 +7,7 @@ import 'package:mouid/core/db/database.dart';
 import 'package:mouid/core/models/enums.dart';
 import 'package:mouid/features/records/data/attachment_picker.dart';
 import 'package:mouid/features/records/records_controller.dart';
+import 'package:mouid/features/records/records_page.dart' show searchDebounce;
 
 import 'records_test_utils.dart';
 
@@ -64,6 +65,7 @@ void main() {
     expect(find.text('Blood test'), findsOneWidget);
     expect(find.text('Knee scan'), findsOneWidget);
     await t.enterText(find.byKey(const ValueKey('records-search')), 'élodie');
+    await t.pump(searchDebounce);
     await _settle(t);
     expect(find.text('Blood test'), findsOneWidget);
     expect(find.text('Knee scan'), findsNothing);
@@ -283,6 +285,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('save-record')));
     await _settle(t);
     await t.enterText(find.byKey(const ValueKey('records-search')), 'angina');
+    await t.pump(searchDebounce);
     await _settle(t);
     expect(find.text('Chest visit'), findsOneWidget);
     await t.tap(find.text('Chest visit'));
@@ -344,6 +347,83 @@ void main() {
     await t.tap(find.byKey(const ValueKey('records-clear')));
     await _settle(t);
     expect(find.text('Blood test'), findsOneWidget);
+  });
+
+  _tw('search waits 250 ms, then the clear button empties it', (t) async {
+    await _add(h, 'Blood test');
+    await _add(h, 'Knee scan');
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('records-search')), 'knee');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Blood test'), findsOneWidget);
+    await t.pump(searchDebounce);
+    await _settle(t);
+    expect(find.text('Blood test'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('records-search-clear')));
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+    expect(find.text('Knee scan'), findsOneWidget);
+    expect(find.byKey(const ValueKey('records-search-clear')), findsNothing);
+    final field = t.widget<TextField>(find.byKey(const ValueKey('records-search')));
+    expect(field.controller!.text, isEmpty);
+  });
+
+  _tw('clear filters also clears the search word', (t) async {
+    await _add(h, 'Blood test', type: RecordType.lab);
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('records-search')), 'zzz');
+    await t.pump(searchDebounce);
+    await _settle(t);
+    expect(find.text('No matching records'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('records-clear')));
+    await _settle(t);
+    expect(find.text('Blood test'), findsOneWidget);
+    final field = t.widget<TextField>(find.byKey(const ValueKey('records-search')));
+    expect(field.controller!.text, isEmpty);
+  });
+
+  _tw('record form asks before dropping unsaved changes', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    // Clean form: Cancel leaves at once.
+    await t.tap(find.byKey(const ValueKey('cancel-record')));
+    await _settle(t);
+    expect(find.text('New record'), findsNothing);
+
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Draft');
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('records-back')));
+    await _settle(t);
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('discard-keep')));
+    await _settle(t);
+    expect(find.text('New record'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cancel-record')));
+    await _settle(t);
+    await t.tap(find.byKey(const ValueKey('discard-confirm')));
+    await _settle(t);
+    expect(find.text('New record'), findsNothing);
+    expect(await t.runAsync(() => h.db.select(h.db.records).get()), isEmpty);
+  });
+
+  _tw('saving a changed record does not ask', (t) async {
+    await t.pumpWidget(h.app());
+    await _settle(t);
+    h.router.push('/records/new');
+    await _settle(t);
+    await t.enterText(find.byKey(const ValueKey('field-title')), 'Saved one');
+    await t.ensureVisible(find.byKey(const ValueKey('save-record')));
+    await t.tap(find.byKey(const ValueKey('save-record')));
+    await _settle(t);
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.text('Saved one'), findsOneWidget);
   });
 
   group('Arabic 360x690', () {

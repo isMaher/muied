@@ -8,6 +8,7 @@ import '../../core/db/database.dart';
 import '../../core/db/providers.dart';
 import '../../core/notifications/schedule.dart';
 import '../../core/time/time_format.dart';
+import '../../ui/discard_changes_guard.dart';
 import '../../ui/tokens.dart';
 import 'reminders_strings.dart';
 import 'reminders_sync.dart';
@@ -41,6 +42,20 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
   int? _recordId;
   String? _recordTitle;
 
+  /// Form values when opened, to tell whether Back would drop changes.
+  String? _initial;
+
+  List<TextEditingController> get _texts => [_title, _hospital, _doctor, _notes];
+
+  String _snapshot() => [
+        for (final c in _texts) c.text,
+        _at?.millisecondsSinceEpoch,
+        _remind,
+        _recordId,
+      ].join('\u0000');
+
+  bool _isDirty() => _initial != null && _snapshot() != _initial;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +63,7 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
     _loadRecordTitle();
     if (widget.appointmentId == null) {
       _loaded = true;
+      _initial = _snapshot();
     } else {
       _load();
     }
@@ -79,6 +95,7 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
         _recordId = a.recordId;
         _loadRecordTitle();
       }
+      _initial = _snapshot();
     });
   }
 
@@ -175,7 +192,13 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DiscardChangesGuard(
+        isDirty: _isDirty,
+        listenable: Listenable.merge(_texts),
+        child: _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final s = RemindersStrings.of(context);
     final c = MuiedColors.of(context);
     final dateFmt = DateFormat.yMMMd(
@@ -191,7 +214,8 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
               widget.appointmentId == null
                   ? s.newAppointment
                   : s.editAppointment,
-              onBack: () => context.pop(),
+              // maybePop so the unsaved-changes guard runs.
+              onBack: () => Navigator.maybePop(context),
             ),
             Expanded(
               child: !_loaded
@@ -289,7 +313,10 @@ class _AppointmentFormPageState extends ConsumerState<AppointmentFormPage> {
             ),
             RemBottomActionBar(
               children: [
-                RemButton(label: s.cancel, onPressed: () => context.pop()),
+                RemButton(
+                  label: s.cancel,
+                  onPressed: () => Navigator.maybePop(context),
+                ),
                 RemButton(label: s.save, primary: true, onPressed: _save),
               ],
             ),

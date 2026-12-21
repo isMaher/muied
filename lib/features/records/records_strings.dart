@@ -60,6 +60,7 @@ class RecordsStrings {
   String get more => _t('More', 'المزيد');
   String get noMatchesBody => _t(
       'Try another word, or clear the filter.', 'جرّب كلمة أخرى أو أزل التصفية.');
+  String get clearSearch => _t('Clear search', 'مسح البحث');
   String get clearFilters => _t('Clear filters', 'إزالة التصفية');
   String get detailsSection => _t('Details', 'التفاصيل');
   String get imageUnavailable =>
