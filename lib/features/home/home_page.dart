@@ -83,8 +83,12 @@ class HomePage extends ConsumerWidget {
                           if (dose.medicine.dose.isNotEmpty) dose.medicine.dose,
                           formatTime(context, dose.time),
                         ].join(' · '),
-                        big: s.homeBigCountdown(dose.time.difference(now)),
-                        caption: s.homeUntilDose,
+                        big: dose.isDueAt(now)
+                            ? s.homeDueLabel(now.difference(dose.time))
+                            : s.homeBigCountdown(dose.time.difference(now)),
+                        caption: dose.isDueAt(now)
+                            ? s.homeDueCaption
+                            : s.homeUntilDose,
                         actionLabel: s.homeTaken,
                         doneLabel: s.homeTakenDone,
                         logged: doseLogged,
@@ -905,6 +909,11 @@ extension HomeText on AppLocalizations {
     final m = d.inMinutes % 60;
     return h > 0 ? homeBigCountdownHm(h, m) : homeBigCountdownM(m);
   }
+
+  /// A dose whose time has come: "Due now" in its first minute, then
+  /// "Overdue by 12 min".
+  String homeDueLabel(Duration late) =>
+      late.inMinutes < 1 ? homeDueNow : homeOverdueBy(late.inMinutes);
 
   /// "2h 13m left" / "in 2 days", Arabic "متبقٍ 2س 13د" / "بعد يومين".
   /// Arabic keeps Western digits, matching the times next to it.

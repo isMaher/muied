@@ -44,6 +44,17 @@ void main() {
     );
   });
 
+  test('due and overdue labels en/ar', () {
+    expect(en.homeDueLabel(const Duration(seconds: 59)), 'Due now');
+    expect(en.homeDueLabel(const Duration(minutes: 1)), 'Overdue by 1 min');
+    expect(en.homeDueLabel(const Duration(minutes: 12)), 'Overdue by 12 min');
+    expect(ar.homeDueLabel(Duration.zero), 'حان موعدها');
+    expect(ar.homeOverdueBy(1), 'متأخرة دقيقة');
+    expect(ar.homeOverdueBy(2), 'متأخرة دقيقتين');
+    expect(ar.homeOverdueBy(3), 'متأخرة 3 دقائق');
+    expect(ar.homeOverdueBy(12), 'متأخرة 12 دقيقة');
+  });
+
   test('home countdowns in Arabic use Western digits', () {
     final s = l10nFor('ar');
     expect(s.homeBigCountdown(const Duration(hours: 2, minutes: 13)), '2س 13د');

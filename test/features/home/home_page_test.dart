@@ -165,6 +165,46 @@ void main() {
     expect(logs, hasLength(1));
   });
 
+  testUi('an unlogged dose stays on the card as overdue, Taken moves on',
+      (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    // The clock is 12:00; the 11:48 dose is not logged.
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['11:48', '20:00'],
+          startDate: DateTime(2024, 1, 1)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Overdue by 12 min'), findsOneWidget);
+    expect(find.text('Mark it taken or skip it'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.tap(find.text('Taken'));
+    await settle(tester);
+    expect(find.text('Overdue by 12 min'), findsNothing);
+    expect(find.text('8h 0m'), findsOneWidget);
+    expect(find.text('until your next dose'), findsOneWidget);
+    final logs = await tester.runAsync(() => db.select(db.doseLogs).get());
+    expect(logs!.single.scheduledAt, DateTime(2024, 6, 15, 11, 48));
+  });
+
+  testUi('a skipped overdue dose moves on too', (tester) async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      await db.into(db.medicines).insert(MedicinesCompanion.insert(
+          name: 'Metformin',
+          timesOfDay: ['11:59', '20:00'],
+          startDate: DateTime(2024, 1, 1)));
+    });
+    await pumpPage(tester, const HomePage(), db: db);
+    expect(find.text('Overdue by 1 min'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await settle(tester);
+    expect(find.text('8h 0m'), findsOneWidget);
+  });
+
   testUi('a dose logged before a restart shows as done', (tester) async {
     final db = memoryDb();
     addTearDown(db.close);

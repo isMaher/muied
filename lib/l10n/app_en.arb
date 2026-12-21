@@ -642,6 +642,16 @@
   },
   "homeUntilDose": "until your next dose",
   "homeUntilAppointment": "until your appointment",
+  "homeDueNow": "Due now",
+  "homeOverdueBy": "{minutes, plural, =1{Overdue by 1 min} other{Overdue by {minutes} min}}",
+  "@homeOverdueBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDueCaption": "Mark it taken or skip it",
   "caregiverShareAction": "Share status",
   "caregiverSheetTitle": "Share with family",
   "caregiverToday": "Today's status",
