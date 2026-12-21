@@ -10,11 +10,9 @@ class RecordsRepository {
 
   final AppDatabase _db;
 
-  Stream<List<Record>> watchAll({
-    String query = '',
-    Set<RecordType> types = const {},
-  }) {
-    final q = query.trim().toLowerCase();
+  /// Records of [types] (all when empty), newest first. Text search runs in
+  /// Dart, see records_controller.dart.
+  Stream<List<Record>> watchAll({Set<RecordType> types = const {}}) {
     final select = _db.select(_db.records)
       ..orderBy([
         (r) => OrderingTerm.desc(r.date),
@@ -23,24 +21,8 @@ class RecordsRepository {
     if (types.isNotEmpty) {
       select.where((r) => r.type.isInValues(types));
     }
-    if (q.isNotEmpty) {
-      final pattern = '%${_escape(q)}%';
-      select.where((r) =>
-          r.title.lower().like(pattern, escapeChar: r'\') |
-          r.hospital.lower().like(pattern, escapeChar: r'\') |
-          r.doctor.lower().like(pattern, escapeChar: r'\') |
-          r.notes.lower().like(pattern, escapeChar: r'\') |
-          r.specialty.lower().like(pattern, escapeChar: r'\') |
-          r.diagnosis.lower().like(pattern, escapeChar: r'\') |
-          r.complaint.lower().like(pattern, escapeChar: r'\'));
-    }
     return select.watch();
   }
-
-  static String _escape(String s) => s
-      .replaceAll(r'\', r'\\')
-      .replaceAll('%', r'\%')
-      .replaceAll('_', r'\_');
 
   /// Runs [action] in one database transaction.
   Future<T> transaction<T>(Future<T> Function() action) =>
