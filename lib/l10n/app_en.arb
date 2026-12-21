@@ -319,5 +319,30 @@
   "profileEmergency": "Emergency contact",
   "profileTypeAndAdd": "Type, then tap Add",
   "profileAdd": "Add",
-  "profileNoneYet": "None added"
+  "profileNoneYet": "None added",
+  "feedbackTitle": "Send feedback",
+  "feedbackIntro": "Found a problem or have an idea? Tell us. The details below go with your message.",
+  "feedbackWhatWeSend": "What gets sent",
+  "feedbackNoHealthData": "No medicines, records or profile details are included.",
+  "feedbackEmail": "Email",
+  "feedbackGithubIssue": "Open a GitHub issue",
+  "feedbackGithubHint": "Needs a GitHub account. Issues are public, so leave out anything personal.",
+  "feedbackAttachLog": "Attach error log",
+  "feedbackAttachLogHint": "Technical errors only, no health data. Opens the share sheet.",
+  "feedbackNoLog": "No errors recorded",
+  "feedbackOpenFailed": "Could not open the link",
+  "feedbackLoading": "Reading device details…",
+  "feedbackBodyPrompt": "Write your message here:",
+  "feedbackSendTo": "Send to: {address}",
+  "@feedbackSendTo": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackStarTitle": "Enjoying Muied?",
+  "feedbackStarBody": "Muied is free and has no ads. A star on GitHub helps others find it.",
+  "feedbackStarAction": "Star on GitHub",
+  "feedbackNotNow": "Not now"
 }

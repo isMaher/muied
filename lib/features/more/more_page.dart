@@ -10,7 +10,6 @@ import '../../l10n/l10n.dart';
 import '../../ui/tokens.dart';
 import '../backup/backup_ui.dart';
 import '../emergency_card/emergency_card_strings.dart';
-import '../feedback/feedback_strings.dart';
 import 'more_kit.dart';
 
 final _moreProfileProvider = StreamProvider<Profile?>(
@@ -100,7 +99,7 @@ class MorePage extends ConsumerWidget {
             KitRow(
                 key: const Key('moreFeedback'),
                 icon: Icons.feedback_outlined,
-                title: FeedbackStrings.of(context).title,
+                title: context.l10n.feedbackTitle,
                 trailing: const KitChevron(),
                 onTap: () => go('/more/feedback')),
           ]),
