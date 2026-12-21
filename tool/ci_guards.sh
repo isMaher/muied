@@ -24,15 +24,15 @@ else
   echo "OK: lib/core and lib/ui have no lib/features imports"
 fi
 
-# 3. Hand-written *_strings.dart classes are moving to the ARB files (M-54).
-# Warning only until the last one is gone.
+# 3. Strings live in lib/l10n/*.arb (M-54). Hand-written *_strings.dart
+# classes are not allowed.
 strings_files=$(git ls-files -- 'lib/**/*_strings.dart')
-strings_count=$(printf '%s' "$strings_files" | grep -c . || true)
-if [ "$strings_count" -gt 0 ]; then
-  echo "::warning::$strings_count *_strings.dart files left to move into lib/l10n/*.arb (M-54):"
+if [ -n "$strings_files" ]; then
+  echo "::error::*_strings.dart files found. Move their text into lib/l10n/app_en.arb and app_ar.arb (M-54):"
   echo "$strings_files"
+  status=1
 else
-  echo "OK: no *_strings.dart files left"
+  echo "OK: no *_strings.dart files"
 fi
 
 exit $status
