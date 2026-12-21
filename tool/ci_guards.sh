@@ -14,21 +14,14 @@ else
   echo "OK: no .ref/ files tracked"
 fi
 
-# 2. lib/core must not import lib/features (layering, roadmap M-56).
-# TODO(M-56): existing violations make this a warning. Set CORE_FEATURES_STRICT=1
-# by default once lib/core/db/providers.dart and
-# lib/core/notifications/notification_service.dart no longer import features.
-core_hits=$(grep -rnE "^import ['\"](package:mouid/features/|(\.\./)+features/)" lib/core || true)
-if [ -n "$core_hits" ]; then
-  if [ "${CORE_FEATURES_STRICT:-0}" = "1" ]; then
-    echo "::error::lib/core imports lib/features:"
-    status=1
-  else
-    echo "::warning::lib/core imports lib/features (warning only until M-56):"
-  fi
-  echo "$core_hits"
+# 2. lib/core and lib/ui must not import lib/features (layering, M-56).
+layer_hits=$(grep -rnE "^(import|export) ['\"](package:mouid/features/|(\.\./)+features/)" lib/core lib/ui || true)
+if [ -n "$layer_hits" ]; then
+  echo "::error::lib/core or lib/ui imports lib/features:"
+  echo "$layer_hits"
+  status=1
 else
-  echo "OK: lib/core has no lib/features imports"
+  echo "OK: lib/core and lib/ui have no lib/features imports"
 fi
 
 # 3. Hand-written *_strings.dart classes are moving to the ARB files (M-54).
