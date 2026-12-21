@@ -208,25 +208,27 @@ class _AiSettingsSectionState extends ConsumerState<AiSettingsSection> {
           ),
         ),
         if (widget.showConsent)
-        Material(
-          type: MaterialType.transparency,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              s.consentSetting,
-              style: MuiedType.label.copyWith(
-                color: c.ink,
-                fontWeight: FontWeight.w600,
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                s.consentSetting,
+                style: MuiedType.label.copyWith(
+                  color: c.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              subtitle: Text(
+                consentAt == null
+                    ? s.consentNotGiven
+                    : s.consentGiven(consentAt),
+                style: MuiedType.label.copyWith(color: c.inkMuted),
+              ),
+              value: consentAt != null,
+              onChanged: _setConsent,
             ),
-            subtitle: Text(
-              consentAt == null ? s.consentNotGiven : s.consentGiven(consentAt),
-              style: MuiedType.label.copyWith(color: c.inkMuted),
-            ),
-            value: consentAt != null,
-            onChanged: _setConsent,
           ),
-        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
