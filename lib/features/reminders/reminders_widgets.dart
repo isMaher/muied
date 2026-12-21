@@ -111,7 +111,11 @@ class RemSegmentedFilter extends StatelessWidget {
         final ratio = (avail - labels.length * pad) / total;
         scaler = scaledBy(scaler, ratio);
         final fit = ratio >= 1 ? 1.0 : ratio * 0.98;
-        flex = [for (final w in words) ((w * fit + pad) * 10).ceil()];
+        // Room left over is shared equally, so short labels are not cramped.
+        final spare = ratio >= 1
+            ? (avail - labels.length * pad - total) / labels.length
+            : 0.0;
+        flex = [for (final w in words) ((w * fit + pad + spare) * 10).ceil()];
       }
       return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: scaler),
