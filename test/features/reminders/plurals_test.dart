@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mouid/features/home/home_strings.dart';
+import 'package:flutter/widgets.dart';
+import 'package:mouid/features/home/home_page.dart';
 import 'package:mouid/features/reminders/countdown.dart';
 import 'package:mouid/features/reminders/reminders_strings.dart';
+import 'package:mouid/l10n/l10n.dart';
 
 void main() {
   final ar = RemindersStrings.byCode('ar');
@@ -44,13 +46,16 @@ void main() {
   });
 
   test('home countdowns in Arabic use Western digits', () {
-    final s = HomeStrings.byCode('ar');
-    expect(s.bigCountdown(const Duration(hours: 2, minutes: 13)), '2س 13د');
-    expect(s.countdown(const Duration(hours: 2, minutes: 13)), 'متبقٍ 2س 13د');
-    expect(s.bigCountdown(const Duration(days: 3)), '3 أيام');
-    expect(s.countdown(const Duration(days: 12)), 'بعد 12 يوماً');
+    final s = lookupAppLocalizations(const Locale('ar'));
+    expect(s.homeBigCountdown(const Duration(hours: 2, minutes: 13)), '2س 13د');
     expect(
-      RegExp('[٠-٩]').hasMatch(s.countdown(const Duration(minutes: 47))),
+      s.homeCountdown(const Duration(hours: 2, minutes: 13)),
+      'متبقٍ 2س 13د',
+    );
+    expect(s.homeBigCountdown(const Duration(days: 3)), '3 أيام');
+    expect(s.homeCountdown(const Duration(days: 12)), 'بعد 12 يوماً');
+    expect(
+      RegExp('[٠-٩]').hasMatch(s.homeCountdown(const Duration(minutes: 47))),
       isFalse,
     );
   });

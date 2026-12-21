@@ -540,5 +540,106 @@
   "recordsImageUnavailable": "Image unavailable",
   "recordsFileUnavailable": "This file could not be opened.",
   "recordsLoadError": "Your records could not be loaded. Try again.",
-  "recordsSaveError": "The record was not saved. Try again."
+  "recordsSaveError": "The record was not saved. Try again.",
+  "homeFallbackName": "Welcome",
+  "homeMyRecords": "My records",
+  "homeMyReminders": "My reminders",
+  "homeShowAll": "Show all",
+  "homeAddFirstRecord": "Add your first record",
+  "homeAddFirstReminder": "Add your first reminder",
+  "homeAppointment": "Appointment",
+  "homeAdd": "Add",
+  "homeSos": "SOS",
+  "homeNextUp": "Next up",
+  "homeTaken": "Taken",
+  "homeTakenDone": "Taken, well done",
+  "homeSkip": "Skip",
+  "homeSkippedDone": "Skipped",
+  "homeUndo": "Undo",
+  "homeDoseTakenSnack": "Dose marked as taken",
+  "homeDoseSkippedSnack": "Dose skipped",
+  "homeOpenAppointment": "Open appointment",
+  "homeViewReminders": "Open reminders",
+  "homeAllClear": "Nothing coming up",
+  "homeAllClearHint": "Add a medicine or an appointment and it will show here.",
+  "homeAddRecord": "Add record",
+  "homeMedicineReminder": "Medicine reminder",
+  "homeAddRecordHint": "Visit, lab, scan or prescription",
+  "homeMedicineHint": "On a schedule or as needed",
+  "homeAppointmentHint": "Doctor visit with a reminder",
+  "homeRecordsEmpty": "Keep visits, lab results and prescriptions together.",
+  "homeRemindersEmpty": "Never miss a dose or an appointment.",
+  "homeYourWeek": "Your week",
+  "homeWeekTaken": "{due, plural, =1{{taken} of 1 dose taken in 7 days} other{{taken} of {due} doses taken in 7 days}}",
+  "@homeWeekTaken": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "homeWeekNoneDue": "No doses due yet this week",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "homeNow": "now",
+  "homeBigCountdownDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@homeBigCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBigCountdownHm": "{h}h {m}m",
+  "@homeBigCountdownHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBigCountdownM": "{m}m",
+  "@homeBigCountdownM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownDays": "{days, plural, =1{in 1 day} other{in {days} days}}",
+  "@homeCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownHm": "{h}h {m}m left",
+  "@homeCountdownHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownM": "{m}m left",
+  "@homeCountdownM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "homeUntilDose": "until your next dose",
+  "homeUntilAppointment": "until your appointment"
 }
