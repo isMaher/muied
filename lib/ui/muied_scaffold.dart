@@ -114,13 +114,17 @@ class MuiedScaffold extends StatelessWidget {
               Expanded(
                 child: title == null
                     ? const SizedBox()
-                    : Semantics(
-                        header: true,
-                        child: Text(
-                          title!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuiedType.headline.copyWith(color: c.onBand),
+                    // Aligned so the title's box hugs its text.
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuiedType.headline.copyWith(color: c.onBand),
+                          ),
                         ),
                       ),
               ),

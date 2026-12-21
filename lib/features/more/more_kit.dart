@@ -68,11 +68,18 @@ class KitPage extends StatelessWidget {
                         child: Padding(
                           padding:
                               const EdgeInsets.symmetric(vertical: Space.s),
-                          child: FitWords(
-                            title,
-                            maxLines: large ? 2 : 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: MuiedType.title.copyWith(color: fg),
+                          // Aligned so the title's box hugs its text.
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Semantics(
+                              header: true,
+                              child: FitWords(
+                                title,
+                                maxLines: large ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MuiedType.title.copyWith(color: fg),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -159,9 +166,12 @@ class KitGroup extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(
                   start: Space.xs, bottom: Space.s),
-              child: Text(title!,
-                  style: MuiedType.label.copyWith(
-                      color: c.inkMuted, fontWeight: FontWeight.w600)),
+              child: Semantics(
+                header: true,
+                child: Text(title!,
+                    style: MuiedType.label.copyWith(
+                        color: c.inkMuted, fontWeight: FontWeight.w600)),
+              ),
             ),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -203,6 +213,7 @@ class KitRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.danger = false,
+    this.selected,
   });
 
   final IconData icon;
@@ -212,10 +223,31 @@ class KitRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool danger;
 
+  /// For a row in a pick-one list (language, theme): whether it is the
+  /// current choice. Screen readers announce it as "selected".
+  final bool? selected;
+
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
     final tint = danger ? c.danger : c.primary;
+    // One screen-reader node per row: title, subtitle and, for a switch
+    // row, the switch's on/off state.
+    return MergeSemantics(
+      child: Semantics(
+        // A switch or checkbox row is announced by its control instead.
+        button: onTap != null &&
+            trailing is! KitSwitch &&
+            trailing is! Checkbox &&
+            selected == null,
+        selected: selected,
+        inMutuallyExclusiveGroup: selected != null ? true : null,
+        child: _row(c, tint),
+      ),
+    );
+  }
+
+  Widget _row(MuiedColors c, Color tint) {
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -283,13 +315,13 @@ class KitPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return SizedBox(
-      height: 44,
-      child: FilledButton(
+    // 44 high; Material pads the tap target to 48.
+    return FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           elevation: 0,
           minimumSize: const Size(64, 44),
+          maximumSize: const Size(double.infinity, 44),
           backgroundColor: c.primary,
           foregroundColor: c.onPrimary,
           shape: RoundedRectangleBorder(
@@ -307,7 +339,6 @@ class KitPrimaryButton extends StatelessWidget {
                 child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
           ],
         ),
-      ),
     );
   }
 }
@@ -322,13 +353,13 @@ class KitSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = MuiedColors.of(context);
-    return SizedBox(
-      height: 44,
-      child: OutlinedButton(
+    // 44 high; Material pads the tap target to 48.
+    return OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           elevation: 0,
           minimumSize: const Size(64, 44),
+          maximumSize: const Size(double.infinity, 44),
           foregroundColor: c.ink,
           side: BorderSide(color: c.line),
           shape: RoundedRectangleBorder(
@@ -336,7 +367,6 @@ class KitSecondaryButton extends StatelessWidget {
           textStyle: MuiedType.label.copyWith(fontWeight: FontWeight.w600),
         ),
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
     );
   }
 }
