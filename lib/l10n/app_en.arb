@@ -416,5 +416,86 @@
   "backupDeleteBody": "This removes your profile, records, attachments, medicines, appointments, reminders and settings from this phone. It cannot be undone. Make a backup first if you may need them.",
   "backupTypeToConfirm": "Type DELETE to confirm",
   "backupDeleteAction": "Delete everything",
-  "backupDeleteFailed": "Some data could not be deleted. Try again."
+  "backupDeleteFailed": "Some data could not be deleted. Try again.",
+  "recordTypeVisit": "Visit",
+  "recordTypeLab": "Lab",
+  "recordTypePrescription": "Prescription",
+  "recordTypeImaging": "Imaging",
+  "recordTypeVaccine": "Vaccine",
+  "recordTypeOther": "Other",
+  "shareTitle": "Share with a doctor",
+  "shareIntro": "Choose the records to include. The PDF also has your profile and current medicines.",
+  "shareSelectAll": "Select all",
+  "shareSelectNone": "Select none",
+  "shareNoRecords": "No records to share yet",
+  "shareShare": "Create PDF",
+  "shareAlwaysIncluded": "Always included",
+  "shareProfileRow": "Your profile",
+  "shareProfileRowHint": "Name, age, blood type, allergies, conditions, emergency contact",
+  "shareMedicinesRow": "Current medicines",
+  "shareMedicinesCount": "{count, plural, =0{None active} other{{count} active}}",
+  "@shareMedicinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareRecordsSection": "Records",
+  "shareSelectedCount": "{selected} of {total} selected",
+  "@shareSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOptional": "Optional",
+  "shareIncludePhotos": "Include photos",
+  "shareIncludePhotosHint": "Photos attached to the selected records. PDF files are listed by name.",
+  "shareIncludeAdherence": "Include medicine adherence (last 30 days)",
+  "shareIncludeAdherenceHint": "Doses taken out of doses due, per medicine",
+  "shareFailed": "Could not create the PDF",
+  "sharePdfTitle": "Medical summary",
+  "sharePatient": "Patient",
+  "shareName": "Name",
+  "shareBirthDate": "Birth date",
+  "shareSex": "Sex",
+  "shareBloodType": "Blood type",
+  "shareHeight": "Height (cm)",
+  "shareWeight": "Weight (kg)",
+  "shareAllergies": "Allergies",
+  "shareConditions": "Chronic conditions",
+  "shareContact": "Emergency contact",
+  "shareNone": "None",
+  "shareHospital": "Hospital",
+  "shareDoctor": "Doctor",
+  "shareNotes": "Notes",
+  "shareTimes": "Times",
+  "shareAttachedFiles": "Attached files",
+  "shareAdherenceTitle": "Medicine adherence (last {days} days)",
+  "@shareAdherenceTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMedicine": "Medicine",
+  "shareTakenOfDue": "Taken / due",
+  "sharePercent": "%",
+  "shareNoDosesDue": "No doses were due in this period",
+  "shareGenerated": "Created with Muied",
+  "shareCreatedOn": "Created on {date}",
+  "@shareCreatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEnteredByPatient": "Entered by the patient. Not reviewed by a clinician."
 }

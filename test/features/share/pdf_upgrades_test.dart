@@ -10,7 +10,7 @@ import 'package:mouid/features/history/adherence.dart';
 import 'package:mouid/features/records/data/attachment_store.dart';
 import 'package:mouid/features/share/pdf_builder.dart';
 import 'package:mouid/features/share/pdf_photos.dart';
-import 'package:mouid/features/share/share_strings.dart';
+import 'package:mouid/l10n/l10n.dart';
 
 Future<Uint8List> png(int w, int h) async {
   final rec = ui.PictureRecorder();
@@ -203,12 +203,12 @@ void main() {
   });
 
   test('option strings exist in both languages', () {
-    final en = ShareStrings.forLanguage('en');
-    final ar = ShareStrings.forLanguage('ar');
-    expect(en.includePhotos, 'Include photos');
-    expect(en.includeAdherence, 'Include medicine adherence (last 30 days)');
-    expect(ar.includePhotos, isNot(en.includePhotos));
-    expect(ar.adherenceTitle(30), contains('30'));
+    final en = lookupAppLocalizations(const ui.Locale('en'));
+    final ar = lookupAppLocalizations(const ui.Locale('ar'));
+    expect(en.shareIncludePhotos, 'Include photos');
+    expect(en.shareIncludeAdherence, 'Include medicine adherence (last 30 days)');
+    expect(ar.shareIncludePhotos, isNot(en.shareIncludePhotos));
+    expect(ar.shareAdherenceTitle(30), contains('30'));
     expect(muiedRepoUrl, 'https://github.com/isMaher/muied');
   });
 }
